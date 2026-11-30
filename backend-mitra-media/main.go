@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -59,8 +60,11 @@ func main() {
 	app.Put("/api/technician/jobs/:id/start", customerHandler.StartInstallation)
 	app.Put("/api/technician/jobs/:id/submit-report", customerHandler.SubmitTechnicianReport)
 
-	port := "8080"
-	log.Printf("[*] Server running on http://localhost:%s", port)
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	log.Printf("[*] Server running on port %s", port)
 	log.Println("[*] Endpoints:")
 	log.Println("   POST   /api/customers/register")
 	log.Println("   GET    /api/customers/status/:code")

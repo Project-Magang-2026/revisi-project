@@ -16,15 +16,17 @@ func InitFirebase() {
 	ctx := context.Background()
 
 	// Path ke service account key
-	serviceAccountPath := "./serviceAccountKey.json"
+	var opt option.ClientOption
 
-	// Cek apakah file ada
-	if _, err := os.Stat(serviceAccountPath); os.IsNotExist(err) {
-		log.Fatal("[ERROR] File serviceAccountKey.json tidak ditemukan di folder project!")
+	if credJSON := os.Getenv("FIREBASE_CREDENTIALS_JSON"); credJSON != "" {
+		opt = option.WithCredentialsJSON([]byte(credJSON))
+	} else {
+		serviceAccountPath := "./serviceAccountKey.json"
+		if _, err := os.Stat(serviceAccountPath); os.IsNotExist(err) {
+			log.Fatal("[ERROR] File serviceAccountKey.json tidak ditemukan dan FIREBASE_CREDENTIALS_JSON kosong!")
+		}
+		opt = option.WithCredentialsFile(serviceAccountPath)
 	}
-
-	// Initialize Firebase App
-	opt := option.WithCredentialsFile(serviceAccountPath)
 
 	config := &firebase.Config{
 		ProjectID: "pendataan-pelanggan-65611", // GANTI DENGAN PROJECT ID ANDA!

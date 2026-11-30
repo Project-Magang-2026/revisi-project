@@ -32,11 +32,13 @@ document.addEventListener("DOMContentLoaded", function() {
         try {
             // Deteksi: No HP (08xxx) atau Kode (MMD-xxx)?
             const isPhone = /^0\d{9,12}$/.test(query);
-            const url = isPhone 
-                ? `http://localhost:8080/api/customers/status-by-phone/${query}`
-                : `http://localhost:8080/api/customers/status/${query}`;
-            
-            console.log("Fetching:", url);
+            const baseUrl = typeof API_BASE_URL !== "undefined"
+                ? API_BASE_URL.replace(/\/+$/, "")
+                : "https://kqt0hcj0-8080.asse.devtunnels.ms";
+
+            const url = isPhone
+                ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(query)}`
+                : `${baseUrl}/api/customers/status/${encodeURIComponent(query)}`;
             
             const response = await fetch(url);
             const data = await response.json();
@@ -48,9 +50,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 showAlert(data.message || "Data tidak ditemukan", "error");
             }
             
-        } catch (error) {
-            console.error("✗ Error:", error);
-            showAlert("Gagal terhubung ke server. Pastikan backend berjalan.", "error");
+       } catch (error) {
+            console.error(error);
+            alert("Koneksi ke server/backend gagal. Pastikan backend Go dan tunnel aktif serta dapat diakses.");
         } finally {
             button.disabled = false;
             button.innerHTML = '<i class="ri-search-eye-line"></i> Cek Status';
@@ -74,27 +76,31 @@ function displayResult(data) {
         });
     };
     
-    // Update element-element yang sudah ada di HTML
+    // Update element-element yang sudah ada di HTML sesuai response camelCase backend
     const resId = document.getElementById("res-id");
-    if (resId) resId.textContent = data.id_registrasi || "-";
-    
+    if (resId) resId.textContent = data.registrationCode || "-";
+
     const resNama = document.getElementById("res-nama");
-    if (resNama) resNama.textContent = data.nama || "-";
-    
+    if (resNama) resNama.textContent = data.fullName || "-";
+
     const resTanggal = document.getElementById("res-tanggal");
-    if (resTanggal) resTanggal.textContent = formatTanggal(data.created_at);
-    
+    if (resTanggal) resTanggal.textContent = formatTanggal(data.createdAt);
+
     const resPaket = document.getElementById("res-paket");
-    if (resPaket) resPaket.textContent = data.paket || "-";
-    
+    if (resPaket) resPaket.textContent = data.selectedPackageName || "-";
+
     const resAlamat = document.getElementById("res-alamat");
-    if (resAlamat) resAlamat.textContent = data.alamat || "-";
-    
-    // Update Google Maps link
+    if (resAlamat) resAlamat.textContent = data.address || "-";
+
+    // Update Google Maps link dari koordinat pelanggan
     const mapsLink = document.getElementById("res-maps");
     if (mapsLink) {
-        // Coba extract koordinat dari alamat jika ada
-        mapsLink.style.display = "inline-flex";
+        if (data.latitude && data.longitude) {
+            mapsLink.href = `https://www.google.com/maps?q=${data.latitude},${data.longitude}`;
+            mapsLink.style.display = "inline-flex";
+        } else {
+            mapsLink.style.display = "none";
+        }
     }
     
     // Update badge status
