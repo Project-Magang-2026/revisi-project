@@ -6,7 +6,6 @@ import (
 	"cloud.google.com/go/firestore"
 )
 
-// CustomerStatus enum
 type CustomerStatus string
 
 const (
@@ -17,7 +16,6 @@ const (
 	StatusSelesai            CustomerStatus = "selesai"
 )
 
-// PaymentStatus enum
 type PaymentStatus string
 
 const (
@@ -25,7 +23,6 @@ const (
 	PaymentSudahBayar PaymentStatus = "sudahBayar"
 )
 
-// Customer model
 type Customer struct {
 	ID               string  `json:"id" firestore:"id"`
 	RegistrationCode string  `json:"registrationCode" firestore:"registrationCode"`
@@ -40,24 +37,41 @@ type Customer struct {
 	SelectedPackageName string `json:"selectedPackageName" firestore:"selectedPackageName"`
 	PackagePrice        int    `json:"packagePrice" firestore:"packagePrice"`
 
+	// Smart Coverage
+	NearestOdpCode     string  `json:"nearestOdpCode" firestore:"nearestOdpCode"`
+	DistanceToOdpMeter float64 `json:"distanceToOdpMeter" firestore:"distanceToOdpMeter"`
+
 	// Status
 	Status        CustomerStatus `json:"status" firestore:"status"`
 	PaymentStatus PaymentStatus  `json:"paymentStatus" firestore:"paymentStatus"`
 
-	// Penjadwalan (akan diisi admin)
+	// Verifikasi Admin
+	IsPackageVerified bool      `json:"isPackageVerified" firestore:"isPackageVerified"`
+	PaymentMethod     string    `json:"paymentMethod,omitempty" firestore:"paymentMethod"`
+	PaymentDate       time.Time `json:"paymentDate,omitempty" firestore:"paymentDate"`
+
+	// Penjadwalan
 	AssignedTechnician string    `json:"assignedTechnician,omitempty" firestore:"assignedTechnician"`
 	ScheduledDate      time.Time `json:"scheduledDate,omitempty" firestore:"scheduledDate"`
 	ScheduledTimeSlot  string    `json:"scheduledTimeSlot,omitempty" firestore:"scheduledTimeSlot"`
+	AdminNotes         string    `json:"adminNotes,omitempty" firestore:"adminNotes"`
 
-	// Feedback
-	AdminFeedback string `json:"adminFeedback,omitempty" firestore:"adminFeedback"`
+	// Eksekusi Teknis
+	ModemSerialNumber     string    `json:"modemSerialNumber,omitempty" firestore:"modemSerialNumber"`
+	OdpPortUsed           string    `json:"odpPortUsed,omitempty" firestore:"odpPortUsed"`
+	OpticalAttenuationDbm float64   `json:"opticalAttenuationDbm,omitempty" firestore:"opticalAttenuationDbm"`
+	InstallationPhotoUrl  string    `json:"installationPhotoUrl,omitempty" firestore:"installationPhotoUrl"`
+	ReportSubmittedAt     time.Time `json:"reportSubmittedAt,omitempty" firestore:"reportSubmittedAt"`
 
-	// Timestamps
+	// Verifikasi Akhir
+	AdminFeedback string    `json:"adminFeedback,omitempty" firestore:"adminFeedback"`
+	NeedsRevision bool      `json:"needsRevision" firestore:"needsRevision"`
+	CompletedAt   time.Time `json:"completedAt,omitempty" firestore:"completedAt"`
+
 	CreatedAt time.Time `json:"createdAt" firestore:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt" firestore:"updatedAt"`
 }
 
-// RegisterCustomerRequest - Data dari web form
 type RegisterCustomerRequest struct {
 	Nama         string `json:"nama"`
 	NoHP         string `json:"no_hp"`
@@ -67,5 +81,4 @@ type RegisterCustomerRequest struct {
 	DetailAlamat string `json:"detail_alamat"`
 }
 
-// Force import firestore agar tidak ada warning
 var _ = firestore.DocumentRef{}

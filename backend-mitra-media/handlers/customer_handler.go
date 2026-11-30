@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
-
 	"backend-mitra-media/models"
 	"backend-mitra-media/services"
+
+	"github.com/gofiber/fiber/v2"
 )
 
 type CustomerHandler struct {
@@ -25,10 +25,9 @@ func NewCustomerHandler() *CustomerHandler {
 	}
 }
 
-// POST /api/customers/register - Registrasi dari web form
+// POST /api/customers/register
 func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 	var req models.RegisterCustomerRequest
-
 	contentType := c.Get("Content-Type")
 	var err error
 	if strings.Contains(contentType, "application/json") {
@@ -37,43 +36,34 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		body := string(c.Body())
 		err = json.Unmarshal([]byte(body), &req)
 	}
-
 	if err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Format data tidak valid: " + err.Error(),
+			"status": "error", "message": "Format data tidak valid: " + err.Error(),
 		})
 	}
 
-	// Validasi
 	if req.Nama == "" || req.NoHP == "" || req.Paket == "" || req.Koordinat == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Semua field wajib diisi",
+			"status": "error", "message": "Semua field wajib diisi",
 		})
 	}
 
-	// Parse koordinat
 	koordinatParts := strings.Split(req.Koordinat, ",")
 	if len(koordinatParts) != 2 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Format koordinat tidak valid",
+			"status": "error", "message": "Format koordinat tidak valid",
 		})
 	}
 
 	lat, err1 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[0]), 64)
 	lng, err2 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[1]), 64)
-
 	if err1 != nil || err2 != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Koordinat tidak valid",
+			"status": "error", "message": "Koordinat tidak valid",
 		})
 	}
 
 	_, _, price := parsePaketString(req.Paket)
-
 	ctx := context.Background()
 	id := fmt.Sprintf("REG-%d", time.Now().UnixNano())
 	registrationCode, err := h.service.GenerateRegistrationCode(ctx)
@@ -97,17 +87,19 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		SelectedPackageId:   req.Paket,
 		SelectedPackageName: req.Paket,
 		PackagePrice:        price,
+		NearestOdpCode:      "ODP-MANUAL-CHECK",
+		DistanceToOdpMeter:  0,
 		Status:              models.StatusMenungguJadwal,
 		PaymentStatus:       models.PaymentBelumBayar,
+		IsPackageVerified:   false,
+		NeedsRevision:       false,
 		CreatedAt:           time.Now(),
 		UpdatedAt:           time.Now(),
 	}
 
-	err = h.service.RegisterCustomer(ctx, customer)
-	if err != nil {
+	if err := h.service.RegisterCustomer(ctx, customer); err != nil {
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Gagal menyimpan data: " + err.Error(),
+			"status": "error", "message": "Gagal menyimpan data: " + err.Error(),
 		})
 	}
 
@@ -118,7 +110,6 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 	})
 }
 
-// GET /api/customers/register - Info endpoint
 func (h *CustomerHandler) RegisterInfo(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"status":  "info",
@@ -127,105 +118,54 @@ func (h *CustomerHandler) RegisterInfo(c *fiber.Ctx) error {
 	})
 }
 
-// GET /api/customers/status/:code - Cek status berdasarkan kode registrasi
 func (h *CustomerHandler) GetStatusByCode(c *fiber.Ctx) error {
 	code := c.Params("code")
 	ctx := context.Background()
-
 	customer, err := h.service.GetCustomerByRegistrationCode(ctx, code)
 	if err != nil {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Kode registrasi tidak ditemukan",
+			"status": "error", "message": "Kode registrasi tidak ditemukan",
 		})
 	}
-
-	return c.JSON(fiber.Map{
-		"status": "success",
-		"data":   formatCustomerResponse(customer),
-	})
+	return c.JSON(fiber.Map{"status": "success", "data": formatCustomerResponse(customer)})
 }
 
-// GET /api/customers/status-by-phone/:phone - Cek status berdasarkan nomor HP
 func (h *CustomerHandler) GetStatusByPhone(c *fiber.Ctx) error {
 	phone := c.Params("phone")
 	ctx := context.Background()
-
 	customer, err := h.service.GetCustomerByPhoneNumber(ctx, phone)
 	if err != nil {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"status":  "error",
-			"message": "Nomor HP tidak ditemukan",
+			"status": "error", "message": "Nomor HP tidak ditemukan",
 		})
 	}
-
-	return c.JSON(fiber.Map{
-		"status": "success",
-		"data":   formatCustomerResponse(customer),
-	})
+	return c.JSON(fiber.Map{"status": "success", "data": formatCustomerResponse(customer)})
 }
 
-// GET /api/admin/customers - Ambil semua customer (admin)
 func (h *CustomerHandler) GetAllCustomers(c *fiber.Ctx) error {
 	ctx := context.Background()
 	customers, err := h.service.GetAllCustomers(ctx)
 	if err != nil {
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"success": false,
-			"error":   err.Error(),
+			"success": false, "error": err.Error(),
 		})
 	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    customers,
-		"count":   len(customers),
-	})
+	return c.JSON(fiber.Map{"success": true, "data": customers, "count": len(customers)})
 }
 
-// GET /api/admin/customers/:id - Ambil detail customer (admin)
 func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
-
 	customer, err := h.service.GetCustomerById(ctx, id)
 	if err != nil {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"success": false,
-			"error":   "Customer tidak ditemukan",
+			"success": false, "error": "Customer tidak ditemukan",
 		})
 	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    customer,
-	})
+	return c.JSON(fiber.Map{"success": true, "data": customer})
 }
 
-// Helper: Format response customer untuk frontend
-func formatCustomerResponse(customer *models.Customer) fiber.Map {
-	scheduledDate := ""
-	if !customer.ScheduledDate.IsZero() {
-		scheduledDate = customer.ScheduledDate.Format("2006-01-02")
-	}
-
-	return fiber.Map{
-		"id_registrasi":       customer.RegistrationCode,
-		"nama":                customer.FullName,
-		"no_hp":               customer.PhoneNumber,
-		"paket":               customer.SelectedPackageName,
-		"alamat":              customer.Address,
-		"status":              customer.Status,
-		"payment_status":      customer.PaymentStatus,
-		"assigned_technician": customer.AssignedTechnician,
-		"scheduled_date":      scheduledDate,
-		"scheduled_time_slot": customer.ScheduledTimeSlot,
-		"admin_feedback":      customer.AdminFeedback,
-		"created_at":          customer.CreatedAt.Format("2006-01-02 15:04:05"),
-	}
-}
-
-// PUT /api/admin/customers/:id/verify-payment - Verifikasi pembayaran
+// PUT /api/admin/customers/:id/verify-payment
 func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
@@ -237,32 +177,28 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 		UpdatedPackage    string `json:"updatedPackage"`
 		UpdatedPrice      int    `json:"updatedPrice"`
 	}
-
 	if err := c.BodyParser(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request"})
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
 	updates := map[string]interface{}{
-		"paymentStatus":     req.PaymentStatus,
-		"paymentMethod":     req.PaymentMethod,
-		"isPackageVerified": req.IsPackageVerified,
-		"selectedPackage":   req.UpdatedPackage,
-		"packagePrice":      req.UpdatedPrice,
+		"paymentStatus":       req.PaymentStatus,
+		"paymentMethod":       req.PaymentMethod,
+		"isPackageVerified":   req.IsPackageVerified,
+		"selectedPackageName": req.UpdatedPackage,
+		"packagePrice":        req.UpdatedPrice,
 	}
-
 	if req.PaymentStatus == "sudahBayar" {
 		updates["paymentDate"] = time.Now()
 	}
 
-	err := h.service.UpdateCustomerFields(ctx, id, updates)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-
 	return c.JSON(fiber.Map{"success": true, "message": "Pembayaran diverifikasi"})
 }
 
-// PUT /api/admin/customers/:id/schedule - Jadwalkan teknisi
+// PUT /api/admin/customers/:id/schedule
 func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
@@ -273,9 +209,8 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		AssignedTechnician string `json:"assignedTechnician"`
 		AdminNotes         string `json:"adminNotes"`
 	}
-
 	if err := c.BodyParser(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request"})
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
 	scheduledDate, _ := time.Parse("2006-01-02", req.ScheduledDate)
@@ -289,32 +224,26 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		"needsRevision":      false,
 	}
 
-	err := h.service.UpdateCustomerFields(ctx, id, updates)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-
 	return c.JSON(fiber.Map{"success": true, "message": "Teknisi dijadwalkan"})
 }
 
-// PUT /api/technician/jobs/:id/start - Teknisi mulai instalasi
+// PUT /api/technician/jobs/:id/start
 func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
-
 	updates := map[string]interface{}{
 		"status": models.StatusProgresInstalasi,
 	}
-
-	err := h.service.UpdateCustomerFields(ctx, id, updates)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-
 	return c.JSON(fiber.Map{"success": true, "message": "Instalasi dimulai"})
 }
 
-// PUT /api/technician/jobs/:id/submit-report - Submit laporan teknisi
+// PUT /api/technician/jobs/:id/submit-report
 func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
@@ -325,14 +254,12 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 		OpticalAttenuationDbm float64 `json:"opticalAttenuationDbm"`
 		InstallationPhotoUrl  string  `json:"installationPhotoUrl"`
 	}
-
 	if err := c.BodyParser(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request"})
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
-	// Validasi redaman
 	if req.OpticalAttenuationDbm < -25.5 || req.OpticalAttenuationDbm > -14.0 {
-		return c.Status(400).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
 	}
 
 	updates := map[string]interface{}{
@@ -345,15 +272,13 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 		"needsRevision":         false,
 	}
 
-	err := h.service.UpdateCustomerFields(ctx, id, updates)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
 }
 
-// PUT /api/admin/customers/:id/approve - Admin approve laporan
+// PUT /api/admin/customers/:id/approve
 func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
@@ -375,15 +300,13 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 		"completedAt":   time.Now(),
 	}
 
-	err := h.service.UpdateCustomerFields(ctx, id, updates)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan disetujui"})
 }
 
-// PUT /api/admin/customers/:id/request-revision - Admin minta revisi
+// PUT /api/admin/customers/:id/request-revision
 func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
@@ -391,9 +314,8 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 	var req struct {
 		RevisionReason string `json:"revisionReason"`
 	}
-
 	if err := c.BodyParser(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request"})
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
 	updates := map[string]interface{}{
@@ -402,32 +324,66 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		"needsRevision": true,
 	}
 
-	err := h.service.UpdateCustomerFields(ctx, id, updates)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
 }
 
-// GET /api/technician/jobs/:technician - Ambil jobs teknisi tertentu
+// GET /api/technician/jobs/:technician
 func (h *CustomerHandler) GetJobsForTechnician(c *fiber.Ctx) error {
 	technician := c.Params("technician")
 	ctx := context.Background()
-
 	jobs, err := h.service.GetCustomersByTechnician(ctx, technician)
 	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    jobs,
-		"count":   len(jobs),
-	})
+	return c.JSON(fiber.Map{"success": true, "data": jobs, "count": len(jobs)})
 }
 
-// Helper: Parse "Paket 50 Mbps - Rp 275.000/bln"
+func formatCustomerResponse(customer *models.Customer) fiber.Map {
+	formatDate := func(t time.Time) interface{} {
+		if t.IsZero() {
+			return nil
+		}
+		return t.Format(time.RFC3339)
+	}
+
+	return fiber.Map{
+		"id":                    customer.ID,
+		"registrationCode":      customer.RegistrationCode,
+		"fullName":              customer.FullName,
+		"phoneNumber":           customer.PhoneNumber,
+		"address":               customer.Address,
+		"latitude":              customer.Latitude,
+		"longitude":             customer.Longitude,
+		"selectedPackageId":     customer.SelectedPackageId,
+		"selectedPackageName":   customer.SelectedPackageName,
+		"packagePrice":          customer.PackagePrice,
+		"nearestOdpCode":        customer.NearestOdpCode,
+		"distanceToOdpMeter":    customer.DistanceToOdpMeter,
+		"status":                customer.Status,
+		"paymentStatus":         customer.PaymentStatus,
+		"isPackageVerified":     customer.IsPackageVerified,
+		"paymentMethod":         customer.PaymentMethod,
+		"paymentDate":           formatDate(customer.PaymentDate),
+		"assignedTechnician":    customer.AssignedTechnician,
+		"scheduledDate":         formatDate(customer.ScheduledDate),
+		"scheduledTimeSlot":     customer.ScheduledTimeSlot,
+		"adminNotes":            customer.AdminNotes,
+		"modemSerialNumber":     customer.ModemSerialNumber,
+		"odpPortUsed":           customer.OdpPortUsed,
+		"opticalAttenuationDbm": customer.OpticalAttenuationDbm,
+		"installationPhotoUrl":  customer.InstallationPhotoUrl,
+		"reportSubmittedAt":     formatDate(customer.ReportSubmittedAt),
+		"adminFeedback":         customer.AdminFeedback,
+		"needsRevision":         customer.NeedsRevision,
+		"completedAt":           formatDate(customer.CompletedAt),
+		"createdAt":             formatDate(customer.CreatedAt),
+		"updatedAt":             formatDate(customer.UpdatedAt),
+	}
+}
+
 func parsePaketString(paket string) (name string, speed int, price int) {
 	name = paket
 	speed = 0
@@ -456,39 +412,10 @@ func parsePaketString(paket string) (name string, speed int, price int) {
 			priceStr = priceStr[:priceEnd]
 			priceStr = strings.ReplaceAll(priceStr, ".", "")
 			priceStr = strings.TrimSpace(priceStr)
-
 			if p, err := strconv.Atoi(priceStr); err == nil {
 				price = p
 			}
 		}
 	}
-
 	return name, speed, price
-}
-
-// PUT /api/admin/customers/:id/status - Update status customer
-func (h *CustomerHandler) UpdateCustomerStatus(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-
-	var req struct {
-		Status string `json:"status"`
-	}
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
-	}
-
-	updates := map[string]interface{}{
-		"status": req.Status,
-	}
-
-	err := h.service.UpdateCustomer(ctx, id, updates)
-	if err != nil {
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"message": "Status berhasil diupdate",
-	})
 }
