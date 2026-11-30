@@ -1,0 +1,128 @@
+package handlers
+
+import (
+	"backend-mitra-media/models"
+	"backend-mitra-media/services"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type PackageHandler struct {
+	service *services.PackageService
+}
+
+func NewPackageHandler() *PackageHandler {
+	return &PackageHandler{
+		service: services.NewPackageService(),
+	}
+}
+
+// GET /api/packages - Untuk frontend (hanya paket aktif)
+func (h *PackageHandler) GetActivePackages(c *fiber.Ctx) error {
+	packages, err := h.service.GetActivePackages()
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    packages,
+	})
+}
+
+// GET /api/admin/packages - Untuk admin (semua paket)
+func (h *PackageHandler) GetAllPackages(c *fiber.Ctx) error {
+	packages, err := h.service.GetAllPackages()
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    packages,
+	})
+}
+
+// POST /api/admin/packages - Tambah paket baru
+func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
+	var req models.CreatePackageRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "Invalid request body",
+		})
+	}
+
+	// Validasi
+	if req.Name == "" || req.Speed <= 0 || req.Price <= 0 {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "Name, speed, dan price wajib diisi dengan benar",
+		})
+	}
+
+	pkg, err := h.service.CreatePackage(req)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.Status(201).JSON(fiber.Map{
+		"success": true,
+		"data":    pkg,
+		"message": "Paket berhasil ditambahkan",
+	})
+}
+
+// PUT /api/admin/packages/:id - Edit paket
+func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
+	id := c.Params("id")
+
+	var req models.CreatePackageRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "Invalid request body",
+		})
+	}
+
+	pkg, err := h.service.UpdatePackage(id, req)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    pkg,
+		"message": "Paket berhasil diperbarui",
+	})
+}
+
+// DELETE /api/admin/packages/:id - Hapus paket (soft delete)
+func (h *PackageHandler) DeletePackage(c *fiber.Ctx) error {
+	id := c.Params("id")
+
+	err := h.service.DeletePackage(id)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": "Paket berhasil dihapus",
+	})
+}

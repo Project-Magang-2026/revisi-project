@@ -1,0 +1,22 @@
+package models
+
+import "time"
+
+type Package struct {
+	ID          string    `json:"id" firestore:"id"`
+	Name        string    `json:"name" firestore:"name"`
+	Speed       int       `json:"speed" firestore:"speed"`
+	Price       int       `json:"price" firestore:"price"`
+	Description string    `json:"description" firestore:"description"`
+	IsActive    bool      `json:"isActive" firestore:"isActive"`
+	SortOrder   int       `json:"sortOrder" firestore:"sortOrder"`
+	CreatedAt   time.Time `json:"createdAt" firestore:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt" firestore:"updatedAt"`
+}
+
+type CreatePackageRequest struct {
+	Name        string `json:"name"`
+	Speed       int    `json:"speed"`
+	Price       int    `json:"price"`
+	Description string `json:"description"`
+}

@@ -1,0 +1,5 @@
+# .gitignore
+serviceAccountKey.json
+.env
+*.exe
+*.log

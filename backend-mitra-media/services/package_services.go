@@ -1,0 +1,138 @@
+package services
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"backend-mitra-media/config"
+	"backend-mitra-media/models"
+
+	"cloud.google.com/go/firestore"
+)
+
+type PackageService struct{}
+
+func NewPackageService() *PackageService {
+	return &PackageService{}
+}
+
+// CREATE - Tambah paket baru
+func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models.Package, error) {
+	ctx := context.Background()
+
+	// Generate ID unik
+	id := fmt.Sprintf("pkg_%d", time.Now().Unix())
+
+	pkg := models.Package{
+		ID:          id,
+		Name:        req.Name,
+		Speed:       req.Speed,
+		Price:       req.Price,
+		Description: req.Description,
+		IsActive:    true,
+		SortOrder:   999,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+
+	// Simpan ke Firestore
+	_, err := config.FirestoreClient.Collection("packages").Doc(id).Set(ctx, pkg)
+	if err != nil {
+		return nil, fmt.Errorf("gagal simpan paket: %v", err)
+	}
+
+	return &pkg, nil
+}
+
+// READ - Ambil semua paket
+func (s *PackageService) GetAllPackages() ([]models.Package, error) {
+	ctx := context.Background()
+
+	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
+	defer iter.Stop()
+
+	var packages []models.Package
+	for {
+		doc, err := iter.Next()
+		if err != nil {
+			break
+		}
+
+		var pkg models.Package
+		if err := doc.DataTo(&pkg); err != nil {
+			continue
+		}
+		packages = append(packages, pkg)
+	}
+
+	return packages, nil
+}
+
+// READ - Ambil paket aktif saja (untuk frontend)
+func (s *PackageService) GetActivePackages() ([]models.Package, error) {
+	ctx := context.Background()
+
+	query := config.FirestoreClient.Collection("packages").Where("isActive", "==", true)
+	iter := query.Documents(ctx)
+	defer iter.Stop()
+
+	var packages []models.Package
+	for {
+		doc, err := iter.Next()
+		if err != nil {
+			break
+		}
+
+		var pkg models.Package
+		if err := doc.DataTo(&pkg); err != nil {
+			continue
+		}
+		packages = append(packages, pkg)
+	}
+
+	return packages, nil
+}
+
+// UPDATE - Edit paket
+func (s *PackageService) UpdatePackage(id string, req models.CreatePackageRequest) (*models.Package, error) {
+	ctx := context.Background()
+
+	docRef := config.FirestoreClient.Collection("packages").Doc(id)
+
+	// Update data
+	_, err := docRef.Update(ctx, []firestore.Update{
+		{Path: "name", Value: req.Name},
+		{Path: "speed", Value: req.Speed},
+		{Path: "price", Value: req.Price},
+		{Path: "description", Value: req.Description},
+		{Path: "updatedAt", Value: time.Now()},
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("gagal update paket: %v", err)
+	}
+
+	// Ambil data terbaru
+	doc, err := docRef.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var pkg models.Package
+	doc.DataTo(&pkg)
+
+	return &pkg, nil
+}
+
+// DELETE - Hapus paket (soft delete: set isActive = false)
+func (s *PackageService) DeletePackage(id string) error {
+	ctx := context.Background()
+
+	_, err := config.FirestoreClient.Collection("packages").Doc(id).Update(ctx, []firestore.Update{
+		{Path: "isActive", Value: false},
+		{Path: "updatedAt", Value: time.Now()},
+	})
+
+	return err
+}
