@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Status Pemasangan | Mi-Media</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/status.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            corePlugins: {
+                preflight: false,
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar: Mentok Pojok Kiri & Kanan Sejajar Kartu Utama -->
+        <header class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
+            <div class="flex items-center justify-between w-full gap-2 min-h-[42px]">
+                <!-- Kiri: Logo -->
+                <div class="relative z-20 flex items-center justify-start shrink-0">
+                    <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
+                        class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
+                        <img src="../assets/logo-mimedia.png" alt="Logo Mi-Media"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="brand-fallback" style="display:none;">Mi-<span>Media</span></span>
+                    </a>
+                </div>
+
+                <!-- Kanan: Kapsul Menu -->
+                <nav id="floating-nav-pill"
+                    class="relative z-10 ml-auto flex items-center gap-1 sm:gap-2.5 lg:gap-4 bg-white/95 backdrop-blur-md border border-slate-200/90 px-1.5 sm:px-3 lg:px-4 py-1 sm:py-1.5 rounded-full shadow-md origin-left transition-all duration-300 ease-out opacity-0 -translate-x-8 scale-x-90 pointer-events-none lg:opacity-100 lg:translate-x-0 lg:scale-x-100 lg:pointer-events-auto">
+                    <a href="../index.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Home
+                    </a>
+                    <a href="registrasi.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Registrasi
+                    </a>
+                    <a href="status.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                        Cek Status
+                    </a>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Kartu Utama -->
+        <section class="card anim-enter anim-d1">
+            <!-- Pembungkus Konten Utama Rapi & Tidak Kepanjangan -->
+            <div class="w-full max-w-3xl mx-auto">
+                <div class="status-search-panel anim-enter anim-d2">
+                    <div class="section-head">
+                        <div class="head-badge-row">
+                            <span class="service-pill"><i class="ri-radar-line"></i> Pelacakan Instalasi</span>
+                            <span class="live-status-hint"><span class="pulse-dot"></span> Real-time</span>
+                        </div>
+                        <h2>Cek Status Pemasangan</h2>
+                        <p>Masukkan <strong>ID Registrasi</strong> (contoh: <code>REG-123456</code>) atau <strong>No. HP
+                                / WhatsApp</strong> yang terdaftar.</p>
+                    </div>
+
+                    <form id="check-status-form">
+                        <div class="form-group">
+                            <label for="query-input">ID Registrasi atau No. HP / WhatsApp</label>
+                            <div class="search-bar-unified">
+                                <div class="input-box">
+                                    <i class="ri-search-2-line input-icon"></i>
+                                    <input type="text" id="query-input"
+                                        placeholder="Contoh: REG-482910 atau 081234567890" required>
+                                </div>
+                                <button type="submit" id="btn-cek" class="btn-primary">
+                                    <i class="ri-search-eye-line"></i> Cek Status
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="status-alert" class="alert-box hidden anim-enter"></div>
+
+                <div id="status-result" class="status-result hidden anim-enter">
+                    <div class="result-header">
+                        <div>
+                            <span class="meta-label">ID Registrasi</span>
+                            <h3 id="res-id">REG-000000</h3>
+                        </div>
+                        <span id="res-badge" class="status-badge">Tidak Dijadwalkan</span>
+                    </div>
+
+                    <div class="timeline" id="status-timeline">
+                        <div class="timeline-step" data-step="1">
+                            <div class="step-dot"><i class="ri-time-line"></i></div>
+                            <div class="step-info">
+                                <strong>Tidak Dijadwalkan</strong>
+                                <span>Data pendaftaran diterima, menunggu penjadwalan admin.</span>
+                            </div>
+                        </div>
+                        <div class="timeline-step" data-step="2">
+                            <div class="step-dot"><i class="ri-calendar-check-line"></i></div>
+                            <div class="step-info">
+                                <strong>Terjadwal</strong>
+                                <span>Jadwal pemasangan telah ditetapkan oleh tim teknis.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <span>Nama Pelanggan</span>
+                            <strong id="res-nama">-</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Tanggal Daftar</span>
+                            <strong id="res-tanggal">-</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Paket Layanan</span>
+                            <strong id="res-paket">-</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Alamat & Titik Lokasi</span>
+                            <strong id="res-alamat">-</strong>
+                            <a href="#" target="_blank" id="res-maps" class="btn-open-gmaps">
+                                Lihat Titik di Google Maps <i class="ri-external-link-line"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/status.js"></script>
+    <script>
+        const navPill = document.getElementById("floating-nav-pill");
+        const logoTrigger = document.getElementById("brand-logo-trigger");
+        let navHideTimer = null;
+
+        function bukaNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+            navPill.classList.add("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
+
+            clearTimeout(navHideTimer);
+            navHideTimer = setTimeout(tutupNavbarMobile, 4000);
+        }
+
+        function tutupNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
+            navPill.classList.add("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+        }
+
+        if (logoTrigger && navPill) {
+            logoTrigger.addEventListener("click", (e) => {
+                if (window.innerWidth < 768) {
+                    e.preventDefault();
+                    const sedangTerbuka = navPill.classList.contains("opacity-100");
+                    if (sedangTerbuka) {
+                        clearTimeout(navHideTimer);
+                        tutupNavbarMobile();
+                    } else {
+                        bukaNavbarMobile();
+                    }
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (window.innerWidth < 768 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                    clearTimeout(navHideTimer);
+                    tutupNavbarMobile();
+                }
+            });
+        }
+
+        window.addEventListener("scroll", () => {
+            if (!navPill) return;
+            navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
+        }, { passive: true });
+    </script>
+</body>
+
+</html>

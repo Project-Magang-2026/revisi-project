@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrasi Pelanggan | Mi-Media</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/form.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            corePlugins: {
+                preflight: false,
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar Terpisah & Melayang -->
+        <!-- Navbar Terpisah & Melayang -->
+        <!-- Navbar Terpisah & Melayang -->
+        <!-- Navbar Terpisah & Melayang -->
+        <!-- Navbar: Mentok Pojok Kiri & Kanan Sejajar Kartu Utama -->
+        <header class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
+            <div class="flex items-center justify-between w-full gap-2 min-h-[42px]">
+                <!-- Kiri: Logo -->
+                <div class="relative z-20 flex items-center justify-start shrink-0">
+                    <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
+                        class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
+                        <img src="../assets/logo-mimedia.png" alt="Logo Mi-Media"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="brand-fallback" style="display:none;">Mi-<span>Media</span></span>
+                    </a>
+                </div>
+
+                <!-- Kanan: Kapsul Menu -->
+                <nav id="floating-nav-pill"
+                    class="relative z-10 ml-auto flex items-center gap-1 sm:gap-2.5 lg:gap-4 bg-white/95 backdrop-blur-md border border-slate-200/90 px-1.5 sm:px-3 lg:px-4 py-1 sm:py-1.5 rounded-full shadow-md origin-left transition-all duration-300 ease-out opacity-0 -translate-x-8 scale-x-90 pointer-events-none lg:opacity-100 lg:translate-x-0 lg:scale-x-100 lg:pointer-events-auto">
+                    <a href="../index.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Home
+                    </a>
+                    <a href="registrasi.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                        Registrasi
+                    </a>
+                    <a href="status.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Cek Status
+                    </a>
+                </nav>
+            </div>
+        </header>
+        <!-- Kartu Utama -->
+        <section class="card anim-enter anim-d1" id="form-section">
+            <!-- Header Form -->
+            <div class="reg-header anim-enter anim-d2">
+                <div>
+                    <span class="service-pill"><i class="ri-wifi-line"></i> Formulir Pemasangan</span>
+                    <h2>Data Calon Pelanggan</h2>
+                    <p>Lengkapi identitas dan tentukan pin lokasi tepat di atas atap rumah Anda.</p>
+                </div>
+                <div class="reg-trust-badge">
+                    <i class="ri-shield-check-fill"></i>
+                    <div>
+                        <strong>Gratis Survei Lokasi</strong>
+                        <span>Tim teknisi hubungi via WhatsApp</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form 2 Kolom Rapat -->
+            <form id="registration-form">
+                <!-- KOLOM KIRI: Identitas & Pilihan Paket -->
+                <div class="form-col-left anim-enter anim-d2">
+                    <div class="panel-box">
+                        <div class="panel-title">
+                            <span class="step-num">1</span>
+                            <h3>Identitas & Paket Layanan</h3>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nama">Nama Lengkap</label>
+                            <div class="input-box">
+                                <i class="ri-user-3-line input-icon"></i>
+                                <input type="text" id="nama" placeholder="Masukkan nama lengkap sesuai KTP" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="no_hp">No. HP / WhatsApp (12 Digit)</label>
+                            <div class="input-box">
+                                <i class="ri-whatsapp-line input-icon"></i>
+                                <input type="tel" id="no_hp" placeholder="Contoh: 081234567890" maxlength="12" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Pilih Paket Internet</label>
+                            <select id="paket" class="hidden" required>
+                                <option value="">-- Pilih paket layanan --</option>
+                                <option value="Paket 20 Mbps - Rp 150.000/bln">Paket 20 Mbps - Rp 150.000/bln</option>
+                                <option value="Paket 30 Mbps - Rp 200.000/bln">Paket 30 Mbps - Rp 200.000/bln</option>
+                                <option value="Paket 50 Mbps - Rp 275.000/bln">Paket 50 Mbps - Rp 275.000/bln</option>
+                                <option value="Paket 100 Mbps - Rp 380.000/bln">Paket 100 Mbps - Rp 380.000/bln</option>
+                            </select>
+
+                            <div class="paket-grid" id="paket-cards">
+                                <div class="paket-card" data-value="Paket 20 Mbps - Rp 150.000/bln">
+                                    <div class="paket-top">
+                                        <span class="paket-speed">20 Mbps</span>
+                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
+                                    </div>
+                                    <div class="paket-price">Rp 150.000<span>/bln</span></div>
+                                    <div class="paket-desc">Ideal untuk 2–4 perangkat</div>
+                                </div>
+
+                                <div class="paket-card popular" data-value="Paket 30 Mbps - Rp 200.000/bln">
+                                    <span class="tag-popular">Favorit</span>
+                                    <div class="paket-top">
+                                        <span class="paket-speed">30 Mbps</span>
+                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
+                                    </div>
+                                    <div class="paket-price">Rp 200.000<span>/bln</span></div>
+                                    <div class="paket-desc">Streaming HD & WFH lancar</div>
+                                </div>
+
+                                <div class="paket-card" data-value="Paket 50 Mbps - Rp 275.000/bln">
+                                    <div class="paket-top">
+                                        <span class="paket-speed">50 Mbps</span>
+                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
+                                    </div>
+                                    <div class="paket-price">Rp 275.000<span>/bln</span></div>
+                                    <div class="paket-desc">Keluarga besar & gaming</div>
+                                </div>
+
+                                <div class="paket-card" data-value="Paket 100 Mbps - Rp 380.000/bln">
+                                    <div class="paket-top">
+                                        <span class="paket-speed">100 Mbps</span>
+                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
+                                    </div>
+                                    <div class="paket-price">Rp 380.000<span>/bln</span></div>
+                                    <div class="paket-desc">Performa maksimal tanpa batas</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KOLOM KANAN: Peta Satelit & Alamat -->
+                <div class="form-col-right anim-enter anim-d3">
+                    <div class="panel-box">
+                        <div class="panel-title-row">
+                            <div class="panel-title">
+                                <span class="step-num">2</span>
+                                <h3>Titik Lokasi Pemasangan</h3>
+                            </div>
+                            <button type="button" id="btn-lokasi" class="btn-gps">
+                                <i class="ri-crosshair-2-line"></i> Lokasi Saya (GPS)
+                            </button>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="map-box">
+                                <div id="map"></div>
+                                <div class="map-footer">
+                                    <span id="koordinat-text"><i class="ri-drag-move-2-line"></i> Klik atau geser pin ke
+                                        atap rumah</span>
+                                    <a href="#" target="_blank" id="link-buka-gmaps" class="btn-open-gmaps">
+                                        Buka Maps <i class="ri-external-link-line"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            <input type="hidden" id="koordinat" value="-6.118500, 106.183500">
+                        </div>
+
+                        <div class="form-group">
+                            <div class="input-box textarea-box">
+                                <i class="ri-map-pin-line input-icon"></i>
+                                <textarea id="alamat" rows="2"
+                                    placeholder="Alamat wilayah otomatis terisi saat titik dipilih..."
+                                    required></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <div class="input-box">
+                                <i class="ri-home-4-line input-icon"></i>
+                                <input type="text" id="detail_alamat"
+                                    placeholder="Detail alamat: No. rumah, RT/RW, gang, atau patokan" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Baris Bawah: Tombol Kirim Proporsional -->
+                <div class="form-footer-bar anim-enter anim-d4">
+                    <span class="footer-note">
+                        <i class="ri-information-line"></i> Pastikan nomor WhatsApp aktif untuk konfirmasi jadwal
+                        teknisi.
+                    </span>
+                    <button type="submit" id="btn-submit" class="btn-primary btn-submit-compact">
+                        <i class="ri-send-plane-fill"></i> Kirim Pendaftaran
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Kartu Sukses -->
+        <section class="card success-card hidden anim-enter" id="success-section">
+            <div class="success-icon"><i class="ri-checkbox-circle-fill"></i></div>
+            <h2>Pendaftaran Berhasil!</h2>
+            <p>Simpan ID Registrasi di bawah ini untuk memantau jadwal pemasangan Anda.</p>
+            <div class="reg-id-box">
+                <span>ID Registrasi Anda</span>
+                <strong id="display-reg-id">REG-000000</strong>
+            </div>
+            <a href="status.html" class="btn-primary" style="text-decoration: none;">
+                <i class="ri-radar-line"></i> Cek Status Pemasangan
+            </a>
+        </section>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="./js/config.js"></script>
+    <script src="./js/form-pelanggan.js"></script>
+    <script>
+        const navPill = document.getElementById("floating-nav-pill");
+        const logoTrigger = document.getElementById("brand-logo-trigger");
+        let navHideTimer = null;
+
+        function bukaNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+            navPill.classList.add("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
+            clearTimeout(navHideTimer);
+            navHideTimer = setTimeout(tutupNavbarMobile, 4000);
+        }
+
+        function tutupNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
+            navPill.classList.add("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+        }
+
+        if (logoTrigger && navPill) {
+            logoTrigger.addEventListener("click", (e) => {
+                if (window.innerWidth < 768) {
+                    e.preventDefault();
+                    const sedangTerbuka = navPill.classList.contains("opacity-100");
+                    if (sedangTerbuka) {
+                        clearTimeout(navHideTimer);
+                        tutupNavbarMobile();
+                    } else {
+                        bukaNavbarMobile();
+                    }
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (window.innerWidth < 768 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                    clearTimeout(navHideTimer);
+                    tutupNavbarMobile();
+                }
+            });
+        }
+
+        window.addEventListener("scroll", () => {
+            if (!navPill) return;
+            navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
+        }, { passive: true });
+
+        // Logika Pemilihan Kartu Paket
+        const paketCards = document.querySelectorAll(".paket-card");
+        const hiddenSelect = document.getElementById("paket");
+
+        function pilihPaket(card, pakaiAnimasi = true) {
+            if (!card) return;
+            paketCards.forEach((c) => {
+                c.classList.remove("selected", "paket-pop");
+                const icon = c.querySelector(".check-icon");
+                if (icon) icon.className = "ri-checkbox-blank-circle-line check-icon";
+            });
+
+            if (pakaiAnimasi) {
+                void card.offsetWidth;
+                card.classList.add("paket-pop");
+            }
+
+            card.classList.add("selected");
+            const activeIcon = card.querySelector(".check-icon");
+            if (activeIcon) activeIcon.className = "ri-checkbox-circle-fill check-icon";
+
+            if (hiddenSelect) {
+                hiddenSelect.value = card.getAttribute("data-value");
+                hiddenSelect.setCustomValidity("");
+                hiddenSelect.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        }
+
+        paketCards.forEach((card) => {
+            card.addEventListener("click", () => pilihPaket(card, true));
+        });
+
+        function terapkanPaketDariURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const preselectedSpeed = (urlParams.get("paket") || "").trim();
+            if (!preselectedSpeed) return;
+
+            paketCards.forEach((card) => {
+                const value = card.getAttribute("data-value") || "";
+                if (value.includes(`${preselectedSpeed} Mbps`)) {
+                    pilihPaket(card, true);
+                }
+            });
+        }
+
+        // Jalankan saat DOM siap & setelah semua script selesai agar tidak ketimpa reset form
+        document.addEventListener("DOMContentLoaded", terapkanPaketDariURL);
+        window.addEventListener("load", terapkanPaketDariURL);
+        terapkanPaketDariURL();
+    </script>
+</body>
+
+</html>

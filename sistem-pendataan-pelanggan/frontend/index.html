@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi-Media | Internet Service Provider</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="./user/css/main.css">
+    <link rel="stylesheet" href="./user/css/home.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            corePlugins: {
+                preflight: false,
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar: Mentok Pojok Kiri & Kanan Sejajar Kartu Utama -->
+        <header class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
+            <div class="flex items-center justify-between w-full gap-2 min-h-[42px]">
+                <!-- Kiri: Logo -->
+                <div class="relative z-20 flex items-center justify-start shrink-0">
+                    <a href="index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
+                        class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
+                        <img src="assets/logo-mimedia.png" alt="Logo Mi-Media"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="brand-fallback" style="display:none;">Mi-<span>Media</span></span>
+                    </a>
+                </div>
+
+                <!-- Kanan: Kapsul Menu -->
+                <nav id="floating-nav-pill"
+                    class="relative z-10 ml-auto flex items-center gap-1 sm:gap-2.5 lg:gap-4 bg-white/95 backdrop-blur-md border border-slate-200/90 px-1.5 sm:px-3 lg:px-4 py-1 sm:py-1.5 rounded-full shadow-md origin-left transition-all duration-300 ease-out opacity-0 -translate-x-8 scale-x-90 pointer-events-none lg:opacity-100 lg:translate-x-0 lg:scale-x-100 lg:pointer-events-auto">
+                    <a href="index.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                        Home
+                    </a>
+                    <a href="user/registrasi.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Registrasi
+                    </a>
+                    <a href="user/status.html"
+                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Cek Status
+                    </a>
+                </nav>
+            </div>
+        </header>
+
+        <section class="hero-card relative overflow-hidden anim-enter anim-d1"
+            style="padding-top: 44px; padding-bottom: 56px;">
+            <!-- Bentuk Blob Dekoratif Latar Belakang -->
+            <div class="blob blob-top-left"></div>
+            <div class="blob blob-accent-pill"></div>
+            <div class="blob blob-bottom-right"></div>
+
+            <!-- Konten Split Kiri & Kanan -->
+            <div class="hero-grid relative z-10">
+                <div class="hero-left">
+                    <span class="service-pill anim-enter anim-d1">
+                        <i class="ri-wifi-line"></i> Registrasi Layanan
+                    </span>
+
+                    <h1 class="anim-enter anim-d2">
+                        Internet <span class="text-accent">cepat</span><br>
+                        koneksi stabil
+                    </h1>
+
+                    <p class="hero-desc anim-enter anim-d3">
+                        Pendaftaran Pelanggan Baru. Pilih paket internet terbaik Anda dan jadwalkan instalasi langsung
+                        di lokasi rumah Anda.
+                    </p>
+
+                    <div class="hero-cta anim-enter anim-d4">
+                        <a href="user/registrasi.html" class="btn-cta-primary group">
+                            Daftar Sekarang <i
+                                class="ri-arrow-right-line transition-transform duration-200 group-hover:translate-x-1"></i>
+                        </a>
+                        <a href="user/status.html" class="btn-cta-secondary">
+                            Cek Status
+                        </a>
+                    </div>
+
+                    <div class="slider-dots anim-enter anim-d4">
+                        <span class="dot active" title="1. Pilih Paket"></span>
+                        <span class="dot" title="2. Jadwal Teknisi"></span>
+                        <span class="dot" title="3. Internet Aktif"></span>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Daftar Paket Internet -->
+                <div class="hero-right anim-enter anim-d2">
+                    <div class="home-paket-box">
+                        <div class="home-paket-head">
+                            <div>
+                                <span class="paket-sub"><i class="ri-router-line"></i> Fiber Optic</span>
+                                <h3>Pilih Paket Internet</h3>
+                            </div>
+                            <span class="survei-tag"><i class="ri-map-pin-2-fill"></i> Survei Gratis</span>
+                        </div>
+
+                        <div class="home-paket-grid">
+                            <a href="user/registrasi.html?paket=20" class="home-paket-card group">
+                                <div class="hp-top">
+                                    <span class="hp-speed">20 Mbps</span>
+                                    <i
+                                        class="ri-arrow-right-up-line hp-arrow transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"></i>
+                                </div>
+                                <div class="hp-price">Rp 150.000<span>/bln</span></div>
+                                <div class="hp-desc">Ideal untuk 2 – 4 perangkat</div>
+                            </a>
+
+                            <a href="user/registrasi.html?paket=30" class="home-paket-card popular group">
+                                <span class="tag-popular">Favorit</span>
+                                <div class="hp-top">
+                                    <span class="hp-speed">30 Mbps</span>
+                                    <i
+                                        class="ri-arrow-right-up-line hp-arrow transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"></i>
+                                </div>
+                                <div class="hp-price">Rp 200.000<span>/bln</span></div>
+                                <div class="hp-desc">Streaming HD & WFH lancar</div>
+                            </a>
+
+                            <a href="user/registrasi.html?paket=50" class="home-paket-card group">
+                                <div class="hp-top">
+                                    <span class="hp-speed">50 Mbps</span>
+                                    <i
+                                        class="ri-arrow-right-up-line hp-arrow transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"></i>
+                                </div>
+                                <div class="hp-price">Rp 275.000<span>/bln</span></div>
+                                <div class="hp-desc">Keluarga besar & gaming</div>
+                            </a>
+
+                            <a href="user/registrasi.html?paket=100" class="home-paket-card group">
+                                <div class="hp-top">
+                                    <span class="hp-speed">100 Mbps</span>
+                                    <i
+                                        class="ri-arrow-right-up-line hp-arrow transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"></i>
+                                </div>
+                                <div class="hp-price">Rp 380.000<span>/bln</span></div>
+                                <div class="hp-desc">Performa maksimal tanpa batas</div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer Mi-Media (Jarak Turun Lebih Pas & Sejajar Kartu) -->
+        <!-- Footer Mi-Media (3 Kolom: Brand Kiri, Map Tengah, Contact Kanan) -->
+        <footer class="relative z-10 w-full px-6 sm:px-10 lg:px-12 py-10 sm:py-12 rounded-[26px] anim-enter anim-d2"
+            style="margin-top: -10px; background-color: #1c2638; color: #cbd5e1; border-top: 1px solid rgba(255, 255, 255, 0.14);">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+                <!-- Kiri: Logo & Tagline -->
+                <div class="md:col-span-4 space-y-4">
+                    <a href="index.html" class="inline-flex items-center no-underline">
+                        <img src="assets/logo-mimedia.png" alt="Logo Mi-Media"
+                            class="h-12 w-auto object-contain brightness-0 invert"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="font-bold text-xl text-white" style="display:none;">Mi-<span
+                                class="text-[#ef4444]">Media</span></span>
+                    </a>
+                    <p class="text-[15px] leading-[1.65] max-w-[360px]" style="color: #cbd5e1;">
+                        Connecting Businesses with Reliable Digital Infrastructure. Solusi telekomunikasi dan
+                        jaringan andal untuk perusahaan Anda.
+                    </p>
+                </div>
+
+                <!-- Tengah: Map Lokasi -->
+                <div class="md:col-span-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-semibold text-white">Lokasi Kantor</span>
+                        <a href="https://www.google.com/maps/search/?api=1&query=Jl.+Garuda+No.101,+Lopang,+Serang,+Banten+42111"
+                            target="_blank" rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 text-xs no-underline transition-colors"
+                            style="color: #00b7ff;">
+                            <span>Buka Maps</span>
+                            <i class="ri-external-link-line text-sm"></i>
+                        </a>
+                    </div>
+                    <div class="w-full h-[175px] rounded-2xl overflow-hidden"
+                        style="border: 1px solid rgba(255, 255, 255, 0.14); background-color: #141c2b;">
+                        <iframe title="Peta Lokasi PT. Mitra Media Data"
+                            src="https://www.google.com/maps?q=Jl.+Garuda+No.101,+Lopang,+Kec.+Serang,+Kota+Serang,+Banten+42111&output=embed"
+                            class="w-full h-full border-0 block" loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade">
+                        </iframe>
+                    </div>
+                </div>
+
+                <!-- Kanan: Contact Us -->
+                <div class="md:col-span-4 md:ml-auto md:w-fit space-y-4">
+                    <h3 class="text-[20px] font-bold text-white tracking-tight">Contact Us</h3>
+                    <ul class="space-y-3.5 text-[15px] leading-[1.55] list-none p-0 m-0" style="color: #cbd5e1;">
+                        <li class="flex items-start gap-3.5">
+                            <i class="ri-map-pin-line text-xl shrink-0 mt-0.5" style="color: #00b7ff;"></i>
+                            <span class="max-w-[300px]">Jl. Garuda No.101, Lopang, Kec. Serang, Kota Serang, Banten
+                                42111</span>
+                        </li>
+                        <li class="flex items-start gap-3.5">
+                            <i class="ri-phone-line text-xl shrink-0 mt-0.5" style="color: #00b7ff;"></i>
+                            <a href="tel:+62817707111"
+                                class="hover:text-white no-underline transition-colors max-w-[260px]"
+                                style="color: #cbd5e1;">
+                                (0254) 3200000 / +62 817-707-111
+                            </a>
+                        </li>
+                        <li class="flex items-center gap-3.5">
+                            <i class="ri-mail-line text-xl shrink-0" style="color: #00b7ff;"></i>
+                            <a href="mailto:info@mmd.net.id" class="hover:text-white no-underline transition-colors"
+                                style="color: #cbd5e1;">
+                                info@mmd.net.id
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
+                style="border-top: 1px solid rgba(255, 255, 255, 0.1); color: #94a3b8;">
+                <span>&copy; 2026 PT. Mitra Media Data. All rights reserved.</span>
+                <span>Layanan Pelanggan &amp; Instalasi Fiber</span>
+            </div>
+        </footer>
+    </div>
+
+
+    </section>
+
+    </div>
+
+    <script>
+        const navPill = document.getElementById("floating-nav-pill");
+        const logoTrigger = document.getElementById("brand-logo-trigger");
+        let navHideTimer = null;
+
+        function bukaNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+            navPill.classList.add("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
+            clearTimeout(navHideTimer);
+            navHideTimer = setTimeout(tutupNavbarMobile, 4000);
+        }
+
+        function tutupNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
+            navPill.classList.add("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+        }
+
+        if (logoTrigger && navPill) {
+            logoTrigger.addEventListener("click", (e) => {
+                if (window.innerWidth < 768) {
+                    e.preventDefault();
+                    const sedangTerbuka = navPill.classList.contains("opacity-100");
+                    if (sedangTerbuka) {
+                        clearTimeout(navHideTimer);
+                        tutupNavbarMobile();
+                    } else {
+                        bukaNavbarMobile();
+                    }
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (window.innerWidth < 768 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                    clearTimeout(navHideTimer);
+                    tutupNavbarMobile();
+                }
+            });
+        }
+
+        window.addEventListener("scroll", () => {
+            if (!navPill) return;
+            navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
+        }, { passive: true });
+
+        // Efek membal saat kartu paket diklik & langsung arahkan ke URL paket
+        document.querySelectorAll(".home-paket-card").forEach((card) => {
+            card.addEventListener("click", (e) => {
+                e.preventDefault();
+                const tujuan = card.href;
+                card.classList.remove("paket-pop");
+                void card.offsetWidth;
+                card.classList.add("paket-pop");
+                setTimeout(() => {
+                    window.location.assign(tujuan);
+                }, 160);
+            });
+        });
+    </script>
+</body>
+
+</html>
