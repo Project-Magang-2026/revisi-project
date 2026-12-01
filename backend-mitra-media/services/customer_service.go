@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,28 +22,30 @@ func NewCustomerService() *CustomerService {
 func (s *CustomerService) GenerateRegistrationCode(ctx context.Context) (string, error) {
 	now := time.Now()
 	prefix := fmt.Sprintf("MMD-%d%02d", now.Year(), now.Month())
-
 	query := config.FirestoreClient.Collection("customers").
 		Where("registrationCode", ">=", prefix).
-		Where("registrationCode", "<", prefix+"Z").
+		Where("registrationCode", "<", prefix+"~"). // ✅ '~' lebih aman dari 'Z'
 		OrderBy("registrationCode", firestore.Desc).
 		Limit(1)
-
 	iter := query.Documents(ctx)
 	defer iter.Stop()
 
+	sequence := 1
 	doc, err := iter.Next()
-	var sequence int = 1
-
 	if err == nil {
 		var lastCustomer models.Customer
 		if err := doc.DataTo(&lastCustomer); err == nil {
-			var lastSeq int
-			fmt.Sscanf(lastCustomer.RegistrationCode[len(prefix)+1:], "%d", &lastSeq)
-			sequence = lastSeq + 1
+			code := lastCustomer.RegistrationCode
+			// ✅ Parsing lebih aman: cari bagian setelah prefix+"-"
+			expectedPrefix := prefix + "-"
+			if strings.HasPrefix(code, expectedPrefix) {
+				seqStr := strings.TrimPrefix(code, expectedPrefix)
+				if lastSeq, parseErr := strconv.Atoi(seqStr); parseErr == nil {
+					sequence = lastSeq + 1
+				}
+			}
 		}
 	}
-
 	return fmt.Sprintf("%s-%03d", prefix, sequence), nil
 }
 
@@ -57,7 +60,7 @@ func (s *CustomerService) GetAllCustomers(ctx context.Context) ([]models.Custome
 		Documents(ctx)
 	defer iter.Stop()
 
-	var customers []models.Customer
+	customers := []models.Customer{}
 	for {
 		doc, err := iter.Next()
 		if err != nil {

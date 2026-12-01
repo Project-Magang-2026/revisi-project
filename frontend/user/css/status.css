@@ -751,3 +751,107 @@ html {
     }
 }
 }
+/* Step ke-5 Timeline Penuh 2 Kolom di Desktop */
+.timeline-step-full {
+    grid-column: 1 / -1;
+}
+
+.schedule-box {
+    margin-bottom: 16px;
+    padding: 15px;
+    background-color: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 16px;
+}
+
+.schedule-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.schedule-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--brand-navy);
+}
+
+.schedule-approved-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #047857;
+    background-color: #d1fae5;
+    padding: 4px 10px;
+    border-radius: 99px;
+}
+
+.schedule-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.schedule-item {
+    background-color: #ffffff;
+    border: 1px solid #e0f2fe;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.schedule-item-full {
+    grid-column: 1 / -1;
+}
+
+.schedule-item span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.schedule-item strong {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+/* Grid Bawah: Data Pelanggan (Kiri) & Jadwal Teknisi (Kanan) */
+.result-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.result-bottom-grid > .detail-grid,
+.result-bottom-grid > .schedule-box {
+    min-width: 0;
+    margin-bottom: 0;
+    box-sizing: border-box;
+}
+
+/* Jika jadwal belum muncul (masih hidden), Data Pelanggan melebar penuh */
+.result-bottom-grid:has(> #schedule-section.hidden) > .detail-grid {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 860px) {
+    .result-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}

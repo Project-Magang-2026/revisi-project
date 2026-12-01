@@ -202,7 +202,6 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	id := c.Params("id")
 	ctx := context.Background()
-
 	var req struct {
 		ScheduledDate      string `json:"scheduledDate"`
 		ScheduledTimeSlot  string `json:"scheduledTimeSlot"`
@@ -213,7 +212,19 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
-	scheduledDate, _ := time.Parse("2006-01-02", req.ScheduledDate)
+	// ✅ Validasi format tanggal
+	scheduledDate, err := time.Parse("2006-01-02", req.ScheduledDate)
+	if err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Format tanggal tidak valid. Gunakan format YYYY-MM-DD",
+		})
+	}
+
+	if req.ScheduledTimeSlot == "" || req.AssignedTechnician == "" {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Jam pemasangan dan teknisi wajib diisi",
+		})
+	}
 
 	updates := map[string]interface{}{
 		"status":             models.StatusDijadwalkan,

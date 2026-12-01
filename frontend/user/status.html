@@ -61,8 +61,7 @@
 
         <!-- Kartu Utama -->
         <section class="card anim-enter anim-d1">
-            <!-- Pembungkus Konten Utama Rapi & Tidak Kepanjangan -->
-            <div class="w-full max-w-3xl mx-auto">
+            <div class="w-full max-w-5xl mx-auto">
                 <div class="status-search-panel anim-enter anim-d2">
                     <div class="section-head">
                         <div class="head-badge-row">
@@ -99,45 +98,81 @@
                             <span class="meta-label">ID Registrasi</span>
                             <h3 id="res-id">REG-000000</h3>
                         </div>
-                        <span id="res-badge" class="status-badge">Tidak Dijadwalkan</span>
+                        <span id="res-badge" class="status-badge">Menunggu Jadwal</span>
                     </div>
 
                     <div class="timeline" id="status-timeline">
                         <div class="timeline-step" data-step="1">
                             <div class="step-dot"><i class="ri-time-line"></i></div>
                             <div class="step-info">
-                                <strong>Tidak Dijadwalkan</strong>
-                                <span>Data pendaftaran diterima, menunggu penjadwalan admin.</span>
+                                <strong>Menunggu Jadwal</strong>
+                                <span>Data pendaftaran diterima, menunggu persetujuan &amp; jadwal admin.</span>
                             </div>
                         </div>
                         <div class="timeline-step" data-step="2">
                             <div class="step-dot"><i class="ri-calendar-check-line"></i></div>
                             <div class="step-info">
                                 <strong>Terjadwal</strong>
-                                <span>Jadwal pemasangan telah ditetapkan oleh tim teknis.</span>
+                                <span>Jadwal pemasangan telah ditetapkan dan diteruskan ke tim teknis.</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <span>Nama Pelanggan</span>
-                            <strong id="res-nama">-</strong>
+                    <!-- Pembungkus 2 Kolom: Kiri Data Pelanggan, Kanan Jadwal Pemasangan -->
+                    <div class="result-bottom-grid">
+                        <!-- Kiri: Data Pelanggan -->
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <span>Nama Pelanggan</span>
+                                <strong id="res-nama">-</strong>
+                            </div>
+                            <div class="detail-item">
+                                <span>Tanggal Daftar</span>
+                                <strong id="res-tanggal">-</strong>
+                            </div>
+                            <div class="detail-item">
+                                <span>Paket Layanan</span>
+                                <strong id="res-paket">-</strong>
+                            </div>
+                            <div class="detail-item">
+                                <span>Alamat &amp; Titik Lokasi</span>
+                                <strong id="res-alamat">-</strong>
+                                <a href="#" target="_blank" id="res-maps" class="btn-open-gmaps">
+                                    Lihat Titik di Google Maps <i class="ri-external-link-line"></i>
+                                </a>
+                            </div>
                         </div>
-                        <div class="detail-item">
-                            <span>Tanggal Daftar</span>
-                            <strong id="res-tanggal">-</strong>
-                        </div>
-                        <div class="detail-item">
-                            <span>Paket Layanan</span>
-                            <strong id="res-paket">-</strong>
-                        </div>
-                        <div class="detail-item">
-                            <span>Alamat & Titik Lokasi</span>
-                            <strong id="res-alamat">-</strong>
-                            <a href="#" target="_blank" id="res-maps" class="btn-open-gmaps">
-                                Lihat Titik di Google Maps <i class="ri-external-link-line"></i>
-                            </a>
+
+                        <!-- Kanan: Jadwal & Tim Teknisi (Muncul Setelah Di-ACC Admin) -->
+                        <div id="schedule-section" class="schedule-box hidden">
+                            <div class="schedule-head">
+                                <span class="schedule-title">
+                                    <i class="ri-calendar-event-fill"></i> Jadwal Pemasangan &amp; Tim Teknisi
+                                </span>
+                                <span class="schedule-approved-tag">
+                                    <i class="ri-checkbox-circle-fill"></i> Disetujui Admin
+                                </span>
+                            </div>
+
+                            <div class="schedule-grid">
+                                <div class="schedule-item">
+                                    <span><i class="ri-calendar-2-line"></i> Tanggal Pemasangan</span>
+                                    <strong id="res-jadwal-tanggal">-</strong>
+                                </div>
+                                <div class="schedule-item">
+                                    <span><i class="ri-time-line"></i> Jam Pemasangan</span>
+                                    <strong id="res-jadwal-jam">-</strong>
+                                </div>
+                                <div class="schedule-item schedule-item-full">
+                                    <span><i class="ri-team-line"></i> Tim Teknisi Lapangan</span>
+                                    <strong id="res-teknisi">-</strong>
+                                </div>
+                            </div>
+
+                            <div id="res-catatan-box" class="schedule-note hidden">
+                                <span><i class="ri-file-text-line"></i> Catatan Teknis:</span>
+                                <p id="res-catatan-teknisi">-</p>
+                            </div>
                         </div>
                     </div>
                 </div>

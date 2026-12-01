@@ -4,6 +4,7 @@
 - backend-mitra-media/go.mod
 - backend-mitra-media/go.sum
 - backend-mitra-media/main.go
+- backend-mitra-media/procfile
 - backend-mitra-media/config/firebase.go
 - backend-mitra-media/handlers/customer_handler.go
 - backend-mitra-media/handlers/package_handler.go
@@ -313,6 +314,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -370,8 +372,11 @@ func main() {
 	app.Put("/api/technician/jobs/:id/start", customerHandler.StartInstallation)
 	app.Put("/api/technician/jobs/:id/submit-report", customerHandler.SubmitTechnicianReport)
 
-	port := "8080"
-	log.Printf("[*] Server running on http://localhost:%s", port)
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	log.Printf("[*] Server running on port %s", port)
 	log.Println("[*] Endpoints:")
 	log.Println("   POST   /api/customers/register")
 	log.Println("   GET    /api/customers/status/:code")
@@ -388,6 +393,11 @@ func main() {
 	log.Fatal(app.Listen(":" + port))
 }
 
+
+================================================================================
+FILE: backend-mitra-media/procfile
+================================================================================
+web: backend-mitra-media
 
 ================================================================================
 FILE: backend-mitra-media/config/firebase.go
@@ -410,15 +420,17 @@ func InitFirebase() {
 	ctx := context.Background()
 
 	// Path ke service account key
-	serviceAccountPath := "./serviceAccountKey.json"
+	var opt option.ClientOption
 
-	// Cek apakah file ada
-	if _, err := os.Stat(serviceAccountPath); os.IsNotExist(err) {
-		log.Fatal("[ERROR] File serviceAccountKey.json tidak ditemukan di folder project!")
+	if credJSON := os.Getenv("FIREBASE_CREDENTIALS_JSON"); credJSON != "" {
+		opt = option.WithCredentialsJSON([]byte(credJSON))
+	} else {
+		serviceAccountPath := "./serviceAccountKey.json"
+		if _, err := os.Stat(serviceAccountPath); os.IsNotExist(err) {
+			log.Fatal("[ERROR] File serviceAccountKey.json tidak ditemukan dan FIREBASE_CREDENTIALS_JSON kosong!")
+		}
+		opt = option.WithCredentialsFile(serviceAccountPath)
 	}
-
-	// Initialize Firebase App
-	opt := option.WithCredentialsFile(serviceAccountPath)
 
 	config := &firebase.Config{
 		ProjectID: "pendataan-pelanggan-65611", // GANTI DENGAN PROJECT ID ANDA!
@@ -2147,8 +2159,7 @@ FILE: frontend/user/status.html
 
         <!-- Kartu Utama -->
         <section class="card anim-enter anim-d1">
-            <!-- Pembungkus Konten Utama Rapi & Tidak Kepanjangan -->
-            <div class="w-full max-w-3xl mx-auto">
+            <div class="w-full max-w-5xl mx-auto">
                 <div class="status-search-panel anim-enter anim-d2">
                     <div class="section-head">
                         <div class="head-badge-row">
@@ -2185,45 +2196,81 @@ FILE: frontend/user/status.html
                             <span class="meta-label">ID Registrasi</span>
                             <h3 id="res-id">REG-000000</h3>
                         </div>
-                        <span id="res-badge" class="status-badge">Tidak Dijadwalkan</span>
+                        <span id="res-badge" class="status-badge">Menunggu Jadwal</span>
                     </div>
 
                     <div class="timeline" id="status-timeline">
                         <div class="timeline-step" data-step="1">
                             <div class="step-dot"><i class="ri-time-line"></i></div>
                             <div class="step-info">
-                                <strong>Tidak Dijadwalkan</strong>
-                                <span>Data pendaftaran diterima, menunggu penjadwalan admin.</span>
+                                <strong>Menunggu Jadwal</strong>
+                                <span>Data pendaftaran diterima, menunggu persetujuan &amp; jadwal admin.</span>
                             </div>
                         </div>
                         <div class="timeline-step" data-step="2">
                             <div class="step-dot"><i class="ri-calendar-check-line"></i></div>
                             <div class="step-info">
                                 <strong>Terjadwal</strong>
-                                <span>Jadwal pemasangan telah ditetapkan oleh tim teknis.</span>
+                                <span>Jadwal pemasangan telah ditetapkan dan diteruskan ke tim teknis.</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <span>Nama Pelanggan</span>
-                            <strong id="res-nama">-</strong>
+                    <!-- Pembungkus 2 Kolom: Kiri Data Pelanggan, Kanan Jadwal Pemasangan -->
+                    <div class="result-bottom-grid">
+                        <!-- Kiri: Data Pelanggan -->
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <span>Nama Pelanggan</span>
+                                <strong id="res-nama">-</strong>
+                            </div>
+                            <div class="detail-item">
+                                <span>Tanggal Daftar</span>
+                                <strong id="res-tanggal">-</strong>
+                            </div>
+                            <div class="detail-item">
+                                <span>Paket Layanan</span>
+                                <strong id="res-paket">-</strong>
+                            </div>
+                            <div class="detail-item">
+                                <span>Alamat &amp; Titik Lokasi</span>
+                                <strong id="res-alamat">-</strong>
+                                <a href="#" target="_blank" id="res-maps" class="btn-open-gmaps">
+                                    Lihat Titik di Google Maps <i class="ri-external-link-line"></i>
+                                </a>
+                            </div>
                         </div>
-                        <div class="detail-item">
-                            <span>Tanggal Daftar</span>
-                            <strong id="res-tanggal">-</strong>
-                        </div>
-                        <div class="detail-item">
-                            <span>Paket Layanan</span>
-                            <strong id="res-paket">-</strong>
-                        </div>
-                        <div class="detail-item">
-                            <span>Alamat & Titik Lokasi</span>
-                            <strong id="res-alamat">-</strong>
-                            <a href="#" target="_blank" id="res-maps" class="btn-open-gmaps">
-                                Lihat Titik di Google Maps <i class="ri-external-link-line"></i>
-                            </a>
+
+                        <!-- Kanan: Jadwal & Tim Teknisi (Muncul Setelah Di-ACC Admin) -->
+                        <div id="schedule-section" class="schedule-box hidden">
+                            <div class="schedule-head">
+                                <span class="schedule-title">
+                                    <i class="ri-calendar-event-fill"></i> Jadwal Pemasangan &amp; Tim Teknisi
+                                </span>
+                                <span class="schedule-approved-tag">
+                                    <i class="ri-checkbox-circle-fill"></i> Disetujui Admin
+                                </span>
+                            </div>
+
+                            <div class="schedule-grid">
+                                <div class="schedule-item">
+                                    <span><i class="ri-calendar-2-line"></i> Tanggal Pemasangan</span>
+                                    <strong id="res-jadwal-tanggal">-</strong>
+                                </div>
+                                <div class="schedule-item">
+                                    <span><i class="ri-time-line"></i> Jam Pemasangan</span>
+                                    <strong id="res-jadwal-jam">-</strong>
+                                </div>
+                                <div class="schedule-item schedule-item-full">
+                                    <span><i class="ri-team-line"></i> Tim Teknisi Lapangan</span>
+                                    <strong id="res-teknisi">-</strong>
+                                </div>
+                            </div>
+
+                            <div id="res-catatan-box" class="schedule-note hidden">
+                                <span><i class="ri-file-text-line"></i> Catatan Teknis:</span>
+                                <p id="res-catatan-teknisi">-</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -4533,17 +4580,117 @@ html {
     }
 }
 }
+/* Step ke-5 Timeline Penuh 2 Kolom di Desktop */
+.timeline-step-full {
+    grid-column: 1 / -1;
+}
+
+.schedule-box {
+    margin-bottom: 16px;
+    padding: 15px;
+    background-color: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 16px;
+}
+
+.schedule-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.schedule-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--brand-navy);
+}
+
+.schedule-approved-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #047857;
+    background-color: #d1fae5;
+    padding: 4px 10px;
+    border-radius: 99px;
+}
+
+.schedule-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.schedule-item {
+    background-color: #ffffff;
+    border: 1px solid #e0f2fe;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.schedule-item-full {
+    grid-column: 1 / -1;
+}
+
+.schedule-item span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.schedule-item strong {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+/* Grid Bawah: Data Pelanggan (Kiri) & Jadwal Teknisi (Kanan) */
+.result-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.result-bottom-grid > .detail-grid,
+.result-bottom-grid > .schedule-box {
+    min-width: 0;
+    margin-bottom: 0;
+    box-sizing: border-box;
+}
+
+/* Jika jadwal belum muncul (masih hidden), Data Pelanggan melebar penuh */
+.result-bottom-grid:has(> #schedule-section.hidden) > .detail-grid {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 860px) {
+    .result-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
 
 ================================================================================
 FILE: frontend/user/js/config.js
 ================================================================================
-const API_BASE_URL = "https://kqt0hcj0-8080.asse.devtunnels.ms/";
-
-// Endpoint untuk submit pendaftaran
-const APPS_SCRIPT_URL = API_BASE_URL + "/api/customers/register";
-
-// Endpoint untuk cek status
-const API_STATUS_URL = API_BASE_URL + "/api/customers/status/";
+const API_BASE_URL = "https://revisi-project.onrender.com";
+const APPS_SCRIPT_URL = `${API_BASE_URL}/api/customers/register`;
+const API_STATUS_URL = `${API_BASE_URL}/api/customers/status`;
 
 ================================================================================
 FILE: frontend/user/js/form-pelanggan.js
@@ -4707,57 +4854,56 @@ FILE: frontend/user/js/status.js
 ================================================================================
 console.log("✓ status.js loaded!");
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
     console.log("✓ DOM ready!");
-    
+
     const form = document.getElementById("check-status-form");
     const input = document.getElementById("query-input");
     const button = document.getElementById("btn-cek");
-    
+
     if (!form || !input || !button) {
         console.error("✗ Form elements tidak ditemukan!");
         return;
     }
-    
-    // Pasang event listener
-    form.addEventListener("submit", async function(e) {
+
+    form.addEventListener("submit", async function (e) {
         e.preventDefault();
-        
+
         const query = input.value.trim();
-        
+
         if (!query) {
             showAlert("Masukkan kode registrasi atau nomor HP!", "error");
             return;
         }
-        
-        // Disable button
+
         button.disabled = true;
         button.innerHTML = '<i class="ri-loader-4-line spin-icon"></i> Mencari...';
         hideAlert();
         hideResult();
-        
+
         try {
             // Deteksi: No HP (08xxx) atau Kode (MMD-xxx)?
             const isPhone = /^0\d{9,12}$/.test(query);
-            const url = isPhone 
-                ? `https://kqt0hcj0-8080.asse.devtunnels.ms/api/customers/status-by-phone/${query}`
-                : `https://kqt0hcj0-8080.asse.devtunnels.ms/api/customers/status/${query}`;
-            
-            console.log("Fetching:", url);
-            
+            const baseUrl = typeof API_BASE_URL !== "undefined"
+                ? API_BASE_URL.replace(/\/+$/, "")
+                : "https://kqt0hcj0-8080.asse.devtunnels.ms";
+
+            const url = isPhone
+                ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(query)}`
+                : `${baseUrl}/api/customers/status/${encodeURIComponent(query)}`;
+
             const response = await fetch(url);
             const data = await response.json();
-            
+
             if (data.status === "success") {
                 displayResult(data.data);
                 showResult();
             } else {
                 showAlert(data.message || "Data tidak ditemukan", "error");
             }
-            
         } catch (error) {
-            console.error("✗ Error:", error);
-            showAlert("Gagal terhubung ke server. Pastikan backend berjalan.", "error");
+            console.error(error);
+            showAlert("Koneksi ke server/backend gagal. Pastikan backend Go dan tunnel aktif serta dapat diakses.", "error");
         } finally {
             button.disabled = false;
             button.innerHTML = '<i class="ri-search-eye-line"></i> Cek Status';
@@ -4765,56 +4911,115 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 });
 
-// Fungsi untuk menampilkan hasil ke element yang SUDAH ADA di status.html
 function displayResult(data) {
-    // Format tanggal
-    const formatTanggal = (dateStr) => {
-        if (!dateStr) return "-";
-        const date = new Date(dateStr);
-        if (isNaN(date.getTime())) return dateStr;
-        return date.toLocaleDateString("id-ID", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit"
-        });
-    };
-    
-    // Update element-element yang sudah ada di HTML
-    const resId = document.getElementById("res-id");
-    if (resId) resId.textContent = data.id_registrasi || "-";
-    
-    const resNama = document.getElementById("res-nama");
-    if (resNama) resNama.textContent = data.nama || "-";
-    
-    const resTanggal = document.getElementById("res-tanggal");
-    if (resTanggal) resTanggal.textContent = formatTanggal(data.created_at);
-    
-    const resPaket = document.getElementById("res-paket");
-    if (resPaket) resPaket.textContent = data.paket || "-";
-    
-    const resAlamat = document.getElementById("res-alamat");
-    if (resAlamat) resAlamat.textContent = data.alamat || "-";
-    
-    // Update Google Maps link
-    const mapsLink = document.getElementById("res-maps");
-    if (mapsLink) {
-        // Coba extract koordinat dari alamat jika ada
-        mapsLink.style.display = "inline-flex";
+  // 1. Helper Format Tanggal
+  const formatTanggal = (dateStr) => {
+    if (!dateStr) return "-";
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return dateStr;
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  };
+
+  const formatTanggalJadwal = (dateStr) => {
+    if (!dateStr) return "-";
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return dateStr;
+    return date.toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric"
+    });
+  };
+
+  // 2. Mapping Data Dasar (Sesuaikan dengan camelCase dari Backend Go)
+  const resId = document.getElementById("res-id");
+  if (resId) resId.textContent = data.registrationCode || "-"; // ✅ Backend kirim: registrationCode
+
+  const resNama = document.getElementById("res-nama");
+  if (resNama) resNama.textContent = data.fullName || "-"; // ✅ Backend kirim: fullName
+
+  const resTanggal = document.getElementById("res-tanggal");
+  if (resTanggal) resTanggal.textContent = formatTanggal(data.createdAt); // ✅ Backend kirim: createdAt
+
+  const resPaket = document.getElementById("res-paket");
+  if (resPaket) resPaket.textContent = data.selectedPackageName || "-"; // ✅ Backend kirim: selectedPackageName
+
+  const resAlamat = document.getElementById("res-alamat");
+  if (resAlamat) resAlamat.textContent = data.address || "-"; // ✅ Backend kirim: address
+
+  // 3. Link Google Maps
+  const mapsLink = document.getElementById("res-maps");
+  if (mapsLink) {
+    if (data.latitude && data.longitude) {
+      mapsLink.href = `https://www.google.com/maps?q=${data.latitude},${data.longitude}`;
+      mapsLink.style.display = "inline-flex";
+    } else if (data.address) {
+      mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address)}`;
+      mapsLink.style.display = "inline-flex";
+    } else {
+      mapsLink.style.display = "none";
     }
-    
-    // Update badge status
-    const resBadge = document.getElementById("res-badge");
-    if (resBadge) {
-        const statusInfo = getStatusInfo(data.status);
-        resBadge.textContent = statusInfo.label;
-        resBadge.style.backgroundColor = statusInfo.bg;
-        resBadge.style.color = statusInfo.color;
+  }
+
+  // 4. Badge Status
+  const resBadge = document.getElementById("res-badge");
+  if (resBadge) {
+    const statusInfo = getStatusInfo(data.status);
+    resBadge.textContent = statusInfo.label;
+    resBadge.style.backgroundColor = statusInfo.bg;
+    resBadge.style.color = statusInfo.color;
+  }
+
+  // 5. Tampilkan Section Jadwal & Teknisi (Hanya muncul jika sudah dijadwalkan)
+  const scheduleSection = document.getElementById("schedule-section");
+  if (scheduleSection) {
+    // ✅ Mapping sesuai output backend Go
+    const tglPemasangan = data.scheduledDate || ""; 
+    const jamPemasangan = data.scheduledTimeSlot || ""; 
+    const timTeknisi = data.assignedTechnician || ""; 
+    const catatanTeknisi = data.adminNotes || ""; 
+
+    // Cek apakah status sudah bukan "menungguJadwal"
+    const sudahDijadwalkan = (data.status && data.status !== "menungguJadwal");
+
+    if (sudahDijadwalkan) {
+      const elTgl = document.getElementById("res-jadwal-tanggal");
+      const elJam = document.getElementById("res-jadwal-jam");
+      const elTeknisi = document.getElementById("res-teknisi");
+      
+      if (elTgl) elTgl.textContent = formatTanggalJadwal(tglPemasangan) || "-";
+      if (elJam) elJam.textContent = jamPemasangan || "-";
+      if (elTeknisi) elTeknisi.textContent = timTeknisi || "-";
+      
+      const catatanBox = document.getElementById("res-catatan-box");
+      const catatanText = document.getElementById("res-catatan-teknisi");
+      
+      if (catatanBox && catatanText) {
+        if (catatanTeknisi && catatanTeknisi.trim() !== "") {
+          catatanText.textContent = catatanTeknisi;
+          catatanBox.classList.remove("hidden");
+        } else {
+          catatanBox.classList.add("hidden");
+        }
+      }
+      
+      // Tampilkan kotak jadwal
+      scheduleSection.classList.remove("hidden");
+    } else {
+      // Sembunyikan jika masih menunggu jadwal
+      scheduleSection.classList.add("hidden");
     }
-    
-    // Update timeline
-    updateTimeline(data.status);
+  }
+
+  // 6. Update Timeline
+  updateTimeline(data.status);
 }
 
 // Helper: Get status info untuk badge
@@ -4858,10 +5063,10 @@ function updateTimeline(status) {
         "menungguVerifikasi",
         "selesai"
     ];
-    
+
     const currentIndex = statusOrder.indexOf(status);
     const steps = document.querySelectorAll("#status-timeline .timeline-step");
-    
+
     steps.forEach((step, index) => {
         step.classList.remove("active", "completed");
         if (index < currentIndex) {
