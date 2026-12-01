@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -11,6 +10,9 @@ import (
 	"backend-mitra-media/models"
 
 	"cloud.google.com/go/firestore"
+	"google.golang.org/api/iterator"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type CustomerService struct{}
@@ -19,34 +21,43 @@ func NewCustomerService() *CustomerService {
 	return &CustomerService{}
 }
 
-func (s *CustomerService) GenerateRegistrationCode(ctx context.Context) (string, error) {
+func (s *CustomerService) RegisterCustomerWithCode(ctx context.Context, customer *models.Customer) (string, error) {
 	now := time.Now()
+	counterDocID := fmt.Sprintf("reg_%d%02d", now.Year(), now.Month())
 	prefix := fmt.Sprintf("MMD-%d%02d", now.Year(), now.Month())
-	query := config.FirestoreClient.Collection("customers").
-		Where("registrationCode", ">=", prefix).
-		Where("registrationCode", "<", prefix+"~"). // ✅ '~' lebih aman dari 'Z'
-		OrderBy("registrationCode", firestore.Desc).
-		Limit(1)
-	iter := query.Documents(ctx)
-	defer iter.Stop()
 
-	sequence := 1
-	doc, err := iter.Next()
-	if err == nil {
-		var lastCustomer models.Customer
-		if err := doc.DataTo(&lastCustomer); err == nil {
-			code := lastCustomer.RegistrationCode
-			// ✅ Parsing lebih aman: cari bagian setelah prefix+"-"
-			expectedPrefix := prefix + "-"
-			if strings.HasPrefix(code, expectedPrefix) {
-				seqStr := strings.TrimPrefix(code, expectedPrefix)
-				if lastSeq, parseErr := strconv.Atoi(seqStr); parseErr == nil {
-					sequence = lastSeq + 1
-				}
+	err := config.FirestoreClient.RunTransaction(ctx, func(ctx context.Context, tx *firestore.Transaction) error {
+		counterRef := config.FirestoreClient.Collection("counters").Doc(counterDocID)
+		doc, err := tx.Get(counterRef)
+
+		var sequence int64 = 1
+		if err != nil {
+			if status.Code(err) != codes.NotFound {
+				return err
+			}
+		} else if val, err := doc.DataAt("lastSeq"); err == nil {
+			if lastSeq, ok := val.(int64); ok {
+				sequence = lastSeq + 1
 			}
 		}
+
+		customer.RegistrationCode = fmt.Sprintf("%s-%03d", prefix, sequence)
+
+		if err := tx.Set(counterRef, map[string]interface{}{
+			"lastSeq":   sequence,
+			"updatedAt": now,
+		}, firestore.MergeAll); err != nil {
+			return err
+		}
+
+		customerRef := config.FirestoreClient.Collection("customers").Doc(customer.ID)
+		return tx.Set(customerRef, customer)
+	})
+
+	if err != nil {
+		return "", err
 	}
-	return fmt.Sprintf("%s-%03d", prefix, sequence), nil
+	return customer.RegistrationCode, nil
 }
 
 func (s *CustomerService) RegisterCustomer(ctx context.Context, customer models.Customer) error {
@@ -63,8 +74,11 @@ func (s *CustomerService) GetAllCustomers(ctx context.Context) ([]models.Custome
 	customers := []models.Customer{}
 	for {
 		doc, err := iter.Next()
-		if err != nil {
+		if err == iterator.Done {
 			break
+		}
+		if err != nil {
+			return nil, err
 		}
 		var customer models.Customer
 		if err := doc.DataTo(&customer); err != nil {
@@ -107,20 +121,33 @@ func (s *CustomerService) GetCustomerByRegistrationCode(ctx context.Context, cod
 
 func (s *CustomerService) GetCustomerByPhoneNumber(ctx context.Context, phone string) (*models.Customer, error) {
 	query := config.FirestoreClient.Collection("customers").
-		Where("phoneNumber", "==", phone).
-		Limit(1)
+		Where("phoneNumber", "==", phone)
 	iter := query.Documents(ctx)
 	defer iter.Stop()
 
-	doc, err := iter.Next()
-	if err != nil {
+	var latest *models.Customer
+	for {
+		doc, err := iter.Next()
+		if err == iterator.Done {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		var customer models.Customer
+		if err := doc.DataTo(&customer); err != nil {
+			continue
+		}
+		if latest == nil || customer.CreatedAt.After(latest.CreatedAt) {
+			c := customer
+			latest = &c
+		}
+	}
+
+	if latest == nil {
 		return nil, fmt.Errorf("nomor HP tidak ditemukan")
 	}
-	var customer models.Customer
-	if err := doc.DataTo(&customer); err != nil {
-		return nil, err
-	}
-	return &customer, nil
+	return latest, nil
 }
 
 // Update field-field tertentu
@@ -139,32 +166,28 @@ func (s *CustomerService) UpdateCustomerFields(ctx context.Context, id string, u
 	return err
 }
 
-// Ambil jobs untuk teknisi tertentu
 func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technicianName string) ([]models.Customer, error) {
+	cleanName := strings.TrimSpace(technicianName)
 	iter := config.FirestoreClient.Collection("customers").
-		OrderBy("createdAt", firestore.Desc).
+		Where("assignedTechnician", "==", cleanName).
 		Documents(ctx)
 	defer iter.Stop()
 
-	var customers []models.Customer
+	customers := []models.Customer{}
 	for {
 		doc, err := iter.Next()
-		if err != nil {
+		if err == iterator.Done {
 			break
+		}
+		if err != nil {
+			return nil, err
 		}
 		var customer models.Customer
 		if err := doc.DataTo(&customer); err != nil {
 			continue
 		}
-
-		if customer.AssignedTechnician != "" &&
-			strings.Contains(strings.ToLower(customer.AssignedTechnician), strings.ToLower(technicianName)) {
-			customers = append(customers, customer)
-		}
+		customers = append(customers, customer)
 	}
 
-	if customers == nil {
-		customers = []models.Customer{}
-	}
 	return customers, nil
 }

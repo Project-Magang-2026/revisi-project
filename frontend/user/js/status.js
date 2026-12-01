@@ -30,9 +30,9 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             // Deteksi: No HP (08xxx) atau Kode (MMD-xxx)?
             const isPhone = /^0\d{9,12}$/.test(query);
-            const baseUrl = typeof API_BASE_URL !== "undefined"
-                ? API_BASE_URL.replace(/\/+$/, "")
-                : "https://kqt0hcj0-8080.asse.devtunnels.ms";
+            const baseUrl = (typeof API_BASE_URL !== "undefined"
+            ? API_BASE_URL
+            : "https://revisi-project.onrender.com").replace(/\/$/, "");
 
             const url = isPhone
                 ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(query)}`
@@ -58,6 +58,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function displayResult(data) {
+  // ✅ Helper format tanggal (tetap sama)
   const formatTanggal = (dateStr) => {
     if (!dateStr) return "-";
     const date = new Date(dateStr);
@@ -67,7 +68,6 @@ function displayResult(data) {
       hour: "2-digit", minute: "2-digit"
     });
   };
-
   const formatTanggalJadwal = (dateStr) => {
     if (!dateStr) return "-";
     const date = new Date(dateStr);
@@ -77,7 +77,7 @@ function displayResult(data) {
     });
   };
 
-  // ✅ Mapping sesuai output camelCase backend Go
+  // ✅ Mapping SESUAI output camelCase backend Go
   const resId = document.getElementById("res-id");
   if (resId) resId.textContent = data.registrationCode || "-";
 
@@ -93,6 +93,7 @@ function displayResult(data) {
   const resAlamat = document.getElementById("res-alamat");
   if (resAlamat) resAlamat.textContent = data.address || "-";
 
+  // ✅ Link Google Maps dari latitude & longitude (bukan koordinat string)
   const mapsLink = document.getElementById("res-maps");
   if (mapsLink) {
     if (data.latitude && data.longitude) {
@@ -106,6 +107,7 @@ function displayResult(data) {
     }
   }
 
+  // ✅ Badge status (tetap sama)
   const resBadge = document.getElementById("res-badge");
   if (resBadge) {
     const statusInfo = getStatusInfo(data.status);
@@ -114,21 +116,19 @@ function displayResult(data) {
     resBadge.style.color = statusInfo.color;
   }
 
+  // ✅ Section jadwal - mapping sesuai backend Go
   const scheduleSection = document.getElementById("schedule-section");
   if (scheduleSection) {
-    // ✅ Mapping sesuai output backend Go
-    const tglPemasangan = data.scheduledDate || "";
-    const jamPemasangan = data.scheduledTimeSlot || "";
-    const timTeknisi = data.assignedTechnician || "";
-    const catatanTeknisi = data.adminNotes || "";
+    const tglPemasangan = data.scheduledDate || "";          // ✅ dari scheduledDate
+    const jamPemasangan = data.scheduledTimeSlot || "";      // ✅ dari scheduledTimeSlot
+    const timTeknisi = data.assignedTechnician || "";        // ✅ dari assignedTechnician
+    const catatanTeknisi = data.adminNotes || "";            // ✅ dari adminNotes
 
     const sudahDijadwalkan = (data.status && data.status !== "menungguJadwal");
-
     if (sudahDijadwalkan) {
       const elTgl = document.getElementById("res-jadwal-tanggal");
       const elJam = document.getElementById("res-jadwal-jam");
       const elTeknisi = document.getElementById("res-teknisi");
-
       if (elTgl) elTgl.textContent = formatTanggalJadwal(tglPemasangan) || "-";
       if (elJam) elJam.textContent = jamPemasangan || "-";
       if (elTeknisi) elTeknisi.textContent = timTeknisi || "-";
@@ -148,7 +148,6 @@ function displayResult(data) {
       scheduleSection.classList.add("hidden");
     }
   }
-
   updateTimeline(data.status);
 }
 

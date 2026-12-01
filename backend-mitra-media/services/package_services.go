@@ -9,6 +9,7 @@ import (
 	"backend-mitra-media/models"
 
 	"cloud.google.com/go/firestore"
+	"google.golang.org/api/iterator"
 )
 
 type PackageService struct{}
@@ -46,17 +47,21 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 }
 
 // READ - Ambil semua paket
+// READ - Ambil semua paket
 func (s *PackageService) GetAllPackages() ([]models.Package, error) {
 	ctx := context.Background()
 
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
 
-	var packages []models.Package
+	packages := []models.Package{}
 	for {
 		doc, err := iter.Next()
-		if err != nil {
+		if err == iterator.Done {
 			break
+		}
+		if err != nil {
+			return nil, err
 		}
 
 		var pkg models.Package
@@ -77,11 +82,14 @@ func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 	iter := query.Documents(ctx)
 	defer iter.Stop()
 
-	var packages []models.Package
+	packages := []models.Package{}
 	for {
 		doc, err := iter.Next()
-		if err != nil {
+		if err == iterator.Done {
 			break
+		}
+		if err != nil {
+			return nil, err
 		}
 
 		var pkg models.Package
