@@ -94,6 +94,13 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 		})
 	}
 
+	if req.Name == "" || req.Speed <= 0 || req.Price <= 0 {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "Name, speed, dan price wajib diisi dengan benar",
+		})
+	}
+
 	pkg, err := h.service.UpdatePackage(id, req)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{

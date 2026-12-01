@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"backend-mitra-media/config"
@@ -23,7 +24,7 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 	ctx := context.Background()
 
 	// Generate ID unik
-	id := fmt.Sprintf("pkg_%d", time.Now().Unix())
+	id := fmt.Sprintf("pkg_%d", time.Now().UnixNano())
 
 	pkg := models.Package{
 		ID:          id,
@@ -98,6 +99,10 @@ func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 		}
 		packages = append(packages, pkg)
 	}
+
+	sort.Slice(packages, func(i, j int) bool {
+		return packages[i].Speed < packages[j].Speed
+	})
 
 	return packages, nil
 }

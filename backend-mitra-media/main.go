@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -14,7 +15,7 @@ import (
 	"backend-mitra-media/handlers"
 )
 
-// apiKeyAuth adalah middleware untuk memvalidasi API Key
+// apiKeyAuth memvalidasi API Key pada route admin dan teknisi
 func apiKeyAuth(requiredKey string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		apiKey := c.Get("X-API-Key")
@@ -25,6 +26,19 @@ func apiKeyAuth(requiredKey string) fiber.Handler {
 		}
 		return c.Next()
 	}
+}
+
+// normalizeOrigins memastikan daftar origin dipisah koma tanpa spasi berlebih
+func normalizeOrigins(raw string) string {
+	parts := strings.Split(raw, ",")
+	cleaned := make([]string, 0, len(parts))
+	for _, p := range parts {
+		trimmed := strings.TrimSpace(p)
+		if trimmed != "" {
+			cleaned = append(cleaned, trimmed)
+		}
+	}
+	return strings.Join(cleaned, ",")
 }
 
 func main() {
@@ -40,11 +54,14 @@ func main() {
 
 	app.Use(logger.New())
 
-	// ✅ 1. CORS yang lebih aman (Whitelist domain)
+	// 1. Konfigurasi CORS (Whitelist domain tanpa spasi setelah koma)
 	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
 	if allowedOrigins == "" {
-		allowedOrigins = "https://revisi-project.onrender.com,http://localhost:8080"
+		allowedOrigins = "http://localhost:8080,http://localhost:3000,http://localhost:5173"
+	} else {
+		allowedOrigins = normalizeOrigins(allowedOrigins)
 	}
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     allowedOrigins,
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key",
@@ -52,6 +69,7 @@ func main() {
 		AllowCredentials: true,
 	}))
 
+	// 2. Security headers dasar
 	app.Use(func(c *fiber.Ctx) error {
 		c.Set("X-Content-Type-Options", "nosniff")
 		c.Set("X-Frame-Options", "DENY")
@@ -61,40 +79,42 @@ func main() {
 		return c.Next()
 	})
 
-	// ✅ 2. Rate Limiter Global (Mencegah spam/brute force)
+	// 3. Rate limiter global per IP klien
 	app.Use(limiter.New(limiter.Config{
-		Max:        100, // Maksimal 100 request per menit per IP
+		Max:        100,
 		Expiration: 1 * time.Minute,
 		KeyGenerator: func(c *fiber.Ctx) string {
 			return c.IP()
 		},
 	}))
 
-	// ✅ 3. Inisialisasi Handler (PASTIKAN BARIS INI ADA)
+	// 4. Inisialisasi handler
 	packageHandler := handlers.NewPackageHandler()
 	customerHandler := handlers.NewCustomerHandler()
 
-	// ✅ 4. Setup API Key untuk proteksi route Admin/Teknisi
+	// 5. Setup API Key untuk route admin dan teknisi
 	adminAPIKey := os.Getenv("ADMIN_API_KEY")
 	if adminAPIKey == "" {
-		adminAPIKey = "change-this-in-production-32chars!" // Fallback untuk development
+		adminAPIKey = "change-this-in-production-32chars!"
 	}
-
-	// Simpan hasil fungsi ke variabel 'adminAuth' agar bisa dipakai di route
 	adminAuth := apiKeyAuth(adminAPIKey)
 
+	// Health check
 	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "OK", "message": "API is running!"})
+		return c.JSON(fiber.Map{
+			"status":  "OK",
+			"message": "API is running!",
+		})
 	})
 
-	// PUBLIC ROUTES (Tidak butuh auth)
+	// Public routes
 	app.Get("/api/packages", packageHandler.GetActivePackages)
 	app.Post("/api/customers/register", customerHandler.RegisterFromWebForm)
 	app.Get("/api/customers/register", customerHandler.RegisterInfo)
 	app.Get("/api/customers/status/:code", customerHandler.GetStatusByCode)
 	app.Get("/api/customers/status-by-phone/:phone", customerHandler.GetStatusByPhone)
 
-	// ✅ ADMIN ROUTES (Diproteksi oleh adminAuth)
+	// Admin routes
 	app.Get("/api/admin/packages", adminAuth, packageHandler.GetAllPackages)
 	app.Post("/api/admin/packages", adminAuth, packageHandler.CreatePackage)
 	app.Put("/api/admin/packages/:id", adminAuth, packageHandler.UpdatePackage)
@@ -107,7 +127,7 @@ func main() {
 	app.Put("/api/admin/customers/:id/approve", adminAuth, customerHandler.ApproveReport)
 	app.Put("/api/admin/customers/:id/request-revision", adminAuth, customerHandler.RequestRevision)
 
-	// ✅ TECHNICIAN ROUTES (Diproteksi oleh adminAuth)
+	// Technician routes
 	app.Get("/api/technician/jobs/:technician", adminAuth, customerHandler.GetJobsForTechnician)
 	app.Put("/api/technician/jobs/:id/start", adminAuth, customerHandler.StartInstallation)
 	app.Put("/api/technician/jobs/:id/submit-report", adminAuth, customerHandler.SubmitTechnicianReport)

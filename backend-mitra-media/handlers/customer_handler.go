@@ -135,7 +135,7 @@ func (h *CustomerHandler) RegisterInfo(c *fiber.Ctx) error {
 }
 
 func (h *CustomerHandler) GetStatusByCode(c *fiber.Ctx) error {
-	code := c.Params("code")
+	code := strings.ToUpper(strings.TrimSpace(c.Params("code")))
 	ctx := context.Background()
 	customer, err := h.service.GetCustomerByRegistrationCode(ctx, code)
 	if err != nil {
