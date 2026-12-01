@@ -557,200 +557,204 @@ html {
     }
 
     /* Modern Result Card */
-.status-result-card {
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    margin-top: 24px;
-    overflow: hidden;
-    animation: slideIn 0.4s ease-out;
-}
-
-@keyframes slideIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
+    .status-result-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        margin-top: 24px;
+        overflow: hidden;
+        animation: slideIn 0.4s ease-out;
     }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
-}
 
-.result-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    padding: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.result-id-section {
-    color: white;
-}
-
-.result-label {
-    font-size: 12px;
-    opacity: 0.9;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
-}
-
-.result-id {
-    font-size: 24px;
-    font-weight: 700;
-    margin: 0;
-}
-
-.status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.result-body {
-    padding: 24px;
-}
-
-.info-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 20px;
-    margin-bottom: 24px;
-}
-
-.info-item {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-}
-
-.info-icon {
-    width: 40px;
-    height: 40px;
-    background: #f3f4f6;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #6366f1;
-    font-size: 20px;
-    flex-shrink: 0;
-}
-
-.info-content {
-    flex: 1;
-}
-
-.info-label {
-    display: block;
-    font-size: 12px;
-    color: #6b7280;
-    margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.info-value {
-    display: block;
-    font-size: 15px;
-    color: #1f2937;
-    font-weight: 600;
-    margin: 0;
-}
-
-.address-section {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 16px;
-    background: #f9fafb;
-    border-radius: 12px;
-    border-left: 4px solid #6366f1;
-}
-
-/* Notification Toast */
-.notification-toast {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    background: white;
-    padding: 16px 20px;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 14px;
-    font-weight: 500;
-    z-index: 9999;
-    animation: slideInRight 0.3s ease-out;
-    max-width: 400px;
-}
-
-@keyframes slideInRight {
-    from {
-        opacity: 0;
-        transform: translateX(100%);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@keyframes slideOut {
-    from {
-        opacity: 1;
-        transform: translateX(0);
-    }
-    to {
-        opacity: 0;
-        transform: translateX(100%);
-    }
-}
-
-.notification-toast i {
-    font-size: 20px;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
     .result-header {
-        padding: 20px;
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    
-    .result-id {
-        font-size: 20px;
-    }
-    
-    .info-grid {
-        grid-template-columns: 1fr;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
         gap: 16px;
     }
-    
+
+    .result-id-section {
+        color: white;
+    }
+
+    .result-label {
+        font-size: 12px;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+    }
+
+    .result-id {
+        font-size: 24px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
     .result-body {
-        padding: 20px;
+        padding: 24px;
     }
-    
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .info-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+    }
+
+    .info-icon {
+        width: 40px;
+        height: 40px;
+        background: #f3f4f6;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6366f1;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .info-content {
+        flex: 1;
+    }
+
+    .info-label {
+        display: block;
+        font-size: 12px;
+        color: #6b7280;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .info-value {
+        display: block;
+        font-size: 15px;
+        color: #1f2937;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .address-section {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 16px;
+        background: #f9fafb;
+        border-radius: 12px;
+        border-left: 4px solid #6366f1;
+    }
+
+    /* Notification Toast */
     .notification-toast {
-        top: 16px;
-        right: 16px;
-        left: 16px;
-        max-width: none;
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        background: white;
+        padding: 16px 20px;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        z-index: 9999;
+        animation: slideInRight 0.3s ease-out;
+        max-width: 400px;
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+    }
+
+    .notification-toast i {
+        font-size: 20px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .result-header {
+            padding: 20px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .result-id {
+            font-size: 20px;
+        }
+
+        .info-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .result-body {
+            padding: 20px;
+        }
+
+        .notification-toast {
+            top: 16px;
+            right: 16px;
+            left: 16px;
+            max-width: none;
+        }
     }
 }
-}
+
 /* Step ke-5 Timeline Penuh 2 Kolom di Desktop */
 .timeline-step-full {
     grid-column: 1 / -1;
@@ -828,6 +832,7 @@ html {
     font-weight: 700;
     color: var(--text-dark);
 }
+
 /* Grid Bawah: Data Pelanggan (Kiri) & Jadwal Teknisi (Kanan) */
 .result-bottom-grid {
     display: grid;
@@ -838,20 +843,242 @@ html {
     box-sizing: border-box;
 }
 
-.result-bottom-grid > .detail-grid,
-.result-bottom-grid > .schedule-box {
+.result-bottom-grid>.detail-grid,
+.result-bottom-grid>.schedule-box {
     min-width: 0;
     margin-bottom: 0;
     box-sizing: border-box;
 }
 
 /* Jika jadwal belum muncul (masih hidden), Data Pelanggan melebar penuh */
-.result-bottom-grid:has(> #schedule-section.hidden) > .detail-grid {
+.result-bottom-grid:has(> #schedule-section.hidden)>.detail-grid {
     grid-column: 1 / -1;
 }
 
 @media (max-width: 860px) {
     .result-bottom-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Warna Hijau Saat Langkah Selesai Aktif */
+.timeline-step.active.is-done {
+    border-color: var(--success);
+    box-shadow: 0 8px 18px rgba(16, 185, 129, 0.14);
+}
+
+.timeline-step.active.is-done .step-dot {
+    background-color: var(--success);
+    color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+/* Info Teknis Leader (ODP, Redaman) & Status Bayar Admin */
+.schedule-tech-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.tech-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    background-color: #ffffff;
+    border: 1px solid #bae6fd;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.tech-pill i {
+    color: #0284c7;
+    font-size: 0.9rem;
+}
+
+.tech-pill b {
+    color: var(--text-dark);
+    font-weight: 700;
+}
+
+/* Catatan Teknis di Kartu Jadwal */
+.schedule-note {
+    margin-top: 10px;
+    padding: 11px 14px;
+    background-color: #ffffff;
+    border: 1px dashed #7dd3fc;
+    border-radius: 11px;
+    font-size: 0.82rem;
+    color: var(--text-dark);
+}
+
+.schedule-note span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+    color: var(--brand-navy);
+    margin-bottom: 3px;
+}
+
+.schedule-note p {
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+/* Tasklist Step-by-Step Vertical Layout */
+.timeline.tasklist-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.timeline.tasklist-timeline .timeline-step {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 16px;
+    opacity: 0.55;
+    transform: none;
+}
+
+.timeline.tasklist-timeline .timeline-step.completed,
+.timeline.tasklist-timeline .timeline-step.active {
+    opacity: 1;
+}
+
+.timeline.tasklist-timeline .timeline-step.completed {
+    border-color: #bbf7d0;
+    background-color: #fcfffd;
+}
+
+.timeline.tasklist-timeline .timeline-step.active {
+    border-color: var(--brand-navy);
+    background-color: #f8faff;
+    box-shadow: 0 8px 20px rgba(30, 34, 122, 0.08);
+}
+
+.timeline.tasklist-timeline .step-dot {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    font-size: 1.2rem;
+}
+
+.task-svg-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+/* Animasi Panah Berputar pada Ikon Progres Teknisi */
+.timeline-step.active .spin-arrows {
+    transform-origin: 12px 12px;
+    animation: spinArrows 3.2s linear infinite;
+}
+
+@keyframes spinArrows {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.timeline.tasklist-timeline .step-info {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Status Pill & Checkbox di Sisi Kanan Tasklist */
+.task-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.task-state-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background-color: #f1f5f9;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.timeline-step.completed .task-state-pill {
+    background-color: #d1fae5;
+    color: #047857;
+}
+
+.timeline-step.active .task-state-pill {
+    background-color: #e0e7ff;
+    color: var(--brand-navy);
+}
+
+/* Kotak Centang (Kosong saat proses/menunggu, tercentang hijau saat selesai) */
+.task-checkbox {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid #cbd5e1;
+    background-color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #ffffff;
+    transition: all 0.25s ease;
+}
+
+.timeline-step.active .task-checkbox {
+    border-color: var(--brand-navy);
+    background-color: #eef2ff;
+}
+
+.timeline-step.completed .task-checkbox {
+    border-color: var(--success);
+    background-color: var(--success);
+}
+
+@media (max-width: 640px) {
+    .timeline.tasklist-timeline .timeline-step {
+        align-items: flex-start;
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .task-right {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 6px;
+    }
+
+    .task-state-pill {
+        font-size: 0.66rem;
+        padding: 3px 8px;
+    }
+
+    .task-checkbox {
+        width: 21px;
+        height: 21px;
+        font-size: 0.8rem;
+    }
+}
+
+/* Responsif HP untuk Grid Jadwal */
+@media (max-width: 640px) {
+    .schedule-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .schedule-item-full {
+        grid-column: auto;
     }
 }

@@ -101,24 +101,93 @@
                         <span id="res-badge" class="status-badge">Menunggu Jadwal</span>
                     </div>
 
-                    <div class="timeline" id="status-timeline">
+                    <!-- Timeline 4 Tahap (Grid 2x2 Simetris) -->
+                    <!-- Tasklist Progres Pemasangan (Step-by-Step) -->
+                    <div class="timeline tasklist-timeline" id="status-timeline">
+                        <!-- Step 1: Menunggu Persetujuan Admin -->
                         <div class="timeline-step" data-step="1">
-                            <div class="step-dot"><i class="ri-time-line"></i></div>
+                            <div class="step-dot" id="step-icon-1">
+                                <!-- Icon Menunggu Diproses/Disetujui Admin -->
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+                                    <path d="M21 3v5h-5" />
+                                    <polyline points="12 7 12 12 15 14" />
+                                </svg>
+                            </div>
                             <div class="step-info">
-                                <strong>Menunggu Jadwal</strong>
-                                <span>Data pendaftaran diterima, menunggu persetujuan &amp; jadwal admin.</span>
+                                <strong>1. Menunggu Persetujuan Admin</strong>
+                                <span id="step-desc-1">Data pendaftaran diterima, menunggu pengecekan &amp; persetujuan
+                                    admin.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-1">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-1" aria-hidden="true"></span>
                             </div>
                         </div>
+
+                        <!-- Step 2: Terjadwal -->
                         <div class="timeline-step" data-step="2">
-                            <div class="step-dot"><i class="ri-calendar-check-line"></i></div>
+                            <div class="step-dot" id="step-icon-2">
+                                <i class="ri-calendar-check-line"></i>
+                            </div>
                             <div class="step-info">
-                                <strong>Terjadwal</strong>
-                                <span>Jadwal pemasangan telah ditetapkan dan diteruskan ke tim teknis.</span>
+                                <strong>2. Jadwal Pemasangan Ditetapkan</strong>
+                                <span id="step-desc-2">Jadwal pemasangan &amp; tim teknisi lapangan telah
+                                    ditentukan.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-2">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-2" aria-hidden="true"></span>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Progres Teknisi Lapangan -->
+                        <div class="timeline-step" data-step="3">
+                            <div class="step-dot" id="step-icon-3">
+                                <!-- Icon Progres Teknisi (Gear + Panah Berputar) -->
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <g class="spin-arrows">
+                                        <path d="M20.5 11A8.5 8.5 0 0 0 6.2 4.8" />
+                                        <polyline points="6 2.5 6 5.2 8.7 5.2" />
+                                        <path d="M3.5 13a8.5 8.5 0 0 0 14.3 6.2" />
+                                        <polyline points="18 21.5 18 18.8 15.3 18.8" />
+                                    </g>
+                                    <circle cx="12" cy="12" r="2.2" />
+                                    <path
+                                        d="M12 7.8v1.1M12 15.1v1.1M7.8 12h1.1M15.1 12h1.1M9 9l.8.8M14.2 14.2l.8.8M15 9l-.8.8M9.8 14.2l-.8.8" />
+                                </svg>
+                            </div>
+                            <div class="step-info">
+                                <strong>3. Progres Instalasi Teknisi</strong>
+                                <span id="step-desc-3">Teknisi lapangan melakukan penarikan kabel &amp; pemasangan
+                                    perangkat di lokasi.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-3">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-3" aria-hidden="true"></span>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Selesai & Layanan Aktif -->
+                        <div class="timeline-step" data-step="4">
+                            <div class="step-dot" id="step-icon-4">
+                                <i class="ri-wifi-line"></i>
+                            </div>
+                            <div class="step-info">
+                                <strong>4. Instalasi Selesai &amp; Internet Aktif</strong>
+                                <span id="step-desc-4">Verifikasi kualitas sinyal selesai dan layanan internet siap
+                                    digunakan.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-4">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-4" aria-hidden="true"></span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Pembungkus 2 Kolom: Kiri Data Pelanggan, Kanan Jadwal Pemasangan -->
+                    <!-- Pembungkus 2 Kolom: Kiri Data Pelanggan, Kanan Jadwal & Hasil Instalasi -->
                     <div class="result-bottom-grid">
                         <!-- Kiri: Data Pelanggan -->
                         <div class="detail-grid">
@@ -143,13 +212,13 @@
                             </div>
                         </div>
 
-                        <!-- Kanan: Jadwal & Tim Teknisi (Muncul Setelah Di-ACC Admin) -->
+                        <!-- Kanan: Jadwal, Tim Teknisi & Hasil Verifikasi (Muncul Setelah Di-ACC Admin) -->
                         <div id="schedule-section" class="schedule-box hidden">
                             <div class="schedule-head">
                                 <span class="schedule-title">
                                     <i class="ri-calendar-event-fill"></i> Jadwal Pemasangan &amp; Tim Teknisi
                                 </span>
-                                <span class="schedule-approved-tag">
+                                <span id="res-schedule-tag" class="schedule-approved-tag">
                                     <i class="ri-checkbox-circle-fill"></i> Disetujui Admin
                                 </span>
                             </div>
@@ -167,6 +236,19 @@
                                     <span><i class="ri-team-line"></i> Tim Teknisi Lapangan</span>
                                     <strong id="res-teknisi">-</strong>
                                 </div>
+                            </div>
+
+                            <!-- Info Teknis & Pembayaran dari Leader / Admin (Otomatis muncul jika tersedia) -->
+                            <div id="res-tech-meta" class="schedule-tech-meta hidden">
+                                <span id="res-odp-pill" class="tech-pill hidden">
+                                    <i class="ri-router-line"></i> <b id="res-odp">-</b>
+                                </span>
+                                <span id="res-redaman-pill" class="tech-pill hidden">
+                                    <i class="ri-signal-tower-line"></i> Redaman: <b id="res-redaman">-</b>
+                                </span>
+                                <span id="res-bayar-pill" class="tech-pill hidden">
+                                    <i class="ri-wallet-3-line"></i> <b id="res-bayar">-</b>
+                                </span>
                             </div>
 
                             <div id="res-catatan-box" class="schedule-note hidden">
