@@ -78,93 +78,8 @@
                         teknis lokal.</p>
                 </div>
 
-                <div class="paket-grid-4 anim-enter anim-d3" id="paket-list">
-                    <!-- Paket 20 Mbps -->
-                    <div class="paket-card-item">
-                        <div>
-                            <div class="pk-header">
-                                <span class="pk-badge">Hemat</span>
-                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
-                            </div>
-                            <div class="pk-speed">20 Mbps</div>
-                            <div class="pk-price">Rp 150.000<span>/bln</span></div>
-                            <p class="pk-tagline">Ideal untuk kebutuhan browsing, media sosial, dan 2 – 4 perangkat.</p>
-                            <ul class="pk-features">
-                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
-                                <li><i class="ri-check-line"></i> 100% Kabel Fiber Optic</li>
-                                <li><i class="ri-check-line"></i> Gratis penjadwalan survei</li>
-                            </ul>
-                        </div>
-                        <a href="registrasi.html?paket=20" class="btn-paket-select">
-                            Pilih Paket <i class="ri-arrow-right-line"></i>
-                        </a>
-                    </div>
-
-                    <!-- Paket 30 Mbps (Favorit) -->
-                    <div class="paket-card-item popular">
-                        <span class="tag-popular">Paling Favorit</span>
-                        <div>
-                            <div class="pk-header">
-                                <span class="pk-badge navy">Populer</span>
-                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
-                            </div>
-                            <div class="pk-speed">30 Mbps</div>
-                            <div class="pk-price">Rp 200.000<span>/bln</span></div>
-                            <p class="pk-tagline">Streaming video HD, meeting online, dan WFH lancar bersamaan.</p>
-                            <ul class="pk-features">
-                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
-                                <li><i class="ri-check-line"></i> Stabil untuk 5 – 7 perangkat</li>
-                                <li><i class="ri-check-line"></i> Prioritas penjadwalan teknisi</li>
-                            </ul>
-                        </div>
-                        <a href="registrasi.html?paket=30" class="btn-paket-select primary">
-                            Pilih Paket <i class="ri-arrow-right-line"></i>
-                        </a>
-                    </div>
-
-                    <!-- Paket 50 Mbps -->
-                    <div class="paket-card-item">
-                        <div>
-                            <div class="pk-header">
-                                <span class="pk-badge">Keluarga</span>
-                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
-                            </div>
-                            <div class="pk-speed">50 Mbps</div>
-                            <div class="pk-price">Rp 275.000<span>/bln</span></div>
-                            <p class="pk-tagline">Nyaman untuk keluarga besar, smart TV 4K, dan bermain game online.</p>
-                            <ul class="pk-features">
-                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
-                                <li><i class="ri-check-line"></i> Latensi rendah &amp; koneksi stabil</li>
-                                <li><i class="ri-check-line"></i> Optimal hingga 10 perangkat</li>
-                            </ul>
-                        </div>
-                        <a href="registrasi.html?paket=50" class="btn-paket-select">
-                            Pilih Paket <i class="ri-arrow-right-line"></i>
-                        </a>
-                    </div>
-
-                    <!-- Paket 100 Mbps -->
-                    <div class="paket-card-item">
-                        <div>
-                            <div class="pk-header">
-                                <span class="pk-badge">Pro &amp; Usaha</span>
-                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
-                            </div>
-                            <div class="pk-speed">100 Mbps</div>
-                            <div class="pk-price">Rp 380.000<span>/bln</span></div>
-                            <p class="pk-tagline">Performa maksimal tanpa batas untuk rumah padat aktivitas maupun
-                                kantor.</p>
-                            <ul class="pk-features">
-                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
-                                <li><i class="ri-check-line"></i> Upload &amp; download cepat</li>
-                                <li><i class="ri-check-line"></i> Dukungan teknis respons cepat</li>
-                            </ul>
-                        </div>
-                        <a href="registrasi.html?paket=100" class="btn-paket-select">
-                            Pilih Paket <i class="ri-arrow-right-line"></i>
-                        </a>
-                    </div>
-                </div>
+                <!-- Kosong di awal, diisi otomatis dari API backend -->
+                <div class="paket-grid-4 anim-enter anim-d3" id="paket-list"></div>
 
                 <!-- Catatan Bawah Paket -->
                 <div class="paket-info-bar anim-enter anim-d4">
@@ -226,7 +141,6 @@
             navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
         }, { passive: true });
 
-        // Sinkronisasi daftar paket dinamis dari backend tanpa mengubah tampilan kartu
         function escapeHtmlPaket(str) {
             return String(str ?? "")
                 .replace(/&/g, "&amp;")
@@ -235,9 +149,33 @@
                 .replace(/"/g, "&quot;");
         }
 
+        function formatKecepatanPaket(pkg) {
+            const explicitLabel = String(pkg.speedLabel || pkg.speed_label || "").trim();
+            if (explicitLabel) return explicitLabel;
+
+            const rawSpeed = String(pkg.speed ?? "").trim();
+            if (/gbps|mbps/i.test(rawSpeed)) return rawSpeed;
+
+            const numericMbps = parseFloat(rawSpeed.replace(",", "."));
+            if (!isNaN(numericMbps) && numericMbps > 0) {
+                if (numericMbps >= 1000) {
+                    const gbps = Number((numericMbps / 1000).toFixed(2));
+                    return `${gbps} Gbps`;
+                }
+                return `${numericMbps} Mbps`;
+            }
+            return String(pkg.name || "-").trim();
+        }
+
         async function muatDaftarPaket() {
             const container = document.getElementById("paket-list");
             if (!container) return;
+
+            container.innerHTML = `
+                <div class="paket-card-item" style="grid-column: 1 / -1; text-align: center;">
+                    <p class="pk-tagline" style="border: none; margin: 0; padding: 0;">Memuat daftar paket internet...</p>
+                </div>
+            `;
 
             try {
                 const baseUrl = (typeof API_BASE_URL !== "undefined"
@@ -245,22 +183,29 @@
                     : "https://revisi-project.onrender.com").replace(/\/$/, "");
 
                 const res = await fetch(`${baseUrl}/api/packages`);
-                if (!res.ok) return;
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
                 const json = await res.json();
                 const packages = Array.isArray(json.data) ? json.data : [];
-                if (packages.length === 0) return;
+
+                if (packages.length === 0) {
+                    container.innerHTML = `
+                        <div class="paket-card-item" style="grid-column: 1 / -1; text-align: center;">
+                            <p class="pk-tagline" style="border: none; margin: 0; padding: 0;">Belum ada paket internet yang tersedia saat ini.</p>
+                        </div>
+                    `;
+                    return;
+                }
 
                 container.innerHTML = packages.map((pkg) => {
                     const isPopular = Boolean(pkg.isPopular || pkg.is_popular);
-                    const speedNum = String(pkg.speed || "").replace(/\D/g, "");
-                    const speedLabel = speedNum ? `${escapeHtmlPaket(speedNum)} Mbps` : escapeHtmlPaket(pkg.name || "-");
+                    const speedLabel = escapeHtmlPaket(formatKecepatanPaket(pkg));
                     const priceFormatted = Number(pkg.price || 0).toLocaleString("id-ID");
                     const badgeLabel = escapeHtmlPaket(pkg.name || (isPopular ? "Populer" : "Fiber"));
                     const descText = escapeHtmlPaket(
                         pkg.description || "Koneksi 100% Fiber Optic stabil tanpa batas kuota."
                     );
-                    const paramTarget = encodeURIComponent(pkg.id || speedNum || pkg.name || "");
+                    const paramTarget = encodeURIComponent(pkg.id || pkg.speedLabel || pkg.speed || pkg.name || "");
 
                     return `
                         <div class="paket-card-item${isPopular ? " popular" : ""}">
@@ -287,6 +232,11 @@
                 }).join("");
             } catch (err) {
                 console.error("Gagal memuat paket dari server:", err);
+                container.innerHTML = `
+                    <div class="paket-card-item" style="grid-column: 1 / -1; text-align: center;">
+                        <p class="pk-tagline" style="border: none; margin: 0; padding: 0;">Gagal memuat daftar paket dari server. Silakan muat ulang halaman.</p>
+                    </div>
+                `;
             }
         }
 
