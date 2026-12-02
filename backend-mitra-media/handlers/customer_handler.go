@@ -27,6 +27,20 @@ func NewCustomerHandler() *CustomerHandler {
 	}
 }
 
+func sanitizeText(input string) string {
+	trimmed := strings.TrimSpace(input)
+	replacer := strings.NewReplacer("<", "", ">", "")
+	return replacer.Replace(trimmed)
+}
+
+func normalizePhoneID(raw string) string {
+	digits := regexp.MustCompile(`\D`).ReplaceAllString(strings.TrimSpace(raw), "")
+	if strings.HasPrefix(digits, "628") {
+		return "0" + digits[2:]
+	}
+	return digits
+}
+
 // POST /api/customers/register
 func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 	var req models.RegisterCustomerRequest
@@ -40,22 +54,38 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 	}
 	if err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status": "error", "message": "Format data tidak valid: " + err.Error(),
+			"status": "error", "message": "Format data tidak valid",
 		})
 	}
 
-	// ✅ Validasi panjang nama
+	req.Nama = sanitizeText(req.Nama)
+	req.NoHP = normalizePhoneID(req.NoHP)
+	req.Paket = sanitizeText(req.Paket)
+	req.Alamat = sanitizeText(req.Alamat)
+	req.DetailAlamat = sanitizeText(req.DetailAlamat)
+
 	if len(req.Nama) < 3 || len(req.Nama) > 100 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"status": "error", "message": "Nama harus 3-100 karakter",
 		})
 	}
 
-	// ✅ Validasi format no HP Indonesia (08xxx, 10-13 digit)
 	matched, _ := regexp.MatchString(`^08[0-9]{8,11}$`, req.NoHP)
 	if !matched {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"status": "error", "message": "Format nomor HP tidak valid (harus 08xxx, 10-13 digit)",
+		})
+	}
+
+	if req.Paket == "" || len(req.Paket) > 120 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"status": "error", "message": "Paket layanan tidak valid",
+		})
+	}
+
+	if len(req.Alamat) < 5 || len(req.Alamat) > 300 || len(req.DetailAlamat) > 200 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"status": "error", "message": "Panjang alamat tidak valid (5-300 karakter)",
 		})
 	}
 
@@ -66,7 +96,6 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		})
 	}
 
-	// ✅ 1. Deklarasikan dan parse variabel lat & lng terlebih dahulu
 	lat, err1 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[0]), 64)
 	lng, err2 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[1]), 64)
 	if err1 != nil || err2 != nil {
@@ -75,7 +104,6 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		})
 	}
 
-	// ✅ 2. Baru lakukan validasi rentang koordinat Indonesia
 	if lat < -11.0 || lat > 6.0 || lng < 95.0 || lng > 141.0 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"status": "error", "message": "Koordinat di luar wilayah Indonesia",
@@ -83,7 +111,9 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 	}
 
 	_, _, price := parsePaketString(req.Paket)
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
 	id := fmt.Sprintf("REG-%d", time.Now().UnixNano())
 
 	fullAddress := req.Alamat
@@ -159,28 +189,18 @@ func (h *CustomerHandler) GetStatusByPhone(c *fiber.Ctx) error {
 }
 
 func (h *CustomerHandler) GetAllCustomers(c *fiber.Ctx) error {
-	// ✅ Wajib ada auth middleware di routing
-	// ✅ Filter field sensitif yang tidak perlu dikirim
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
 	customers, err := h.service.GetAllCustomers(ctx)
 	if err != nil {
-		log.Printf("[ERROR] GetAllCustomers: %v", err) // ✅ Log ke server saja
+		log.Printf("[ERROR] GetAllCustomers: %v", err)
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
+			"status": "error", "message": "Gagal mengambil data pelanggan. Silakan coba lagi.",
 		})
 	}
-	// Sanitasi: hilangkan field sensitif jika tidak perlu
-	sanitized := make([]fiber.Map, len(customers))
-	for i, cust := range customers {
-		sanitized[i] = fiber.Map{
-			"id":               cust.ID,
-			"registrationCode": cust.RegistrationCode,
-			"fullName":         cust.FullName,
-			"status":           cust.Status,
-			// ✅ JANGAN kirim phoneNumber, address, lat/lng ke response list
-		}
-	}
-	return c.JSON(fiber.Map{"success": true, "data": sanitized, "count": len(sanitized)})
+
+	return c.JSON(fiber.Map{"success": true, "data": customers, "count": len(customers)})
 }
 
 func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
@@ -196,9 +216,11 @@ func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
 }
 
 // PUT /api/admin/customers/:id/verify-payment
+// PUT /api/admin/customers/:id/verify-payment
 func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
+	id := strings.TrimSpace(c.Params("id"))
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
 
 	var req struct {
 		PaymentStatus     string `json:"paymentStatus"`
@@ -211,9 +233,13 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
+	if req.PaymentStatus != string(models.PaymentBelumBayar) && req.PaymentStatus != string(models.PaymentSudahBayar) {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Status pembayaran tidak valid"})
+	}
+
 	updates := map[string]interface{}{
 		"paymentStatus":     req.PaymentStatus,
-		"paymentMethod":     req.PaymentMethod,
+		"paymentMethod":     sanitizeText(req.PaymentMethod),
 		"isPackageVerified": req.IsPackageVerified,
 	}
 	if strings.TrimSpace(req.UpdatedPackage) != "" {
@@ -299,9 +325,11 @@ func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 }
 
 // PUT /api/technician/jobs/:id/submit-report
+// PUT /api/technician/jobs/:id/submit-report
 func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
+	id := strings.TrimSpace(c.Params("id"))
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
 
 	var req struct {
 		ModemSerialNumber     string  `json:"modemSerialNumber"`
@@ -313,8 +341,22 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
+	req.ModemSerialNumber = sanitizeText(req.ModemSerialNumber)
+	req.OdpPortUsed = sanitizeText(req.OdpPortUsed)
+	req.InstallationPhotoUrl = strings.TrimSpace(req.InstallationPhotoUrl)
+
+	if req.ModemSerialNumber == "" || req.OdpPortUsed == "" {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Serial number modem dan port ODP wajib diisi"})
+	}
+
 	if req.OpticalAttenuationDbm < -25.5 || req.OpticalAttenuationDbm > -14.0 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
+	}
+
+	if req.InstallationPhotoUrl != "" &&
+		!strings.HasPrefix(req.InstallationPhotoUrl, "https://") &&
+		!strings.HasPrefix(req.InstallationPhotoUrl, "http://") {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "URL foto instalasi tidak valid"})
 	}
 
 	updates := map[string]interface{}{
@@ -420,24 +462,26 @@ func formatCustomerResponse(customer *models.Customer) fiber.Map {
 	}
 
 	return fiber.Map{
-		"registrationCode":    customer.RegistrationCode,
-		"fullName":            customer.FullName,
-		"address":             customer.Address,
-		"latitude":            customer.Latitude,
-		"longitude":           customer.Longitude,
-		"selectedPackageName": customer.SelectedPackageName,
-		"packagePrice":        customer.PackagePrice,
-		"status":              customer.Status,
-		"paymentStatus":       customer.PaymentStatus,
-		"assignedTechnician":  customer.AssignedTechnician,
-		"scheduledDate":       formatDate(customer.ScheduledDate),
-		"scheduledTimeSlot":   customer.ScheduledTimeSlot,
-		"adminNotes":          customer.AdminNotes,
-		"adminFeedback":       customer.AdminFeedback,
-		"needsRevision":       customer.NeedsRevision,
-		"completedAt":         formatDate(customer.CompletedAt),
-		"createdAt":           formatDate(customer.CreatedAt),
-		"updatedAt":           formatDate(customer.UpdatedAt),
+		"registrationCode":      customer.RegistrationCode,
+		"fullName":              customer.FullName,
+		"address":               customer.Address,
+		"latitude":              customer.Latitude,
+		"longitude":             customer.Longitude,
+		"selectedPackageName":   customer.SelectedPackageName,
+		"packagePrice":          customer.PackagePrice,
+		"status":                customer.Status,
+		"paymentStatus":         customer.PaymentStatus,
+		"assignedTechnician":    customer.AssignedTechnician,
+		"scheduledDate":         formatDate(customer.ScheduledDate),
+		"scheduledTimeSlot":     customer.ScheduledTimeSlot,
+		"odpPortUsed":           customer.OdpPortUsed,
+		"opticalAttenuationDbm": customer.OpticalAttenuationDbm,
+		"adminNotes":            customer.AdminNotes,
+		"adminFeedback":         customer.AdminFeedback,
+		"needsRevision":         customer.NeedsRevision,
+		"completedAt":           formatDate(customer.CompletedAt),
+		"createdAt":             formatDate(customer.CreatedAt),
+		"updatedAt":             formatDate(customer.UpdatedAt),
 	}
 }
 

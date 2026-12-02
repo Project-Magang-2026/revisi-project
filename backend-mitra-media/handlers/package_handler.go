@@ -3,6 +3,8 @@ package handlers
 import (
 	"backend-mitra-media/models"
 	"backend-mitra-media/services"
+	"log"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -21,9 +23,10 @@ func NewPackageHandler() *PackageHandler {
 func (h *PackageHandler) GetActivePackages(c *fiber.Ctx) error {
 	packages, err := h.service.GetActivePackages()
 	if err != nil {
+		log.Printf("[ERROR] GetActivePackages: %v", err)
 		return c.Status(500).JSON(fiber.Map{
 			"success": false,
-			"error":   err.Error(),
+			"error":   "Terjadi kesalahan pada server",
 		})
 	}
 
@@ -37,9 +40,10 @@ func (h *PackageHandler) GetActivePackages(c *fiber.Ctx) error {
 func (h *PackageHandler) GetAllPackages(c *fiber.Ctx) error {
 	packages, err := h.service.GetAllPackages()
 	if err != nil {
+		log.Printf("[ERROR] GetAllPackages: %v", err)
 		return c.Status(500).JSON(fiber.Map{
 			"success": false,
-			"error":   err.Error(),
+			"error":   "Terjadi kesalahan pada server",
 		})
 	}
 
@@ -59,8 +63,11 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validasi
-	if req.Name == "" || req.Speed <= 0 || req.Price <= 0 {
+	// Sanitasi & validasi input
+	req.Name = sanitizeText(req.Name)
+	req.Description = sanitizeText(req.Description)
+
+	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || req.Speed <= 0 || req.Price <= 0 {
 		return c.Status(400).JSON(fiber.Map{
 			"success": false,
 			"error":   "Name, speed, dan price wajib diisi dengan benar",
@@ -69,9 +76,10 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 
 	pkg, err := h.service.CreatePackage(req)
 	if err != nil {
+		log.Printf("[ERROR] CreatePackage: %v", err)
 		return c.Status(500).JSON(fiber.Map{
 			"success": false,
-			"error":   err.Error(),
+			"error":   "Terjadi kesalahan pada server",
 		})
 	}
 
@@ -84,7 +92,13 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 
 // PUT /api/admin/packages/:id - Edit paket
 func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
-	id := c.Params("id")
+	id := strings.TrimSpace(c.Params("id"))
+	if id == "" {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "ID paket tidak valid",
+		})
+	}
 
 	var req models.CreatePackageRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -94,7 +108,10 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 		})
 	}
 
-	if req.Name == "" || req.Speed <= 0 || req.Price <= 0 {
+	req.Name = sanitizeText(req.Name)
+	req.Description = sanitizeText(req.Description)
+
+	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || req.Speed <= 0 || req.Price <= 0 {
 		return c.Status(400).JSON(fiber.Map{
 			"success": false,
 			"error":   "Name, speed, dan price wajib diisi dengan benar",
@@ -103,9 +120,10 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 
 	pkg, err := h.service.UpdatePackage(id, req)
 	if err != nil {
+		log.Printf("[ERROR] UpdatePackage: %v", err)
 		return c.Status(500).JSON(fiber.Map{
 			"success": false,
-			"error":   err.Error(),
+			"error":   "Terjadi kesalahan pada server",
 		})
 	}
 
@@ -118,13 +136,20 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 
 // DELETE /api/admin/packages/:id - Hapus paket (soft delete)
 func (h *PackageHandler) DeletePackage(c *fiber.Ctx) error {
-	id := c.Params("id")
+	id := strings.TrimSpace(c.Params("id"))
+	if id == "" {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "ID paket tidak valid",
+		})
+	}
 
 	err := h.service.DeletePackage(id)
 	if err != nil {
+		log.Printf("[ERROR] DeletePackage: %v", err)
 		return c.Status(500).JSON(fiber.Map{
 			"success": false,
-			"error":   err.Error(),
+			"error":   "Terjadi kesalahan pada server",
 		})
 	}
 

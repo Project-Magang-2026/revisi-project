@@ -332,6 +332,7 @@ func apiKeyAuth(requiredKey string) fiber.Handler {
 }
 
 // normalizeOrigins memastikan daftar origin dipisah koma tanpa spasi berlebih
+// normalizeOrigins memastikan daftar origin dipisah koma tanpa spasi berlebih
 func normalizeOrigins(raw string) string {
 	parts := strings.Split(raw, ",")
 	cleaned := make([]string, 0, len(parts))
@@ -342,6 +343,22 @@ func normalizeOrigins(raw string) string {
 		}
 	}
 	return strings.Join(cleaned, ",")
+}
+
+// isOriginAllowed memvalidasi origin dari whitelist maupun subdomain Cloudflare Tunnel
+func isOriginAllowed(origin string, allowedList []string) bool {
+	if origin == "" {
+		return false
+	}
+	for _, allowed := range allowedList {
+		if origin == allowed {
+			return true
+		}
+	}
+	if strings.HasPrefix(origin, "https://") && strings.HasSuffix(origin, ".trycloudflare.com") {
+		return true
+	}
+	return false
 }
 
 func main() {
@@ -357,16 +374,17 @@ func main() {
 
 	app.Use(logger.New())
 
-	// 1. Konfigurasi CORS (Whitelist domain tanpa spasi setelah koma)
-	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
-	if allowedOrigins == "" {
-		allowedOrigins = "http://localhost:8080,http://localhost:3000,http://localhost:5173"
-	} else {
-		allowedOrigins = normalizeOrigins(allowedOrigins)
+	// 1. Konfigurasi CORS (Whitelist domain & subdomain Cloudflare Tunnel)
+	allowedOriginsRaw := os.Getenv("ALLOWED_ORIGINS")
+	if allowedOriginsRaw == "" {
+		allowedOriginsRaw = "http://localhost:8080,http://localhost:3000,http://localhost:5173"
 	}
+	allowedOriginsList := strings.Split(normalizeOrigins(allowedOriginsRaw), ",")
 
 	app.Use(cors.New(cors.Config{
-		AllowOrigins:     allowedOrigins,
+		AllowOriginsFunc: func(origin string) bool {
+			return isOriginAllowed(origin, allowedOriginsList)
+		},
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key",
 		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
 		AllowCredentials: true,

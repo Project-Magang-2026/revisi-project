@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/subtle"
 	"log"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -15,11 +17,11 @@ import (
 	"backend-mitra-media/handlers"
 )
 
-// apiKeyAuth memvalidasi API Key pada route admin dan teknisi
+// apiKeyAuth memvalidasi API Key pada route admin dan teknisi secara constant-time
 func apiKeyAuth(requiredKey string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		apiKey := c.Get("X-API-Key")
-		if apiKey == "" || apiKey != requiredKey {
+		if apiKey == "" || subtle.ConstantTimeCompare([]byte(apiKey), []byte(requiredKey)) != 1 {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error": "Unauthorized: API key invalid or missing",
 			})
@@ -42,7 +44,6 @@ func normalizeOrigins(raw string) string {
 	return strings.Join(cleaned, ",")
 }
 
-// isOriginAllowed memvalidasi origin dari whitelist maupun subdomain Cloudflare Tunnel
 func isOriginAllowed(origin string, allowedList []string) bool {
 	if origin == "" {
 		return false
@@ -52,8 +53,16 @@ func isOriginAllowed(origin string, allowedList []string) bool {
 			return true
 		}
 	}
-	if strings.HasPrefix(origin, "https://") && strings.HasSuffix(origin, ".trycloudflare.com") {
-		return true
+	parsed, err := url.Parse(origin)
+	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.Path != "" || parsed.RawQuery != "" {
+		return false
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if strings.HasSuffix(host, ".trycloudflare.com") {
+		subdomain := strings.TrimSuffix(host, ".trycloudflare.com")
+		if subdomain != "" && !strings.Contains(subdomain, ".") {
+			return true
+		}
 	}
 	return false
 }
@@ -84,7 +93,7 @@ func main() {
 		},
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key",
 		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
-		AllowCredentials: true,
+		AllowCredentials: false,
 	}))
 
 	// 2. Security headers dasar
@@ -113,9 +122,39 @@ func main() {
 	// 5. Setup API Key untuk route admin dan teknisi
 	adminAPIKey := os.Getenv("ADMIN_API_KEY")
 	if adminAPIKey == "" {
+		log.Println("[WARNING] ADMIN_API_KEY belum diset di environment! Segera atur ADMIN_API_KEY di Render.")
 		adminAPIKey = "change-this-in-production-32chars!"
 	}
 	adminAuth := apiKeyAuth(adminAPIKey)
+
+	// Rate limiter khusus endpoint publik sensitif
+	registerLimiter := limiter.New(limiter.Config{
+		Max:        5,
+		Expiration: 10 * time.Minute,
+		KeyGenerator: func(c *fiber.Ctx) string {
+			return "reg:" + c.IP()
+		},
+		LimitReached: func(c *fiber.Ctx) error {
+			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+				"status":  "error",
+				"message": "Terlalu banyak percobaan pendaftaran. Silakan coba lagi beberapa menit lagi.",
+			})
+		},
+	})
+
+	statusLimiter := limiter.New(limiter.Config{
+		Max:        20,
+		Expiration: 1 * time.Minute,
+		KeyGenerator: func(c *fiber.Ctx) string {
+			return "status:" + c.IP()
+		},
+		LimitReached: func(c *fiber.Ctx) error {
+			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+				"status":  "error",
+				"message": "Terlalu banyak permintaan cek status. Tunggu sebentar lalu coba lagi.",
+			})
+		},
+	})
 
 	// Health check
 	app.Get("/health", func(c *fiber.Ctx) error {
@@ -126,11 +165,12 @@ func main() {
 	})
 
 	// Public routes
+	// Public routes
 	app.Get("/api/packages", packageHandler.GetActivePackages)
-	app.Post("/api/customers/register", customerHandler.RegisterFromWebForm)
+	app.Post("/api/customers/register", registerLimiter, customerHandler.RegisterFromWebForm)
 	app.Get("/api/customers/register", customerHandler.RegisterInfo)
-	app.Get("/api/customers/status/:code", customerHandler.GetStatusByCode)
-	app.Get("/api/customers/status-by-phone/:phone", customerHandler.GetStatusByPhone)
+	app.Get("/api/customers/status/:code", statusLimiter, customerHandler.GetStatusByCode)
+	app.Get("/api/customers/status-by-phone/:phone", statusLimiter, customerHandler.GetStatusByPhone)
 
 	// Admin routes
 	app.Get("/api/admin/packages", adminAuth, packageHandler.GetAllPackages)
