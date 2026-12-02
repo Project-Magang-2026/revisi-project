@@ -29,7 +29,7 @@
     <div class="page-wrapper">
         <!-- Navbar Sticky -->
         <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="relative flex items-center justify-between w-full gap-2 min-h-[42px]">
+            <div class="flex flex-wrap items-center justify-between w-full min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -39,25 +39,30 @@
                     </a>
                 </div>
 
-                <nav id="floating-nav-pill"
-                    class="absolute top-full left-0 right-0 mt-2 z-10 w-full grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-lg origin-top transition-all duration-300 ease-out opacity-0 -translate-y-3 scale-y-90 pointer-events-none sm:static sm:mt-0 sm:w-auto sm:ml-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md sm:origin-center sm:opacity-100 sm:translate-y-0 sm:scale-y-100 sm:pointer-events-auto">
-                    <a href="../index.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Home
-                    </a>
-                    <a href="paket.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Paket
-                    </a>
-                    <a href="registrasi.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Registrasi
-                    </a>
-                    <a href="status.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
-                        Cek Status
-                    </a>
-                </nav>
+                <div id="mobile-nav-collapse"
+                    class="w-full grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
+                    <div class="overflow-hidden min-h-0 sm:overflow-visible">
+                        <nav id="floating-nav-pill"
+                            class="w-full mb-1 sm:mb-0 grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-sm sm:w-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md">
+                            <a href="../index.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Home
+                            </a>
+                            <a href="paket.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Paket
+                            </a>
+                            <a href="registrasi.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Registrasi
+                            </a>
+                            <a href="status.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                                Cek Status
+                            </a>
+                        </nav>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -66,7 +71,8 @@
             <div class="status-container">
                 <div class="section-head">
                     <h2>Cek Status Pemasangan</h2>
-                    <p>Masukkan <strong>ID Registrasi</strong> (contoh: <span class="code-sample">REG-123456</span>) atau <strong>No. HP / WhatsApp</strong> yang terdaftar.</p>
+                    <p>Masukkan <strong>ID Registrasi</strong> (contoh: <span class="code-sample">REG-123456</span>)
+                        atau <strong>No. HP / WhatsApp</strong> yang terdaftar.</p>
                 </div>
 
                 <form id="check-status-form" class="status-search-box" novalidate>
@@ -75,7 +81,8 @@
                         <div class="search-row">
                             <div class="input-box">
                                 <i class="ri-search-line input-icon"></i>
-                                <input type="text" id="query-input" placeholder="Contoh: REG-123456 atau 081234567890" required>
+                                <input type="text" id="query-input" placeholder="Contoh: REG-123456 atau 081234567890"
+                                    required>
                             </div>
                             <button type="submit" id="btn-cek" class="btn-primary btn-search">
                                 <i class="ri-search-eye-line"></i> Cek Status
@@ -100,7 +107,8 @@
                         <!-- 1. Menunggu Jadwal -->
                         <div class="timeline-step" data-step="1">
                             <div class="step-dot" id="step-icon-1">
-                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
                                     <path d="M21 3v5h-5" />
                                     <polyline points="12 7 12 12 15 14" />
@@ -108,7 +116,8 @@
                             </div>
                             <div class="step-info">
                                 <strong>Menunggu Jadwal</strong>
-                                <span id="step-desc-1">Data pendaftaran diterima, menunggu persetujuan &amp; penjadwalan admin.</span>
+                                <span id="step-desc-1">Data pendaftaran diterima, menunggu persetujuan &amp; penjadwalan
+                                    admin.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-1">Menunggu</span>
@@ -123,7 +132,8 @@
                             </div>
                             <div class="step-info">
                                 <strong>Dijadwalkan</strong>
-                                <span id="step-desc-2">Jadwal pemasangan &amp; tim teknisi lapangan telah ditetapkan admin.</span>
+                                <span id="step-desc-2">Jadwal pemasangan &amp; tim teknisi lapangan telah ditetapkan
+                                    admin.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-2">Menunggu</span>
@@ -134,7 +144,8 @@
                         <!-- 3. Progres -->
                         <div class="timeline-step" data-step="3">
                             <div class="step-dot" id="step-icon-3">
-                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                                     <g class="spin-arrows">
                                         <path d="M20.5 11A8.5 8.5 0 0 0 6.2 4.8" />
                                         <polyline points="6 2.5 6 5.2 8.7 5.2" />
@@ -142,12 +153,14 @@
                                         <polyline points="18 21.5 18 18.8 15.3 18.8" />
                                     </g>
                                     <circle cx="12" cy="12" r="2.2" />
-                                    <path d="M12 7.8v1.1M12 15.1v1.1M7.8 12h1.1M15.1 12h1.1M9 9l.8.8M14.2 14.2l.8.8M15 9l-.8.8M9.8 14.2l-.8.8" />
+                                    <path
+                                        d="M12 7.8v1.1M12 15.1v1.1M7.8 12h1.1M15.1 12h1.1M9 9l.8.8M14.2 14.2l.8.8M15 9l-.8.8M9.8 14.2l-.8.8" />
                                 </svg>
                             </div>
                             <div class="step-info">
                                 <strong>Progres</strong>
-                                <span id="step-desc-3">Teknisi lapangan sedang melakukan instalasi &amp; pengecekan jaringan di lokasi.</span>
+                                <span id="step-desc-3">Teknisi lapangan sedang melakukan instalasi &amp; pengecekan
+                                    jaringan di lokasi.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-3">Menunggu</span>
@@ -162,7 +175,8 @@
                             </div>
                             <div class="step-info">
                                 <strong>Selesai</strong>
-                                <span id="step-desc-4">Instalasi terverifikasi SOP dan layanan internet Mi-Media sudah aktif.</span>
+                                <span id="step-desc-4">Instalasi terverifikasi SOP dan layanan internet Mi-Media sudah
+                                    aktif.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-4">Menunggu</span>
@@ -245,30 +259,31 @@
 
     <script src="./js/config.js"></script>
     <script src="./js/status.js"></script>
-    <script>    
+    <script>
+        const navCollapse = document.getElementById("mobile-nav-collapse");
         const navPill = document.getElementById("floating-nav-pill");
         const logoTrigger = document.getElementById("brand-logo-trigger");
         let navHideTimer = null;
 
         function bukaNavbarMobile() {
-            if (!navPill) return;
-            navPill.classList.remove("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
-            navPill.classList.add("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
+            if (!navCollapse) return;
+            navCollapse.classList.remove("grid-rows-[0fr]", "opacity-0", "pointer-events-none");
+            navCollapse.classList.add("grid-rows-[1fr]", "opacity-100", "pointer-events-auto", "mt-2", "sm:mt-0");
             clearTimeout(navHideTimer);
             navHideTimer = setTimeout(tutupNavbarMobile, 4000);
         }
 
         function tutupNavbarMobile() {
-            if (!navPill) return;
-            navPill.classList.remove("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
-            navPill.classList.add("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
+            if (!navCollapse) return;
+            navCollapse.classList.remove("grid-rows-[1fr]", "opacity-100", "pointer-events-auto", "mt-2", "sm:mt-0");
+            navCollapse.classList.add("grid-rows-[0fr]", "opacity-0", "pointer-events-none");
         }
 
-        if (logoTrigger && navPill) {
+        if (logoTrigger && navCollapse) {
             logoTrigger.addEventListener("click", (e) => {
                 if (window.innerWidth < 640) {
                     e.preventDefault();
-                    const sedangTerbuka = navPill.classList.contains("opacity-100");
+                    const sedangTerbuka = navCollapse.classList.contains("grid-rows-[1fr]");
                     if (sedangTerbuka) {
                         clearTimeout(navHideTimer);
                         tutupNavbarMobile();
@@ -279,7 +294,7 @@
             });
 
             document.addEventListener("click", (e) => {
-                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navCollapse.contains(e.target)) {
                     clearTimeout(navHideTimer);
                     tutupNavbarMobile();
                 }

@@ -29,7 +29,7 @@
     <div class="page-wrapper">
         <!-- Navbar Sticky -->
         <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="relative flex items-center justify-between w-full gap-2 min-h-[42px]">
+            <div class="flex flex-wrap items-center justify-between w-full min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -39,25 +39,30 @@
                     </a>
                 </div>
 
-                <nav id="floating-nav-pill"
-                    class="absolute top-full left-0 right-0 mt-2 z-10 w-full grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-lg origin-top transition-all duration-300 ease-out opacity-0 -translate-y-3 scale-y-90 pointer-events-none sm:static sm:mt-0 sm:w-auto sm:ml-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md sm:origin-center sm:opacity-100 sm:translate-y-0 sm:scale-y-100 sm:pointer-events-auto">
-                    <a href="index.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
-                        Home
-                    </a>
-                    <a href="user/paket.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Paket
-                    </a>
-                    <a href="user/registrasi.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Registrasi
-                    </a>
-                    <a href="user/status.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Cek Status
-                    </a>
-                </nav>
+                <div id="mobile-nav-collapse"
+                    class="w-full grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
+                    <div class="overflow-hidden min-h-0 sm:overflow-visible">
+                        <nav id="floating-nav-pill"
+                            class="w-full mb-1 sm:mb-0 grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-sm sm:w-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md">
+                            <a href="index.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                                Home
+                            </a>
+                            <a href="user/paket.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Paket
+                            </a>
+                            <a href="user/registrasi.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Registrasi
+                            </a>
+                            <a href="user/status.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Cek Status
+                            </a>
+                        </nav>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -89,7 +94,8 @@
                         <div class="hero-cta anim-enter anim-d4">
                             <a href="user/registrasi.html" class="btn-cta-primary group">
                                 Daftar Sekarang
-                                <i class="ri-arrow-right-line transition-transform duration-200 group-hover:translate-x-1"></i>
+                                <i
+                                    class="ri-arrow-right-line transition-transform duration-200 group-hover:translate-x-1"></i>
                             </a>
                             <a href="user/paket.html" class="btn-cta-secondary">
                                 Lihat Paket
@@ -115,7 +121,8 @@
                             </div>
 
                             <h3>3 Langkah Mudah Berlangganan</h3>
-                            <p class="showcase-sub">Proses pendaftaran transparan dari pengajuan hingga internet menyala.</p>
+                            <p class="showcase-sub">Proses pendaftaran transparan dari pengajuan hingga internet
+                                menyala.</p>
 
                             <div class="showcase-steps">
                                 <div class="sc-step">
@@ -143,7 +150,8 @@
 
                             <div class="showcase-footer">
                                 <span>Sudah mendaftar sebelumnya?</span>
-                                <a href="user/status.html">Cek Status Pemasangan <i class="ri-arrow-right-up-line"></i></a>
+                                <a href="user/status.html">Cek Status Pemasangan <i
+                                        class="ri-arrow-right-up-line"></i></a>
                             </div>
                         </div>
                     </div>
@@ -157,44 +165,51 @@
                         <i class="ri-sparkling-2-line"></i> Fitur &amp; Keunggulan
                     </span>
                     <h2>Layanan modern yang <span class="text-accent">mudah dipantau</span></h2>
-                    <p>Dirancang agar pelanggan mendapatkan kepastian jadwal, kualitas sinyal terbaik, dan kemudahan akses layanan.</p>
+                    <p>Dirancang agar pelanggan mendapatkan kepastian jadwal, kualitas sinyal terbaik, dan kemudahan
+                        akses layanan.</p>
                 </div>
 
                 <div class="fitur-grid-3">
                     <article class="fitur-box">
                         <div class="fitur-ico navy"><i class="ri-router-line"></i></div>
                         <h3>100% Infrastruktur Fiber Optic</h3>
-                        <p>Menggunakan jalur kabel serat optik penuh hingga ke rumah pelanggan untuk menjaga kecepatan tetap konsisten.</p>
+                        <p>Menggunakan jalur kabel serat optik penuh hingga ke rumah pelanggan untuk menjaga kecepatan
+                            tetap konsisten.</p>
                     </article>
 
                     <article class="fitur-box">
                         <div class="fitur-ico sky"><i class="ri-map-pin-user-line"></i></div>
                         <h3>Titik Koordinat Akurat</h3>
-                        <p>Penandaan lokasi langsung saat registrasi memudahkan tim lapangan mengecek jarak ODP terdekat secara presisi.</p>
+                        <p>Penandaan lokasi langsung saat registrasi memudahkan tim lapangan mengecek jarak ODP terdekat
+                            secara presisi.</p>
                     </article>
 
                     <article class="fitur-box">
                         <div class="fitur-ico emerald"><i class="ri-radar-line"></i></div>
                         <h3>Cek Status Pemasangan Real-Time</h3>
-                        <p>Pantau tahapan instalasi mulai dari Menunggu Jadwal, Dijadwalkan, Progres teknisi, hingga Selesai.</p>
+                        <p>Pantau tahapan instalasi mulai dari Menunggu Jadwal, Dijadwalkan, Progres teknisi, hingga
+                            Selesai.</p>
                     </article>
 
                     <article class="fitur-box">
                         <div class="fitur-ico amber"><i class="ri-calendar-check-line"></i></div>
                         <h3>Jadwal &amp; Tim Teknisi Jelas</h3>
-                        <p>Informasi tanggal, jam kedatangan, serta nama tim teknisi langsung muncul setelah disetujui admin.</p>
+                        <p>Informasi tanggal, jam kedatangan, serta nama tim teknisi langsung muncul setelah disetujui
+                            admin.</p>
                     </article>
 
                     <article class="fitur-box">
                         <div class="fitur-ico red"><i class="ri-shield-check-line"></i></div>
                         <h3>Verifikasi SOP &amp; Redaman Optik</h3>
-                        <p>Setiap titik pemasangan diperiksa nilai redaman optiknya (dBm) oleh koordinator lapangan sebelum aktif.</p>
+                        <p>Setiap titik pemasangan diperiksa nilai redaman optiknya (dBm) oleh koordinator lapangan
+                            sebelum aktif.</p>
                     </article>
 
                     <article class="fitur-box">
                         <div class="fitur-ico slate"><i class="ri-customer-service-2-line"></i></div>
                         <h3>Tim Support Lokal Serang</h3>
-                        <p>Kantor operasional dan teknisi lapangan berlokasi di Kota Serang untuk penanganan lebih cepat dan sigap.</p>
+                        <p>Kantor operasional dan teknisi lapangan berlokasi di Kota Serang untuk penanganan lebih cepat
+                            dan sigap.</p>
                     </article>
                 </div>
             </section>
@@ -275,29 +290,30 @@
     </div>
 
     <script>
+        const navCollapse = document.getElementById("mobile-nav-collapse");
         const navPill = document.getElementById("floating-nav-pill");
         const logoTrigger = document.getElementById("brand-logo-trigger");
         let navHideTimer = null;
 
         function bukaNavbarMobile() {
-            if (!navPill) return;
-            navPill.classList.remove("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
-            navPill.classList.add("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
+            if (!navCollapse) return;
+            navCollapse.classList.remove("grid-rows-[0fr]", "opacity-0", "pointer-events-none");
+            navCollapse.classList.add("grid-rows-[1fr]", "opacity-100", "pointer-events-auto", "mt-2", "sm:mt-0");
             clearTimeout(navHideTimer);
             navHideTimer = setTimeout(tutupNavbarMobile, 4000);
         }
 
         function tutupNavbarMobile() {
-            if (!navPill) return;
-            navPill.classList.remove("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
-            navPill.classList.add("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
+            if (!navCollapse) return;
+            navCollapse.classList.remove("grid-rows-[1fr]", "opacity-100", "pointer-events-auto", "mt-2", "sm:mt-0");
+            navCollapse.classList.add("grid-rows-[0fr]", "opacity-0", "pointer-events-none");
         }
 
-        if (logoTrigger && navPill) {
+        if (logoTrigger && navCollapse) {
             logoTrigger.addEventListener("click", (e) => {
                 if (window.innerWidth < 640) {
                     e.preventDefault();
-                    const sedangTerbuka = navPill.classList.contains("opacity-100");
+                    const sedangTerbuka = navCollapse.classList.contains("grid-rows-[1fr]");
                     if (sedangTerbuka) {
                         clearTimeout(navHideTimer);
                         tutupNavbarMobile();
@@ -308,7 +324,7 @@
             });
 
             document.addEventListener("click", (e) => {
-                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navCollapse.contains(e.target)) {
                     clearTimeout(navHideTimer);
                     tutupNavbarMobile();
                 }

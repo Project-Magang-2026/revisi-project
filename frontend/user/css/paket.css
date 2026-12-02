@@ -1,0 +1,260 @@
+/* =========================================================
+   HALAMAN PAKET INTERNET (user/paket.html)
+   ========================================================= */
+.paket-page-wrap {
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding-top: clamp(4px, 1.2vw, 12px);
+}
+
+.section-center-head {
+    text-align: center;
+    max-width: 640px;
+    margin: 0 auto clamp(26px, 3.2vw, 38px);
+}
+
+.section-center-head h2 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(1.55rem, 2.7vw, 2.25rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--text-dark);
+    margin-bottom: 10px;
+}
+
+.section-center-head h2 .text-accent {
+    color: var(--brand-red);
+}
+
+.section-center-head p {
+    font-size: 0.93rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+
+/* Grid 4 Kartu Paket Internet */
+.paket-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+}
+
+.paket-card-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background-color: #f8fafc;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 20px;
+    padding: 22px 20px;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease,
+        background-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.paket-card-item:hover {
+    background-color: #ffffff;
+    border-color: var(--brand-navy);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px rgba(30, 34, 122, 0.1);
+}
+
+.paket-card-item.popular {
+    background-color: #f5f7ff;
+    border-color: var(--brand-navy);
+    box-shadow: 0 14px 30px rgba(30, 34, 122, 0.08);
+}
+
+.tag-popular {
+    position: absolute;
+    top: -11px;
+    right: 16px;
+    background-color: var(--brand-red);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 11px;
+    border-radius: 99px;
+    letter-spacing: 0.2px;
+    box-shadow: 0 4px 10px rgba(217, 20, 30, 0.25);
+}
+
+.pk-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.pk-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.pk-badge.navy {
+    background-color: #e0e7ff;
+    color: var(--brand-navy);
+}
+
+.pk-survei {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #047857;
+}
+
+.pk-speed {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--text-dark);
+    margin-bottom: 4px;
+}
+
+.pk-price {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--brand-navy);
+    margin-bottom: 10px;
+}
+
+.pk-price span {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.pk-tagline {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.pk-features {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pk-features li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8rem;
+    color: var(--text-dark);
+}
+
+.pk-features li i {
+    color: var(--success);
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.btn-paket-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 11px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--brand-navy);
+    background-color: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-paket-select:hover,
+.btn-paket-select.primary {
+    background-color: var(--brand-navy);
+    border-color: var(--brand-navy);
+    color: #ffffff;
+}
+
+.btn-paket-select.primary:hover {
+    background-color: var(--brand-navy-dark);
+}
+
+/* Catatan Bawah Paket */
+.paket-info-bar {
+    margin-top: 22px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background-color: #f8fafc;
+    border: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.paket-info-bar span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.paket-info-bar i {
+    color: var(--success);
+    font-size: 1.05rem;
+}
+
+.paket-info-bar a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: var(--brand-navy);
+    text-decoration: none;
+}
+
+.paket-info-bar a:hover {
+    text-decoration: underline;
+}
+
+/* Responsif Tablet & HP */
+@media (max-width: 1024px) {
+    .paket-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .paket-grid-4 {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .paket-info-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

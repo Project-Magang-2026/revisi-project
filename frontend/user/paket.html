@@ -14,7 +14,7 @@
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
 
     <link rel="stylesheet" href="./css/main.css">
-    <link rel="stylesheet" href="./css/home.css">
+    <link rel="stylesheet" href="./css/paket.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -29,7 +29,7 @@
     <div class="page-wrapper">
         <!-- Navbar Sticky -->
         <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="relative flex items-center justify-between w-full gap-2 min-h-[42px]">
+            <div class="flex flex-wrap items-center justify-between w-full min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -39,25 +39,30 @@
                     </a>
                 </div>
 
-                <nav id="floating-nav-pill"
-                    class="absolute top-full left-0 right-0 mt-2 z-10 w-full grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-lg origin-top transition-all duration-300 ease-out opacity-0 -translate-y-3 scale-y-90 pointer-events-none sm:static sm:mt-0 sm:w-auto sm:ml-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md sm:origin-center sm:opacity-100 sm:translate-y-0 sm:scale-y-100 sm:pointer-events-auto">
-                    <a href="../index.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Home
-                    </a>
-                    <a href="paket.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Paket
-                    </a>
-                    <a href="registrasi.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Registrasi
-                    </a>
-                    <a href="status.html"
-                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
-                        Cek Status
-                    </a>
-                </nav>
+                <div id="mobile-nav-collapse"
+                    class="w-full grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
+                    <div class="overflow-hidden min-h-0 sm:overflow-visible">
+                        <nav id="floating-nav-pill"
+                            class="w-full mb-1 sm:mb-0 grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-sm sm:w-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md">
+                            <a href="../index.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Home
+                            </a>
+                            <a href="paket.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                                Paket
+                            </a>
+                            <a href="registrasi.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Registrasi
+                            </a>
+                            <a href="status.html"
+                                class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                                Cek Status
+                            </a>
+                        </nav>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -69,7 +74,8 @@
                         <i class="ri-router-line"></i> Pilihan Paket Internet
                     </span>
                     <h2>Pilih kecepatan sesuai <span class="text-accent">kebutuhan Anda</span></h2>
-                    <p>Semua paket menggunakan jaringan 100% Fiber Optic tanpa batas kuota (Unlimited) dengan dukungan teknis lokal.</p>
+                    <p>Semua paket menggunakan jaringan 100% Fiber Optic tanpa batas kuota (Unlimited) dengan dukungan
+                        teknis lokal.</p>
                 </div>
 
                 <div class="paket-grid-4 anim-enter anim-d3">
@@ -146,7 +152,8 @@
                             </div>
                             <div class="pk-speed">100 Mbps</div>
                             <div class="pk-price">Rp 380.000<span>/bln</span></div>
-                            <p class="pk-tagline">Performa maksimal tanpa batas untuk rumah padat aktivitas maupun kantor.</p>
+                            <p class="pk-tagline">Performa maksimal tanpa batas untuk rumah padat aktivitas maupun
+                                kantor.</p>
                             <ul class="pk-features">
                                 <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
                                 <li><i class="ri-check-line"></i> Upload &amp; download cepat</li>
@@ -172,29 +179,30 @@
     </div>
 
     <script>
+        const navCollapse = document.getElementById("mobile-nav-collapse");
         const navPill = document.getElementById("floating-nav-pill");
         const logoTrigger = document.getElementById("brand-logo-trigger");
         let navHideTimer = null;
 
         function bukaNavbarMobile() {
-            if (!navPill) return;
-            navPill.classList.remove("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
-            navPill.classList.add("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
+            if (!navCollapse) return;
+            navCollapse.classList.remove("grid-rows-[0fr]", "opacity-0", "pointer-events-none");
+            navCollapse.classList.add("grid-rows-[1fr]", "opacity-100", "pointer-events-auto", "mt-2", "sm:mt-0");
             clearTimeout(navHideTimer);
             navHideTimer = setTimeout(tutupNavbarMobile, 4000);
         }
 
         function tutupNavbarMobile() {
-            if (!navPill) return;
-            navPill.classList.remove("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
-            navPill.classList.add("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
+            if (!navCollapse) return;
+            navCollapse.classList.remove("grid-rows-[1fr]", "opacity-100", "pointer-events-auto", "mt-2", "sm:mt-0");
+            navCollapse.classList.add("grid-rows-[0fr]", "opacity-0", "pointer-events-none");
         }
 
-        if (logoTrigger && navPill) {
+        if (logoTrigger && navCollapse) {
             logoTrigger.addEventListener("click", (e) => {
                 if (window.innerWidth < 640) {
                     e.preventDefault();
-                    const sedangTerbuka = navPill.classList.contains("opacity-100");
+                    const sedangTerbuka = navCollapse.classList.contains("grid-rows-[1fr]");
                     if (sedangTerbuka) {
                         clearTimeout(navHideTimer);
                         tutupNavbarMobile();
@@ -205,7 +213,7 @@
             });
 
             document.addEventListener("click", (e) => {
-                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navCollapse.contains(e.target)) {
                     clearTimeout(navHideTimer);
                     tutupNavbarMobile();
                 }
