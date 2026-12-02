@@ -155,13 +155,10 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 }
 
 // DELETE - Hapus paket (soft delete: set isActive = false)
+// DELETE - Hapus paket secara permanen dari Firestore
 func (s *PackageService) DeletePackage(id string) error {
 	ctx := context.Background()
 
-	_, err := config.FirestoreClient.Collection("packages").Doc(id).Update(ctx, []firestore.Update{
-		{Path: "isActive", Value: false},
-		{Path: "updatedAt", Value: time.Now()},
-	})
-
+	_, err := config.FirestoreClient.Collection("packages").Doc(id).Delete(ctx)
 	return err
 }
