@@ -186,18 +186,14 @@ function displayResult(data) {
       }
 
       if (bayarPill && bayarVal) {
-        const labelBayar = String(bayarVal).toUpperCase() === "LUNAS" || bayarVal === true
-          ? "Pembayaran Lunas"
-          : "Belum Bayar";
+        const normalizedBayar = String(bayarVal).trim().toLowerCase();
+        const isLunas = normalizedBayar === "sudahbayar" || normalizedBayar === "lunas" || bayarVal === true;
+        const labelBayar = isLunas ? "Pembayaran Lunas" : "Belum Bayar";
         document.getElementById("res-bayar").textContent = labelBayar;
         bayarPill.classList.remove("hidden");
         hasTechMeta = true;
       } else if (bayarPill) {
         bayarPill.classList.add("hidden");
-      }
-
-      if (techMetaBox) {
-        techMetaBox.classList.toggle("hidden", !hasTechMeta);
       }
 
       // Catatan Teknis

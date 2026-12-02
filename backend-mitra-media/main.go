@@ -55,9 +55,10 @@ func main() {
 	app.Use(logger.New())
 
 	// 1. Konfigurasi CORS (Whitelist domain tanpa spasi setelah koma)
+	// 1. Konfigurasi CORS (Whitelist domain tanpa spasi setelah koma)
 	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
 	if allowedOrigins == "" {
-		allowedOrigins = "http://localhost:8080,http://localhost:3000,http://localhost:5173"
+		allowedOrigins = "https://revisi-project.onrender.com,https://domain-frontend-anda.com,http://localhost:8080,http://localhost:3000,http://localhost:5173"
 	} else {
 		allowedOrigins = normalizeOrigins(allowedOrigins)
 	}

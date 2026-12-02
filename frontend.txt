@@ -1,17 +1,4 @@
-=== PROJECT FILE LIST ===
-- README.md
-- backend-mitra-media/.gitignore
-- backend-mitra-media/go.mod
-- backend-mitra-media/go.sum
-- backend-mitra-media/main.go
-- backend-mitra-media/procfile
-- backend-mitra-media/config/firebase.go
-- backend-mitra-media/handlers/customer_handler.go
-- backend-mitra-media/handlers/package_handler.go
-- backend-mitra-media/models/customer.go
-- backend-mitra-media/models/package.go
-- backend-mitra-media/services/customer_service.go
-- backend-mitra-media/services/package_services.go
+=== FRONTEND FILE LIST ===
 - frontend/index.html
 - frontend/user/registrasi.html
 - frontend/user/status.html
@@ -22,1539 +9,6 @@
 - frontend/user/js/config.js
 - frontend/user/js/form-pelanggan.js
 - frontend/user/js/status.js
-
-================================================================================
-FILE: README.md
-================================================================================
-TEST
-
-
-================================================================================
-FILE: backend-mitra-media/.gitignore
-================================================================================
-# .gitignore
-serviceAccountKey.json
-.env
-*.exe
-*.log
-
-================================================================================
-FILE: backend-mitra-media/go.mod
-================================================================================
-module backend-mitra-media
-
-go 1.27.4
-
-require (
-	cloud.google.com/go/firestore v1.29.2
-	firebase.google.com/go/v4 v4.23.0
-	github.com/gofiber/fiber/v2 v2.52.16
-	google.golang.org/api v0.317.0
-)
-
-require (
-	cel.dev/expr v0.26.0 // indirect
-	cloud.google.com/go v0.123.0 // indirect
-	cloud.google.com/go/auth v0.24.3 // indirect
-	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
-	cloud.google.com/go/compute/metadata v0.10.0 // indirect
-	cloud.google.com/go/iam v1.15.1 // indirect
-	cloud.google.com/go/longrunning v1.5.0 // indirect
-	cloud.google.com/go/monitoring v1.32.1 // indirect
-	cloud.google.com/go/storage v1.70.0 // indirect
-	github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.62.0 // indirect
-	github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.62.0 // indirect
-	github.com/MicahParks/keyfunc v1.9.0 // indirect
-	github.com/andybalholm/brotli v1.1.0 // indirect
-	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 // indirect
-	github.com/envoyproxy/go-control-plane/envoy v1.40.0 // indirect
-	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect
-	github.com/felixge/httpsnoop v1.1.0 // indirect
-	github.com/go-jose/go-jose/v4 v4.1.9 // indirect
-	github.com/go-logr/logr v1.4.4 // indirect
-	github.com/go-logr/stdr v1.2.2 // indirect
-	github.com/golang-jwt/jwt/v4 v4.5.2 // indirect
-	github.com/golang/protobuf v1.5.4 // indirect
-	github.com/google/s2a-go v0.1.11 // indirect
-	github.com/google/uuid v1.6.0 // indirect
-	github.com/googleapis/enterprise-certificate-proxy v0.3.25 // indirect
-	github.com/googleapis/gax-go/v2 v2.27.0 // indirect
-	github.com/klauspost/compress v1.17.9 // indirect
-	github.com/mattn/go-colorable v0.1.13 // indirect
-	github.com/mattn/go-isatty v0.0.20 // indirect
-	github.com/mattn/go-runewidth v0.0.16 // indirect
-	github.com/philhofer/fwd v1.1.3-0.20240916144458-20a13a1f6b7c // indirect
-	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 // indirect
-	github.com/rivo/uniseg v0.2.0 // indirect
-	github.com/spiffe/go-spiffe/v2 v2.9.0 // indirect
-	github.com/tinylib/msgp v1.2.5 // indirect
-	github.com/valyala/bytebufferpool v1.0.0 // indirect
-	github.com/valyala/fasthttp v1.51.0 // indirect
-	github.com/valyala/tcplisten v1.0.0 // indirect
-	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
-	go.opentelemetry.io/contrib/detectors/gcp v1.47.0 // indirect
-	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.72.0 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
-	go.opentelemetry.io/otel v1.47.0 // indirect
-	go.opentelemetry.io/otel/log v1.47.0 // indirect
-	go.opentelemetry.io/otel/metric v1.47.0 // indirect
-	go.opentelemetry.io/otel/sdk v1.47.0 // indirect
-	go.opentelemetry.io/otel/sdk/metric v1.47.0 // indirect
-	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
-	golang.org/x/oauth2 v0.38.0 // indirect
-	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
-	golang.org/x/time v0.16.0 // indirect
-	google.golang.org/appengine/v2 v2.0.6 // indirect
-	google.golang.org/genproto v0.0.0-20261110000943-09e21b237f2c // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f // indirect
-	google.golang.org/grpc v1.85.0 // indirect
-	google.golang.org/protobuf v1.36.12 // indirect
-)
-
-
-================================================================================
-FILE: backend-mitra-media/go.sum
-================================================================================
-cel.dev/expr v0.26.0 h1:oLXvOF0jiYA5A/tmzU91pLEWZkKynhLJlC9Gw7PrKvs=
-cel.dev/expr v0.26.0/go.mod h1:hrXvqGP6G6gyx8UAHSHJ5RGk//1Oj5nXQ2NI02Nrsg4=
-cloud.google.com/go v0.123.0 h1:2NAUJwPR47q+E35uaJeYoNhuNEM9kM8SjgRgdeOJUSE=
-cloud.google.com/go v0.123.0/go.mod h1:xBoMV08QcqUGuPW65Qfm1o9Y4zKZBpGS+7bImXLTAZU=
-cloud.google.com/go/auth v0.24.3 h1:oVmRvR/pGSCNXjviwXCisJjRSEdQ0BlcOpW0uhuHLm8=
-cloud.google.com/go/auth v0.24.3/go.mod h1:p4UXqfSXnMVUDutk9xePzI8lj8yyoJ3BLsKWv0NSvQk=
-cloud.google.com/go/auth/oauth2adapt v0.3.1 h1:BKLDdbWS7pafd820dsyFDF6fPEzIGqr7ny6hbTzCCgE=
-cloud.google.com/go/auth/oauth2adapt v0.3.1/go.mod h1:B1nM4FJDxoDqAt3PXFG4IflUoQ5kvWAOOM3R+5wAszg=
-cloud.google.com/go/compute/metadata v0.10.0 h1:pyKMUQSwchgkIBBJGdILqQbs/BNJXqwSA7Ej6LAvvtY=
-cloud.google.com/go/compute/metadata v0.10.0/go.mod h1:rGFHRrIif570kSibjFTMbt6/4/tzgJWFGI/HVol4GIk=
-cloud.google.com/go/firestore v1.29.2 h1:sZ837QNitckne/qSWymsrO75kgtbbR2lcMINLv8nZgs=
-cloud.google.com/go/firestore v1.29.2/go.mod h1:yV4tCwON9BOoG0Mcp8k+N2wgIQQkbdvG7kd5qvggfY0=
-cloud.google.com/go/iam v1.15.1 h1:i6EXLKyIi0Sh72p+5+Fz0PfnzB63bkneVpaBCGrjlWs=
-cloud.google.com/go/iam v1.15.1/go.mod h1:nDJ/rfCzLKyBUY1AeiSQwOAJg/AN7zZ2QmNzRTcK2jM=
-cloud.google.com/go/logging v1.21.1 h1:fvlcl/l7d4b0f3T5Y7u37GeDEPeDEKXN/y/Xs+KluUE=
-cloud.google.com/go/logging v1.21.1/go.mod h1:SntfPM/4mHzQEd/LiOO9/IUclKaucFHLemeLBk/mcsA=
-cloud.google.com/go/longrunning v1.5.0 h1:aGonu6LHQl38DyozLs2jxGieI4Ixk+7GTnmHVcHt8zA=
-cloud.google.com/go/longrunning v1.5.0/go.mod h1:vjM1U85ZQuTv8lJoUBSA44HLWvM6BBFeaSJYGFF1Q00=
-cloud.google.com/go/monitoring v1.32.1 h1:DzNqsbCCyMJ+Oq+McBHaR5qqqxCvdNCIgfJug/YM0Ys=
-cloud.google.com/go/monitoring v1.32.1/go.mod h1:JkJhVXtTcGh6KQuvProJ9olvu2p37Ay29CinCDFKHHg=
-cloud.google.com/go/storage v1.70.0 h1:LQNHn0rRF94jVFfF3e416IzdQqIufa5GfF6HilQxb80=
-cloud.google.com/go/storage v1.70.0/go.mod h1:W84cNa070TZIegvTW67CBY+f5rxux8EJMb7YyiHdrls=
-cloud.google.com/go/trace v1.16.0 h1:GmQovzFc5F0CNfl0VLgL64aoTtu7xsM0YajW2GlG9+E=
-cloud.google.com/go/trace v1.16.0/go.mod h1:r+bdAn16dKLSV1G2D5v3e58IlQlizfxWrUfjx7kM7X0=
-firebase.google.com/go/v4 v4.23.0 h1:mNetoxTnPKBlRiapJhKRnikqlI1VllKDltDytf92ogA=
-firebase.google.com/go/v4 v4.23.0/go.mod h1:5dH5Zcm6ua4tm2GRd7tprKlqkEGqUom+YJncUOqBrTI=
-github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.62.0 h1:5y2LR2pripbccOte6BpZ+guv5O5W0OQIfKvUYZrGaAQ=
-github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.62.0/go.mod h1:b3f7EifFRqkVt142USoGIP62uUeZm7ALCPrs1ZjWXYo=
-github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/cloudmock v0.62.0 h1:tRsXhJnn0w0TNwJpVrB94wsrimzjWKFzdQlUhRdNUzc=
-github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/cloudmock v0.62.0/go.mod h1:ifhe5teRNcbxg9p353DhOkOgczzL/IBLYFqT1cm1zpM=
-github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.62.0 h1:aPMa5qZU9dp4fU34o+jQgVIPFIOi20oxYg8TLigmZLg=
-github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.62.0/go.mod h1:sg6Wqbl0BKKZ5zKnQj2q0qic/3ziF894SCx1LpbX37Y=
-github.com/MicahParks/keyfunc v1.9.0 h1:lhKd5xrFHLNOWrDc4Tyb/Q1AJ4LCzQ48GVJyVIID3+o=
-github.com/MicahParks/keyfunc v1.9.0/go.mod h1:IdnCilugA0O/99dW+/MkvlyrsX8+L8+x95xuVNtM5jw=
-github.com/andybalholm/brotli v1.1.0 h1:eLKJA0d02Lf0mVpIDgYnqXcUn0GqVmEFny3VuID1U3M=
-github.com/andybalholm/brotli v1.1.0/go.mod h1:sms7XGricyQI9K10gOSf56VKKWS4oLer58Q+mhRPtnY=
-github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
-github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
-github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 h1:aBangftG7EVZoUb69Os8IaYg++6uMOdKK83QtkkvJik=
-github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2/go.mod h1:qwXFYgsP6T7XnJtbKlf1HP8AjxZZyzxMmc+Lq5GjlU4=
-github.com/envoyproxy/go-control-plane v0.14.0 h1:hbG2kr4RuFj222B6+7T83thSPqLjwBIfQawTkC++2HA=
-github.com/envoyproxy/go-control-plane v0.14.0/go.mod h1:NcS5X47pLl/hfqxU70yPwL9ZMkUlwlKxtAohpi2wBEU=
-github.com/envoyproxy/go-control-plane/envoy v1.40.0 h1:G4dcl8KE/HVPnZ25BBdvGZWi8JjyeBfQSvm95U5P1Qc=
-github.com/envoyproxy/go-control-plane/envoy v1.40.0/go.mod h1:UZVGjwWu2QV8PkGSlXmqWiSgqCGZe16TgIu4jDl3T5w=
-github.com/envoyproxy/go-control-plane/ratelimit v0.1.0 h1:/G9QYbddjL25KvtKTv3an9lx6VBE2cnb8wp1vEGNYGI=
-github.com/envoyproxy/go-control-plane/ratelimit v0.1.0/go.mod h1:Wk+tMFAFbCXaJPzVVHnPgRKdUdwW/KdbRt94AzgRee4=
-github.com/envoyproxy/protoc-gen-validate v1.3.3 h1:MVQghNeW+LZcmXe7SY1V36Z+WFMDjpqGAGacLe2T0ds=
-github.com/envoyproxy/protoc-gen-validate v1.3.3/go.mod h1:TsndJ/ngyIdQRhMcVVGDDHINPLWB7C82oDArY51KfB0=
-github.com/felixge/httpsnoop v1.1.0 h1:3YtUj32ZZkqZtt3sZZsClsymw/QDuVfpNhoA31zeORc=
-github.com/felixge/httpsnoop v1.1.0/go.mod h1:Zqxgdd+1Rkcz8euOqdr7lqgCRJztwr5hp9vDSi5UZCE=
-github.com/go-jose/go-jose/v4 v4.1.9 h1:pKfeQkig1NmgK4hJrZYXLEYURXfoJB61Larw0uIW4gY=
-github.com/go-jose/go-jose/v4 v4.1.9/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
-github.com/go-logr/logr v1.2.2/go.mod h1:jdQByPbusPIv2/zmleS9BjJVeZ6kBagPoEUsqbVz/1A=
-github.com/go-logr/logr v1.4.4 h1:tG4xh9yMsRCAiodLVTxyrkzSZ9+o0L1Kg/+cPVcbP/8=
-github.com/go-logr/logr v1.4.4/go.mod h1:9T104GzyrTigFIr8wt5mBrctHMim0Nb2HLGrmQ40KvY=
-github.com/go-logr/stdr v1.2.2 h1:hSWxHoqTgW2S2qGc0LTAI563KZ5YKYRhT3MFKZMbjag=
-github.com/go-logr/stdr v1.2.2/go.mod h1:mMo/vtBO5dYbehREoey6XUKy/eSumjCCveDpRre4VKE=
-github.com/gofiber/fiber/v2 v2.52.16 h1:lBemN7sjeTPwEdK/9AIAQ3YpYpzEZefiWI/vQT/6dFU=
-github.com/gofiber/fiber/v2 v2.52.16/go.mod h1:dFf1PKExrrSfg/hvoP2yXL35W3bGlzZf71KX+IYzkpg=
-github.com/golang-jwt/jwt/v4 v4.4.2/go.mod h1:m21LjoU+eqJr34lmDMbreY2eSTRJ1cv77w39/MY0Ch0=
-github.com/golang-jwt/jwt/v4 v4.5.2 h1:YtQM7lnr8iZ+j5q71MGKkNw9Mn7AjHM68uc9g5fXeUI=
-github.com/golang-jwt/jwt/v4 v4.5.2/go.mod h1:m21LjoU+eqJr34lmDMbreY2eSTRJ1cv77w39/MY0Ch0=
-github.com/golang/protobuf v1.5.0/go.mod h1:FsONVRAS9T7sI+LIUmWTfcYkHO4aIWwzhcaSAoJOfIk=
-github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
-github.com/golang/protobuf v1.5.4/go.mod h1:lnTiLA8Wa4RWRcIUkrtSVa5nRhsEGBg48fD6rSs7xps=
-github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
-github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
-github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
-github.com/google/martian/v3 v3.3.3 h1:DIhPTQrbPkgs2yJYdXU/eNACCG5DVQjySNRNlflZ9Fc=
-github.com/google/martian/v3 v3.3.3/go.mod h1:iEPrYcgCF7jA9OtScMFQyAlZZ4YXTKEtJ1E6RWzmBA0=
-github.com/google/s2a-go v0.1.11 h1:7v1V1TraNGP63WptsAkNqr2w8jgm4vM6A6qx6Lsw9iM=
-github.com/google/s2a-go v0.1.11/go.mod h1:pz4tyvwXvJLLbyrkh6FW1eS2zPUXMaTmyNhYtyP2tNw=
-github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
-github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
-github.com/googleapis/enterprise-certificate-proxy v0.3.25 h1:n/6K8rCcoQQjGZ+o5irYrdwAFZIclQMXq0yeJyK2FaI=
-github.com/googleapis/enterprise-certificate-proxy v0.3.25/go.mod h1:hEjCmnoakQzv5ImLUp6alkY7XgLlNoAxwTXmhHHNIsI=
-github.com/googleapis/gax-go/v2 v2.27.0 h1:qe2iQOUzxb3fd6x6ewpIEixPQhJ+0Ihc/RRZhKA/2g0=
-github.com/googleapis/gax-go/v2 v2.27.0/go.mod h1:RofiqDw3ehcG4L0H1zO3D2Itpwd3/uS/7wdmbNDF1DE=
-github.com/klauspost/compress v1.17.9 h1:6KIumPrER1LHsvBVuDa0r5xaG0Es51mhhB9BQB2qeMA=
-github.com/klauspost/compress v1.17.9/go.mod h1:Di0epgTjJY877eYKx5yC51cX2A2Vl2ibi7bDH9ttBbw=
-github.com/mattn/go-colorable v0.1.13 h1:fFA4WZxdEF4tXPZVKMLwD8oUnCTTo08duU7wxecdEvA=
-github.com/mattn/go-colorable v0.1.13/go.mod h1:7S9/ev0klgBDR4GtXTXX8a3vIGJpMovkB8vQcUbaXHg=
-github.com/mattn/go-isatty v0.0.16/go.mod h1:kYGgaQfpe5nmfYZH+SKPsOc2e4SrIfOl2e/yFXSvRLM=
-github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL/jb4xVJSWWEY=
-github.com/mattn/go-isatty v0.0.20/go.mod h1:W+V8PltTTMOvKvAeJH7IuucS94S2C6jfK/D7dTCTo3Y=
-github.com/mattn/go-runewidth v0.0.16 h1:E5ScNMtiwvlvB5paMFdw9p4kSQzbXFikJ5SQO6TULQc=
-github.com/mattn/go-runewidth v0.0.16/go.mod h1:Jdepj2loyihRzMpdS35Xk/zdY8IAYHsh153qUoGf23w=
-github.com/philhofer/fwd v1.1.3-0.20240916144458-20a13a1f6b7c h1:dAMKvw0MlJT1GshSTtih8C2gDs04w8dReiOGXrGLNoY=
-github.com/philhofer/fwd v1.1.3-0.20240916144458-20a13a1f6b7c/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
-github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 h1:GFCKgmp0tecUJ0sJuv4pzYCqS9+RGSn52M3FUwPs+uo=
-github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10/go.mod h1:t/avpk3KcrXxUnYOhZhMXJlSEyie6gQbtLq5NM3loB8=
-github.com/rivo/uniseg v0.2.0 h1:S1pD9weZBuJdFmowNwbpi7BJ8TNftyUImj/0WQi72jY=
-github.com/rivo/uniseg v0.2.0/go.mod h1:J6wj4VEh+S6ZtnVlnTBMWIodfgj8LQOQFoIToxlJtxc=
-github.com/spiffe/go-spiffe/v2 v2.9.0 h1:g5qTg3qIP1HXV+GzuyEfSJFVxUCpEP5Ui1OINVJHPB4=
-github.com/spiffe/go-spiffe/v2 v2.9.0/go.mod h1:w2CLWKLMTX/PPYUEUPv3ltH0RXsw5S8suwNF46w9/Aw=
-github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
-github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/tinylib/msgp v1.2.5 h1:WeQg1whrXRFiZusidTQqzETkRpGjFjcIhW6uqWH09po=
-github.com/tinylib/msgp v1.2.5/go.mod h1:ykjzy2wzgrlvpDCRc4LA8UXy6D8bzMSuAF3WD57Gok0=
-github.com/valyala/bytebufferpool v1.0.0 h1:GqA5TC/0021Y/b9FG4Oi9Mr3q7XYx6KllzawFIhcdPw=
-github.com/valyala/bytebufferpool v1.0.0/go.mod h1:6bBcMArwyJ5K/AmCkWv1jt77kVWyCJ6HpOuEn7z0Csc=
-github.com/valyala/fasthttp v1.51.0 h1:8b30A5JlZ6C7AS81RsWjYMQmrZG6feChmgAolCl1SqA=
-github.com/valyala/fasthttp v1.51.0/go.mod h1:oI2XroL+lI7vdXyYoQk03bXBThfFl2cVdIA3Xl7cH8g=
-github.com/valyala/tcplisten v1.0.0 h1:rBHj/Xf+E1tRGZyWIWwJDiRY0zc1Js+CV5DqwacVSA8=
-github.com/valyala/tcplisten v1.0.0/go.mod h1:T0xQ8SeCZGxckz9qRXTfG43PvQ/mcWh7FwZEA7Ioqkc=
-github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
-go.opentelemetry.io/auto/sdk v1.2.1 h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=
-go.opentelemetry.io/auto/sdk v1.2.1/go.mod h1:KRTj+aOaElaLi+wW1kO/DZRXwkF4C5xPbEe3ZiIhN7Y=
-go.opentelemetry.io/contrib/detectors/gcp v1.47.0 h1:Ct6+aaiSO6Nk5SOb6PYcR7iWp+83YF/pL1OJcGqOmbg=
-go.opentelemetry.io/contrib/detectors/gcp v1.47.0/go.mod h1:3N259ss0b1AVOs+fYw7lOO0mcUwNqSIpQ+Zitpuqx00=
-go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.72.0 h1:Tq+E65HaNbZTeqcLw6QUhsV+/EIWdkfUH2CQzcrlE5M=
-go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.72.0/go.mod h1:A+EVhDakAj1waJBPhmTszZaSr08ww8MRRKy1nB1rqck=
-go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 h1:LxwW/9ctSCv+QkE/cLR7M91ZIkXNMqJtEMi1vCw9U8s=
-go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0/go.mod h1:tOsftB4SslBwwErVEPaenU2RpThXWPIU8DoJHEC4dyw=
-go.opentelemetry.io/otel v1.47.0 h1:j7ALJ/zgkS7Z6aeJW09p8VC9804bC+PpeTfCD4XPnOM=
-go.opentelemetry.io/otel v1.47.0/go.mod h1:8wS9O2qfXrYrzp6hIF/HOYJJf/wIhFPhR2xLuP+iXQU=
-go.opentelemetry.io/otel/exporters/stdout/stdoutmetric v1.45.0 h1:dm9iyzn6tioYZtwqaiBSU0TSI8Yu/8dTIbfG0+B49DY=
-go.opentelemetry.io/otel/exporters/stdout/stdoutmetric v1.45.0/go.mod h1:xAvxYjYK28qvt+yu4BYZ/zMmAjwMXINXD6JiMyeB8iI=
-go.opentelemetry.io/otel/log v1.47.0 h1:cOTS1CcLbSQeZKanGJ+0JpF/+t4PELi3O3bbl2lqCcI=
-go.opentelemetry.io/otel/log v1.47.0/go.mod h1:9byitSQ5pLC6PpqwGXjqdMKya6ZTswHRZh2vvXT33nw=
-go.opentelemetry.io/otel/metric v1.47.0 h1:4PptaldXx3Eat1XjMZ68pPJEs5wrhlemctZE9a3UdWY=
-go.opentelemetry.io/otel/metric v1.47.0/go.mod h1:ADGSXxRrXM6bjbvLo535EstVFlPpPYZm4LBKixjDHwU=
-go.opentelemetry.io/otel/metric/x v0.69.0 h1:DjRLr15H83v+hCW7JA9NoJvOkYTtmq5YoDRbe9deYpM=
-go.opentelemetry.io/otel/metric/x v0.69.0/go.mod h1:uVvsMPMFFyj/HUQfrUnH3JjnOQ1dwFDorgFLRBasM0k=
-go.opentelemetry.io/otel/sdk v1.47.0 h1:zWXEr4j2lFefG87TU6Yg8a7ngfohIKFZHKp0Hf5hC6I=
-go.opentelemetry.io/otel/sdk v1.47.0/go.mod h1:VUc24kiOeoGsxG8G9ULx3fWKvB7jMhnGE8Oi607lgR0=
-go.opentelemetry.io/otel/sdk/metric v1.47.0 h1:lfISg2j93VT6yqdk9OfUaZmw/GfcZqCCV3jdXtsPnKw=
-go.opentelemetry.io/otel/sdk/metric v1.47.0/go.mod h1:ypLp+mW1Nt2x+Szt3b5/i1syodyts49lMOwxpDI3VGw=
-go.opentelemetry.io/otel/trace v1.47.0 h1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrFNWSrM=
-go.opentelemetry.io/otel/trace v1.47.0/go.mod h1:jNaSLa2PZEYFG6fRjJABAu+bw4FS08uDmPg28lTghu0=
-go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
-go.yaml.in/yaml/v3 v3.0.5/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
-golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod h1:djNgcEr1/C05ACkg1iLfiJU5Ep61QUkGW8qpdssI0+w=
-golang.org/x/crypto v0.0.0-20210921155107-089bfa567519/go.mod h1:GvvjBRRGRdwPK5ydBHafDWAxML/pGHZbMvKqRZ5+Abc=
-golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
-golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
-golang.org/x/mod v0.6.0-dev.0.20220419223038-86c51ed26bb4/go.mod h1:jJ57K6gSWd91VN4djpZkiMVwK6gcyfeH4XE8wZrZaV4=
-golang.org/x/net v0.0.0-20190620200207-3b0461eec859/go.mod h1:z5CRVTTTmAJ677TzLLGU+0bjPO0LkuOLi4/5GtJWs/s=
-golang.org/x/net v0.0.0-20210226172049-e18ecbb05110/go.mod h1:m0MpNAwzfU5UDzcl9v0D8zg8gWTRqZa9RBIspLL5mdg=
-golang.org/x/net v0.0.0-20220722155237-a158d28d115b/go.mod h1:XRhObCWvk6IyKnWLug+ECip1KBveYUHfp+8e9klMJ9c=
-golang.org/x/net v0.63.0 h1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=
-golang.org/x/net v0.63.0/go.mod h1:15JLg3IX1bLjHK264EZQEbIpTiR/KVLuo9CTRWd0pig=
-golang.org/x/oauth2 v0.38.0 h1:uW7XQbcu1eoiQS7uMJvLOjPMl04bTbmY1VeRPxvbspI=
-golang.org/x/oauth2 v0.38.0/go.mod h1:IxwZNxUULJmpBFf9K/9NTMSIfZZuvuTy1gGxhigP/58=
-golang.org/x/sync v0.0.0-20190423024810-112230192c58/go.mod h1:RxMgew5VJxzue5/jJTE5uejpjVlOe/izrB70Jof72aM=
-golang.org/x/sync v0.0.0-20220722155255-886fb9371eb4/go.mod h1:RxMgew5VJxzue5/jJTE5uejpjVlOe/izrB70Jof72aM=
-golang.org/x/sync v0.25.0 h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=
-golang.org/x/sync v0.25.0/go.mod h1:sUUOizhqBxiL6pEWpqNLUiaJn1ShEbZ6BBqskPbjZm0=
-golang.org/x/sys v0.0.0-20190215142949-d0b11bdaac8a/go.mod h1:STP8DvDyc/dI5b8T5hshtkjS+E42TnysNCUPdjciGhY=
-golang.org/x/sys v0.0.0-20201119102817-f84b799fce68/go.mod h1:h1NjWce9XRLGQEsW7wpKNCjG9DtNlClVuFLEZdDNbEs=
-golang.org/x/sys v0.0.0-20210615035016-665e8c7367d1/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
-golang.org/x/sys v0.0.0-20220520151302-bc2c85ada10a/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
-golang.org/x/sys v0.0.0-20220722155257-8c9f86f7a55f/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
-golang.org/x/sys v0.0.0-20220811171246-fbc7d0a398ab/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
-golang.org/x/sys v0.6.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
-golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
-golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
-golang.org/x/term v0.0.0-20201126162022-7de9c90e9dd1/go.mod h1:bj7SfCRtBDWHUb9snDiAeCFNEtKQo2Wmx5Cou7ajbmo=
-golang.org/x/term v0.0.0-20210927222741-03fcf44c2211/go.mod h1:jbD1KX2456YbFQfuXm/mYQcufACuNUgVhRMnK/tPxf8=
-golang.org/x/text v0.3.0/go.mod h1:NqM8EUOU14njkJ3fqMW+pc6Ldnwhi/IjpwHt7yyuwOQ=
-golang.org/x/text v0.3.3/go.mod h1:5Zoc/QRtKVWzQhOtBMvqHzDpF6irO9z98xDceosuGiQ=
-golang.org/x/text v0.3.7/go.mod h1:u+2+/6zg+i71rQMx5EYifcz6MCKuco9NR6JIITiCfzQ=
-golang.org/x/text v0.3.8/go.mod h1:E6s5w1FMmriuDzIBO73fBruAKo1PCIq6d2Q6DHfQ8WQ=
-golang.org/x/text v0.44.0 h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=
-golang.org/x/text v0.44.0/go.mod h1:S4FR1waQ9LbjQTls97SyRjDaUUVkaM+cXwwuG/G+MwY=
-golang.org/x/time v0.16.0 h1:vMb6ptszcQMkcwiRTAuNNU50gom6++Q/6gY2hDM6VDE=
-golang.org/x/time v0.16.0/go.mod h1:rVKOqvZeKvrDKTQiAHJ7wmwP0RzleSphoEA9RcdLA0s=
-golang.org/x/tools v0.0.0-20180917221912-90fa682c2a6e/go.mod h1:n7NCudcB/nEzxVGmLbDWY5pfWTLqBcC2KZ6jyYvM4mQ=
-golang.org/x/tools v0.0.0-20191119224855-298f0cb1881e/go.mod h1:b+2E5dAYhXwXZwtnZ6UAqBI28+e2cm9otk0dWdXHAEo=
-golang.org/x/tools v0.1.12/go.mod h1:hNGJHUnrk76NpqgfD5Aqm5Crs+Hm0VOH/i9J2+nxYbc=
-golang.org/x/xerrors v0.0.0-20190717185122-a985d3407aa7/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
-golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
-gonum.org/v1/gonum v0.17.0 h1:VbpOemQlsSMrYmn7T2OUvQ4dqxQXU+ouZFQsZOx50z4=
-gonum.org/v1/gonum v0.17.0/go.mod h1:El3tOrEuMpv2UdMrbNlKEh9vd86bmQ6vqIcDwxEOc1E=
-google.golang.org/api v0.317.0 h1:FAf4nkScNr1Zz2ng17GJFT5Cv+eJCy03T2xGcn0PJ4g=
-google.golang.org/api v0.317.0/go.mod h1:4uj+S38vspRU3wb5PSAGB/syOzQVKJ6LNMmuvlr6NII=
-google.golang.org/appengine/v2 v2.0.6 h1:LvPZLGuchSBslPBp+LAhihBeGSiRh1myRoYK4NtuBIw=
-google.golang.org/appengine/v2 v2.0.6/go.mod h1:WoEXGoXNfa0mLvaH5sV3ZSGXwVmy8yf7Z1JKf3J3wLI=
-google.golang.org/genproto v0.0.0-20261110000943-09e21b237f2c h1:4nfdocNgwiZ3kcGvgxucXk/gTqG6kCkbel7m0iP5oOc=
-google.golang.org/genproto v0.0.0-20261110000943-09e21b237f2c/go.mod h1:8uJkuAUFkZ0SrS8jn4wEa0mj+e9ghn2dylqpGHbOt9A=
-google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c h1:ofk4SEqvpf6M5VWh88xRp42IYgdVOh7gffebnDj3OqU=
-google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c/go.mod h1:OzYcNQzaMRKcOFRMtyLzG/cfW1SmS2eh+7UmOLLFblk=
-google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f h1:aDW6Vb2T1K0xbAgW+ED8iz39WlgjjX/OKiNh6tXv/+g=
-google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f/go.mod h1:OaIUM3+LpYcK2GXM4FTmhWoIq371Owdr+Cc7/BsYHHc=
-google.golang.org/grpc v1.85.0 h1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=
-google.golang.org/grpc v1.85.0/go.mod h1:0rQrOD58yjal/0EaVbGBANindixsCZNQPDV3VKtaKuQ=
-google.golang.org/protobuf v1.26.0-rc.1/go.mod h1:jlhhOSvTdKEhbULTjvd4ARK9grFBp09yW+WbY/TyQbw=
-google.golang.org/protobuf v1.30.0/go.mod h1:HV8QOd/L58Z+nl8r43ehVNZIU/HEI6OcFqwMG9pJV4I=
-google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
-google.golang.org/protobuf v1.36.12/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=
-
-
-================================================================================
-FILE: backend-mitra-media/main.go
-================================================================================
-package main
-
-import (
-	"log"
-	"os"
-	"time"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
-	"github.com/gofiber/fiber/v2/middleware/logger"
-
-	"backend-mitra-media/config"
-	"backend-mitra-media/handlers"
-)
-
-// apiKeyAuth adalah middleware untuk memvalidasi API Key
-func apiKeyAuth(requiredKey string) fiber.Handler {
-	return func(c *fiber.Ctx) error {
-		apiKey := c.Get("X-API-Key")
-		if apiKey == "" || apiKey != requiredKey {
-			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "Unauthorized: API key invalid or missing",
-			})
-		}
-		return c.Next()
-	}
-}
-
-func main() {
-	log.Println("[*] Menghubungkan ke Firebase...")
-	config.InitFirebase()
-	defer config.FirestoreClient.Close()
-	log.Println("[OK] Firebase Firestore berhasil terhubung!")
-
-	app := fiber.New(fiber.Config{
-		AppName: "PT Mitra Media Data API",
-	})
-
-	app.Use(logger.New())
-
-	// ✅ 1. CORS yang lebih aman (Whitelist domain)
-	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
-	if allowedOrigins == "" {
-		allowedOrigins = "https://revisi-project.onrender.com,http://localhost:8080"
-	}
-	app.Use(cors.New(cors.Config{
-		AllowOrigins:     allowedOrigins,
-		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key",
-		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
-		AllowCredentials: true,
-	}))
-
-	app.Use(func(c *fiber.Ctx) error {
-		c.Set("X-Content-Type-Options", "nosniff")
-		c.Set("X-Frame-Options", "DENY")
-		c.Set("X-XSS-Protection", "1; mode=block")
-		c.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		c.Set("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
-		return c.Next()
-	})
-
-	// ✅ 2. Rate Limiter Global (Mencegah spam/brute force)
-	app.Use(limiter.New(limiter.Config{
-		Max:        100, // Maksimal 100 request per menit per IP
-		Expiration: 1 * time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return c.IP()
-		},
-	}))
-
-	// ✅ 3. Inisialisasi Handler (PASTIKAN BARIS INI ADA)
-	packageHandler := handlers.NewPackageHandler()
-	customerHandler := handlers.NewCustomerHandler()
-
-	// ✅ 4. Setup API Key untuk proteksi route Admin/Teknisi
-	adminAPIKey := os.Getenv("ADMIN_API_KEY")
-	if adminAPIKey == "" {
-		adminAPIKey = "change-this-in-production-32chars!" // Fallback untuk development
-	}
-
-	// Simpan hasil fungsi ke variabel 'adminAuth' agar bisa dipakai di route
-	adminAuth := apiKeyAuth(adminAPIKey)
-
-	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "OK", "message": "API is running!"})
-	})
-
-	// PUBLIC ROUTES (Tidak butuh auth)
-	app.Get("/api/packages", packageHandler.GetActivePackages)
-	app.Post("/api/customers/register", customerHandler.RegisterFromWebForm)
-	app.Get("/api/customers/register", customerHandler.RegisterInfo)
-	app.Get("/api/customers/status/:code", customerHandler.GetStatusByCode)
-	app.Get("/api/customers/status-by-phone/:phone", customerHandler.GetStatusByPhone)
-
-	// ✅ ADMIN ROUTES (Diproteksi oleh adminAuth)
-	app.Get("/api/admin/packages", adminAuth, packageHandler.GetAllPackages)
-	app.Post("/api/admin/packages", adminAuth, packageHandler.CreatePackage)
-	app.Put("/api/admin/packages/:id", adminAuth, packageHandler.UpdatePackage)
-	app.Delete("/api/admin/packages/:id", adminAuth, packageHandler.DeletePackage)
-
-	app.Get("/api/admin/customers", adminAuth, customerHandler.GetAllCustomers)
-	app.Get("/api/admin/customers/:id", adminAuth, customerHandler.GetCustomerById)
-	app.Put("/api/admin/customers/:id/verify-payment", adminAuth, customerHandler.VerifyPayment)
-	app.Put("/api/admin/customers/:id/schedule", adminAuth, customerHandler.ScheduleTechnician)
-	app.Put("/api/admin/customers/:id/approve", adminAuth, customerHandler.ApproveReport)
-	app.Put("/api/admin/customers/:id/request-revision", adminAuth, customerHandler.RequestRevision)
-
-	// ✅ TECHNICIAN ROUTES (Diproteksi oleh adminAuth)
-	app.Get("/api/technician/jobs/:technician", adminAuth, customerHandler.GetJobsForTechnician)
-	app.Put("/api/technician/jobs/:id/start", adminAuth, customerHandler.StartInstallation)
-	app.Put("/api/technician/jobs/:id/submit-report", adminAuth, customerHandler.SubmitTechnicianReport)
-
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
-	log.Printf("[*] Server running on port %s", port)
-	log.Fatal(app.Listen(":" + port))
-}
-
-
-================================================================================
-FILE: backend-mitra-media/procfile
-================================================================================
-web: backend-mitra-media
-
-================================================================================
-FILE: backend-mitra-media/config/firebase.go
-================================================================================
-package config
-
-import (
-	"context"
-	"log"
-	"os"
-
-	"cloud.google.com/go/firestore"
-	firebase "firebase.google.com/go/v4"
-	"google.golang.org/api/option"
-)
-
-var FirestoreClient *firestore.Client
-
-func InitFirebase() {
-	ctx := context.Background()
-
-	// Path ke service account key
-	var opt option.ClientOption
-
-	if credJSON := os.Getenv("FIREBASE_CREDENTIALS_JSON"); credJSON != "" {
-		opt = option.WithCredentialsJSON([]byte(credJSON))
-	} else {
-		serviceAccountPath := "./serviceAccountKey.json"
-		if _, err := os.Stat(serviceAccountPath); os.IsNotExist(err) {
-			log.Fatal("[ERROR] File serviceAccountKey.json tidak ditemukan dan FIREBASE_CREDENTIALS_JSON kosong!")
-		}
-		opt = option.WithCredentialsFile(serviceAccountPath)
-	}
-
-	config := &firebase.Config{
-		ProjectID: "pendataan-pelanggan-65611", // GANTI DENGAN PROJECT ID ANDA!
-	}
-
-	app, err := firebase.NewApp(ctx, config, opt)
-	if err != nil {
-		log.Fatalf("[ERROR] Gagal initialize Firebase: %v", err)
-	}
-
-	// Initialize Firestore
-	client, err := app.Firestore(ctx)
-	if err != nil {
-		log.Fatalf("[ERROR] Gagal initialize Firestore: %v", err)
-	}
-
-	FirestoreClient = client
-	log.Println("[OK] Firebase Firestore berhasil terhubung!")
-}
-
-
-================================================================================
-FILE: backend-mitra-media/handlers/customer_handler.go
-================================================================================
-package handlers
-
-import (
-	"backend-mitra-media/models"
-	"backend-mitra-media/services"
-	"context"
-	"encoding/json"
-	"fmt"
-	"log"
-	"net/http"
-	"regexp"
-	"strconv"
-	"strings"
-	"time"
-
-	"github.com/gofiber/fiber/v2"
-)
-
-type CustomerHandler struct {
-	service *services.CustomerService
-}
-
-func NewCustomerHandler() *CustomerHandler {
-	return &CustomerHandler{
-		service: services.NewCustomerService(),
-	}
-}
-
-// POST /api/customers/register
-func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
-	var req models.RegisterCustomerRequest
-	contentType := c.Get("Content-Type")
-	var err error
-	if strings.Contains(contentType, "application/json") {
-		err = c.BodyParser(&req)
-	} else {
-		body := string(c.Body())
-		err = json.Unmarshal([]byte(body), &req)
-	}
-	if err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status": "error", "message": "Format data tidak valid: " + err.Error(),
-		})
-	}
-
-	// ✅ Validasi panjang nama
-	if len(req.Nama) < 3 || len(req.Nama) > 100 {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status": "error", "message": "Nama harus 3-100 karakter",
-		})
-	}
-
-	// ✅ Validasi format no HP Indonesia (08xxx, 10-13 digit)
-	matched, _ := regexp.MatchString(`^08[0-9]{8,11}$`, req.NoHP)
-	if !matched {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status": "error", "message": "Format nomor HP tidak valid (harus 08xxx, 10-13 digit)",
-		})
-	}
-
-	koordinatParts := strings.Split(req.Koordinat, ",")
-	if len(koordinatParts) != 2 {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status": "error", "message": "Format koordinat tidak valid",
-		})
-	}
-
-	// ✅ 1. Deklarasikan dan parse variabel lat & lng terlebih dahulu
-	lat, err1 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[0]), 64)
-	lng, err2 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[1]), 64)
-	if err1 != nil || err2 != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status": "error", "message": "Koordinat tidak valid",
-		})
-	}
-
-	// ✅ 2. Baru lakukan validasi rentang koordinat Indonesia
-	if lat < -11.0 || lat > 6.0 || lng < 95.0 || lng > 141.0 {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"status": "error", "message": "Koordinat di luar wilayah Indonesia",
-		})
-	}
-
-	_, _, price := parsePaketString(req.Paket)
-	ctx := context.Background()
-	id := fmt.Sprintf("REG-%d", time.Now().UnixNano())
-	registrationCode, err := h.service.GenerateRegistrationCode(ctx)
-	if err != nil {
-		registrationCode = fmt.Sprintf("MMD-%s", time.Now().Format("200601-001"))
-	}
-
-	fullAddress := req.Alamat
-	if req.DetailAlamat != "" {
-		fullAddress = fullAddress + ", " + req.DetailAlamat
-	}
-
-	customer := models.Customer{
-		ID:                  id,
-		RegistrationCode:    registrationCode,
-		FullName:            req.Nama,
-		PhoneNumber:         req.NoHP,
-		Address:             fullAddress,
-		Latitude:            lat,
-		Longitude:           lng,
-		SelectedPackageId:   req.Paket,
-		SelectedPackageName: req.Paket,
-		PackagePrice:        price,
-		NearestOdpCode:      "ODP-MANUAL-CHECK",
-		DistanceToOdpMeter:  0,
-		Status:              models.StatusMenungguJadwal,
-		PaymentStatus:       models.PaymentBelumBayar,
-		IsPackageVerified:   false,
-		NeedsRevision:       false,
-		CreatedAt:           time.Now(),
-		UpdatedAt:           time.Now(),
-	}
-
-	if err := h.service.RegisterCustomer(ctx, customer); err != nil {
-		log.Printf("[ERROR] RegisterCustomer: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-
-	return c.Status(http.StatusCreated).JSON(fiber.Map{
-		"status":        "success",
-		"id_registrasi": registrationCode,
-		"message":       "Pendaftaran berhasil",
-	})
-}
-
-func (h *CustomerHandler) RegisterInfo(c *fiber.Ctx) error {
-	return c.JSON(fiber.Map{
-		"status":  "info",
-		"message": "Endpoint ini menerima POST request untuk registrasi customer",
-		"method":  "POST",
-	})
-}
-
-func (h *CustomerHandler) GetStatusByCode(c *fiber.Ctx) error {
-	code := c.Params("code")
-	ctx := context.Background()
-	customer, err := h.service.GetCustomerByRegistrationCode(ctx, code)
-	if err != nil {
-		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"status": "error", "message": "Kode registrasi tidak ditemukan",
-		})
-	}
-	return c.JSON(fiber.Map{"status": "success", "data": formatCustomerResponse(customer)})
-}
-
-func (h *CustomerHandler) GetStatusByPhone(c *fiber.Ctx) error {
-	phone := c.Params("phone")
-	ctx := context.Background()
-	customer, err := h.service.GetCustomerByPhoneNumber(ctx, phone)
-	if err != nil {
-		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"status": "error", "message": "Nomor HP tidak ditemukan",
-		})
-	}
-	return c.JSON(fiber.Map{"status": "success", "data": formatCustomerResponse(customer)})
-}
-
-func (h *CustomerHandler) GetAllCustomers(c *fiber.Ctx) error {
-	// ✅ Wajib ada auth middleware di routing
-	// ✅ Filter field sensitif yang tidak perlu dikirim
-	ctx := context.Background()
-	customers, err := h.service.GetAllCustomers(ctx)
-	if err != nil {
-		log.Printf("[ERROR] GetAllCustomers: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	// Sanitasi: hilangkan field sensitif jika tidak perlu
-	sanitized := make([]fiber.Map, len(customers))
-	for i, cust := range customers {
-		sanitized[i] = fiber.Map{
-			"id":               cust.ID,
-			"registrationCode": cust.RegistrationCode,
-			"fullName":         cust.FullName,
-			"status":           cust.Status,
-			// ✅ JANGAN kirim phoneNumber, address, lat/lng ke response list
-		}
-	}
-	return c.JSON(fiber.Map{"success": true, "data": sanitized, "count": len(sanitized)})
-}
-
-func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-	customer, err := h.service.GetCustomerById(ctx, id)
-	if err != nil {
-		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"success": false, "error": "Customer tidak ditemukan",
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "data": customer})
-}
-
-// PUT /api/admin/customers/:id/verify-payment
-func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-
-	var req struct {
-		PaymentStatus     string `json:"paymentStatus"`
-		PaymentMethod     string `json:"paymentMethod"`
-		IsPackageVerified bool   `json:"isPackageVerified"`
-		UpdatedPackage    string `json:"updatedPackage"`
-		UpdatedPrice      int    `json:"updatedPrice"`
-	}
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
-	}
-
-	updates := map[string]interface{}{
-		"paymentStatus":       req.PaymentStatus,
-		"paymentMethod":       req.PaymentMethod,
-		"isPackageVerified":   req.IsPackageVerified,
-		"selectedPackageName": req.UpdatedPackage,
-		"packagePrice":        req.UpdatedPrice,
-	}
-	if req.PaymentStatus == "sudahBayar" {
-		updates["paymentDate"] = time.Now()
-	}
-
-	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] VerifyPayment: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "message": "Pembayaran diverifikasi"})
-}
-
-// PUT /api/admin/customers/:id/schedule
-// PUT /api/admin/customers/:id/schedule
-func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-	var req struct {
-		ScheduledDate      string `json:"scheduledDate"`
-		ScheduledTimeSlot  string `json:"scheduledTimeSlot"`
-		AssignedTechnician string `json:"assignedTechnician"`
-		AdminNotes         string `json:"adminNotes"`
-	}
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
-	}
-
-	// ✅ Validasi format tanggal YYYY-MM-DD
-	scheduledDate, err := time.Parse("2006-01-02", req.ScheduledDate)
-	if err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"error": "Format tanggal tidak valid. Gunakan format YYYY-MM-DD",
-		})
-	}
-
-	// ✅ Validasi field wajib
-	if req.ScheduledTimeSlot == "" || req.AssignedTechnician == "" {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"error": "Jam pemasangan dan teknisi wajib diisi",
-		})
-	}
-
-	updates := map[string]interface{}{
-		"status":             models.StatusDijadwalkan,
-		"scheduledDate":      scheduledDate,
-		"scheduledTimeSlot":  req.ScheduledTimeSlot,
-		"assignedTechnician": req.AssignedTechnician,
-		"adminNotes":         req.AdminNotes,
-		"needsRevision":      false,
-	}
-	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] ScheduleTechnician: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "message": "Teknisi dijadwalkan"})
-}
-
-// PUT /api/technician/jobs/:id/start
-func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-	updates := map[string]interface{}{
-		"status": models.StatusProgresInstalasi,
-	}
-	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] StartInstallation: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "message": "Instalasi dimulai"})
-}
-
-// PUT /api/technician/jobs/:id/submit-report
-func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-
-	var req struct {
-		ModemSerialNumber     string  `json:"modemSerialNumber"`
-		OdpPortUsed           string  `json:"odpPortUsed"`
-		OpticalAttenuationDbm float64 `json:"opticalAttenuationDbm"`
-		InstallationPhotoUrl  string  `json:"installationPhotoUrl"`
-	}
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
-	}
-
-	if req.OpticalAttenuationDbm < -25.5 || req.OpticalAttenuationDbm > -14.0 {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
-	}
-
-	updates := map[string]interface{}{
-		"status":                models.StatusMenungguVerifikasi,
-		"modemSerialNumber":     req.ModemSerialNumber,
-		"odpPortUsed":           req.OdpPortUsed,
-		"opticalAttenuationDbm": req.OpticalAttenuationDbm,
-		"installationPhotoUrl":  req.InstallationPhotoUrl,
-		"reportSubmittedAt":     time.Now(),
-		"needsRevision":         false,
-	}
-
-	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] SubmitTechnicianReport: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
-}
-
-// PUT /api/admin/customers/:id/approve
-func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-
-	var req struct {
-		AdminFeedback string `json:"adminFeedback"`
-	}
-	c.BodyParser(&req)
-
-	feedback := req.AdminFeedback
-	if feedback == "" {
-		feedback = "Laporan disetujui admin. Layanan aktif."
-	}
-
-	updates := map[string]interface{}{
-		"status":        models.StatusSelesai,
-		"adminFeedback": feedback,
-		"needsRevision": false,
-		"completedAt":   time.Now(),
-	}
-
-	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] ApproveReport: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "message": "Laporan disetujui"})
-}
-
-// PUT /api/admin/customers/:id/request-revision
-func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
-
-	var req struct {
-		RevisionReason string `json:"revisionReason"`
-	}
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
-	}
-
-	updates := map[string]interface{}{
-		"status":        models.StatusProgresInstalasi,
-		"adminFeedback": req.RevisionReason,
-		"needsRevision": true,
-	}
-
-	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] RequestRevision: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
-}
-
-// GET /api/technician/jobs/:technician
-func (h *CustomerHandler) GetJobsForTechnician(c *fiber.Ctx) error {
-	technician := c.Params("technician")
-	ctx := context.Background()
-	jobs, err := h.service.GetCustomersByTechnician(ctx, technician)
-	if err != nil {
-		log.Printf("[ERROR] GetJobsForTechnician: %v", err) // ✅ Log ke server saja
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
-		})
-	}
-	return c.JSON(fiber.Map{"success": true, "data": jobs, "count": len(jobs)})
-}
-
-func formatCustomerResponse(customer *models.Customer) fiber.Map {
-	formatDate := func(t time.Time) interface{} {
-		if t.IsZero() {
-			return nil
-		}
-		return t.Format(time.RFC3339)
-	}
-
-	return fiber.Map{
-		"id":                    customer.ID,
-		"registrationCode":      customer.RegistrationCode,
-		"fullName":              customer.FullName,
-		"phoneNumber":           customer.PhoneNumber,
-		"address":               customer.Address,
-		"latitude":              customer.Latitude,
-		"longitude":             customer.Longitude,
-		"selectedPackageId":     customer.SelectedPackageId,
-		"selectedPackageName":   customer.SelectedPackageName,
-		"packagePrice":          customer.PackagePrice,
-		"nearestOdpCode":        customer.NearestOdpCode,
-		"distanceToOdpMeter":    customer.DistanceToOdpMeter,
-		"status":                customer.Status,
-		"paymentStatus":         customer.PaymentStatus,
-		"isPackageVerified":     customer.IsPackageVerified,
-		"paymentMethod":         customer.PaymentMethod,
-		"paymentDate":           formatDate(customer.PaymentDate),
-		"assignedTechnician":    customer.AssignedTechnician,
-		"scheduledDate":         formatDate(customer.ScheduledDate),
-		"scheduledTimeSlot":     customer.ScheduledTimeSlot,
-		"adminNotes":            customer.AdminNotes,
-		"modemSerialNumber":     customer.ModemSerialNumber,
-		"odpPortUsed":           customer.OdpPortUsed,
-		"opticalAttenuationDbm": customer.OpticalAttenuationDbm,
-		"installationPhotoUrl":  customer.InstallationPhotoUrl,
-		"reportSubmittedAt":     formatDate(customer.ReportSubmittedAt),
-		"adminFeedback":         customer.AdminFeedback,
-		"needsRevision":         customer.NeedsRevision,
-		"completedAt":           formatDate(customer.CompletedAt),
-		"createdAt":             formatDate(customer.CreatedAt),
-		"updatedAt":             formatDate(customer.UpdatedAt),
-	}
-}
-
-func parsePaketString(paket string) (name string, speed int, price int) {
-	name = paket
-	speed = 0
-	price = 0
-
-	if strings.Contains(paket, "Mbps") {
-		parts := strings.Split(paket, " ")
-		for i, part := range parts {
-			if strings.Contains(part, "Mbps") && i > 0 {
-				if s, err := strconv.Atoi(parts[i-1]); err == nil {
-					speed = s
-				}
-				break
-			}
-		}
-	}
-
-	if strings.Contains(paket, "Rp") {
-		priceStart := strings.Index(paket, "Rp ")
-		if priceStart != -1 {
-			priceStr := paket[priceStart+3:]
-			priceEnd := strings.Index(priceStr, "/")
-			if priceEnd == -1 {
-				priceEnd = len(priceStr)
-			}
-			priceStr = priceStr[:priceEnd]
-			priceStr = strings.ReplaceAll(priceStr, ".", "")
-			priceStr = strings.TrimSpace(priceStr)
-			if p, err := strconv.Atoi(priceStr); err == nil {
-				price = p
-			}
-		}
-	}
-	return name, speed, price
-}
-
-
-================================================================================
-FILE: backend-mitra-media/handlers/package_handler.go
-================================================================================
-package handlers
-
-import (
-	"backend-mitra-media/models"
-	"backend-mitra-media/services"
-
-	"github.com/gofiber/fiber/v2"
-)
-
-type PackageHandler struct {
-	service *services.PackageService
-}
-
-func NewPackageHandler() *PackageHandler {
-	return &PackageHandler{
-		service: services.NewPackageService(),
-	}
-}
-
-// GET /api/packages - Untuk frontend (hanya paket aktif)
-func (h *PackageHandler) GetActivePackages(c *fiber.Ctx) error {
-	packages, err := h.service.GetActivePackages()
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{
-			"success": false,
-			"error":   err.Error(),
-		})
-	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    packages,
-	})
-}
-
-// GET /api/admin/packages - Untuk admin (semua paket)
-func (h *PackageHandler) GetAllPackages(c *fiber.Ctx) error {
-	packages, err := h.service.GetAllPackages()
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{
-			"success": false,
-			"error":   err.Error(),
-		})
-	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    packages,
-	})
-}
-
-// POST /api/admin/packages - Tambah paket baru
-func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
-	var req models.CreatePackageRequest
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"success": false,
-			"error":   "Invalid request body",
-		})
-	}
-
-	// Validasi
-	if req.Name == "" || req.Speed <= 0 || req.Price <= 0 {
-		return c.Status(400).JSON(fiber.Map{
-			"success": false,
-			"error":   "Name, speed, dan price wajib diisi dengan benar",
-		})
-	}
-
-	pkg, err := h.service.CreatePackage(req)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{
-			"success": false,
-			"error":   err.Error(),
-		})
-	}
-
-	return c.Status(201).JSON(fiber.Map{
-		"success": true,
-		"data":    pkg,
-		"message": "Paket berhasil ditambahkan",
-	})
-}
-
-// PUT /api/admin/packages/:id - Edit paket
-func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
-	id := c.Params("id")
-
-	var req models.CreatePackageRequest
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"success": false,
-			"error":   "Invalid request body",
-		})
-	}
-
-	pkg, err := h.service.UpdatePackage(id, req)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{
-			"success": false,
-			"error":   err.Error(),
-		})
-	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    pkg,
-		"message": "Paket berhasil diperbarui",
-	})
-}
-
-// DELETE /api/admin/packages/:id - Hapus paket (soft delete)
-func (h *PackageHandler) DeletePackage(c *fiber.Ctx) error {
-	id := c.Params("id")
-
-	err := h.service.DeletePackage(id)
-	if err != nil {
-		return c.Status(500).JSON(fiber.Map{
-			"success": false,
-			"error":   err.Error(),
-		})
-	}
-
-	return c.JSON(fiber.Map{
-		"success": true,
-		"message": "Paket berhasil dihapus",
-	})
-}
-
-
-================================================================================
-FILE: backend-mitra-media/models/customer.go
-================================================================================
-package models
-
-import (
-	"time"
-
-	"cloud.google.com/go/firestore"
-)
-
-type CustomerStatus string
-
-const (
-	StatusMenungguJadwal     CustomerStatus = "menungguJadwal"
-	StatusDijadwalkan        CustomerStatus = "dijadwalkan"
-	StatusProgresInstalasi   CustomerStatus = "progresInstalasi"
-	StatusMenungguVerifikasi CustomerStatus = "menungguVerifikasi"
-	StatusSelesai            CustomerStatus = "selesai"
-)
-
-type PaymentStatus string
-
-const (
-	PaymentBelumBayar PaymentStatus = "belumBayar"
-	PaymentSudahBayar PaymentStatus = "sudahBayar"
-)
-
-type Customer struct {
-	ID               string  `json:"id" firestore:"id"`
-	RegistrationCode string  `json:"registrationCode" firestore:"registrationCode"`
-	FullName         string  `json:"fullName" firestore:"fullName"`
-	PhoneNumber      string  `json:"phoneNumber" firestore:"phoneNumber"`
-	Address          string  `json:"address" firestore:"address"`
-	Latitude         float64 `json:"latitude" firestore:"latitude"`
-	Longitude        float64 `json:"longitude" firestore:"longitude"`
-
-	// Package info
-	SelectedPackageId   string `json:"selectedPackageId" firestore:"selectedPackageId"`
-	SelectedPackageName string `json:"selectedPackageName" firestore:"selectedPackageName"`
-	PackagePrice        int    `json:"packagePrice" firestore:"packagePrice"`
-
-	// Smart Coverage
-	NearestOdpCode     string  `json:"nearestOdpCode" firestore:"nearestOdpCode"`
-	DistanceToOdpMeter float64 `json:"distanceToOdpMeter" firestore:"distanceToOdpMeter"`
-
-	// Status
-	Status        CustomerStatus `json:"status" firestore:"status"`
-	PaymentStatus PaymentStatus  `json:"paymentStatus" firestore:"paymentStatus"`
-
-	// Verifikasi Admin
-	IsPackageVerified bool      `json:"isPackageVerified" firestore:"isPackageVerified"`
-	PaymentMethod     string    `json:"paymentMethod,omitempty" firestore:"paymentMethod"`
-	PaymentDate       time.Time `json:"paymentDate,omitempty" firestore:"paymentDate"`
-
-	// Penjadwalan
-	AssignedTechnician string    `json:"assignedTechnician,omitempty" firestore:"assignedTechnician"`
-	ScheduledDate      time.Time `json:"scheduledDate,omitempty" firestore:"scheduledDate"`
-	ScheduledTimeSlot  string    `json:"scheduledTimeSlot,omitempty" firestore:"scheduledTimeSlot"`
-	AdminNotes         string    `json:"adminNotes,omitempty" firestore:"adminNotes"`
-
-	// Eksekusi Teknis
-	ModemSerialNumber     string    `json:"modemSerialNumber,omitempty" firestore:"modemSerialNumber"`
-	OdpPortUsed           string    `json:"odpPortUsed,omitempty" firestore:"odpPortUsed"`
-	OpticalAttenuationDbm float64   `json:"opticalAttenuationDbm,omitempty" firestore:"opticalAttenuationDbm"`
-	InstallationPhotoUrl  string    `json:"installationPhotoUrl,omitempty" firestore:"installationPhotoUrl"`
-	ReportSubmittedAt     time.Time `json:"reportSubmittedAt,omitempty" firestore:"reportSubmittedAt"`
-
-	// Verifikasi Akhir
-	AdminFeedback string    `json:"adminFeedback,omitempty" firestore:"adminFeedback"`
-	NeedsRevision bool      `json:"needsRevision" firestore:"needsRevision"`
-	CompletedAt   time.Time `json:"completedAt,omitempty" firestore:"completedAt"`
-
-	CreatedAt time.Time `json:"createdAt" firestore:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt" firestore:"updatedAt"`
-}
-
-type RegisterCustomerRequest struct {
-	Nama         string `json:"nama"`
-	NoHP         string `json:"no_hp"`
-	Paket        string `json:"paket"`
-	Koordinat    string `json:"koordinat"`
-	Alamat       string `json:"alamat"`
-	DetailAlamat string `json:"detail_alamat"`
-}
-
-var _ = firestore.DocumentRef{}
-
-
-================================================================================
-FILE: backend-mitra-media/models/package.go
-================================================================================
-package models
-
-import "time"
-
-type Package struct {
-	ID          string    `json:"id" firestore:"id"`
-	Name        string    `json:"name" firestore:"name"`
-	Speed       int       `json:"speed" firestore:"speed"`
-	Price       int       `json:"price" firestore:"price"`
-	Description string    `json:"description" firestore:"description"`
-	IsActive    bool      `json:"isActive" firestore:"isActive"`
-	SortOrder   int       `json:"sortOrder" firestore:"sortOrder"`
-	CreatedAt   time.Time `json:"createdAt" firestore:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt" firestore:"updatedAt"`
-}
-
-type CreatePackageRequest struct {
-	Name        string `json:"name"`
-	Speed       int    `json:"speed"`
-	Price       int    `json:"price"`
-	Description string `json:"description"`
-}
-
-
-================================================================================
-FILE: backend-mitra-media/services/customer_service.go
-================================================================================
-package services
-
-import (
-	"context"
-	"fmt"
-	"strconv"
-	"strings"
-	"time"
-
-	"backend-mitra-media/config"
-	"backend-mitra-media/models"
-
-	"cloud.google.com/go/firestore"
-)
-
-type CustomerService struct{}
-
-func NewCustomerService() *CustomerService {
-	return &CustomerService{}
-}
-
-func (s *CustomerService) GenerateRegistrationCode(ctx context.Context) (string, error) {
-	now := time.Now()
-	prefix := fmt.Sprintf("MMD-%d%02d", now.Year(), now.Month())
-	query := config.FirestoreClient.Collection("customers").
-		Where("registrationCode", ">=", prefix).
-		Where("registrationCode", "<", prefix+"~"). // ✅ '~' lebih aman dari 'Z'
-		OrderBy("registrationCode", firestore.Desc).
-		Limit(1)
-	iter := query.Documents(ctx)
-	defer iter.Stop()
-
-	sequence := 1
-	doc, err := iter.Next()
-	if err == nil {
-		var lastCustomer models.Customer
-		if err := doc.DataTo(&lastCustomer); err == nil {
-			code := lastCustomer.RegistrationCode
-			// ✅ Parsing lebih aman: cari bagian setelah prefix+"-"
-			expectedPrefix := prefix + "-"
-			if strings.HasPrefix(code, expectedPrefix) {
-				seqStr := strings.TrimPrefix(code, expectedPrefix)
-				if lastSeq, parseErr := strconv.Atoi(seqStr); parseErr == nil {
-					sequence = lastSeq + 1
-				}
-			}
-		}
-	}
-	return fmt.Sprintf("%s-%03d", prefix, sequence), nil
-}
-
-func (s *CustomerService) RegisterCustomer(ctx context.Context, customer models.Customer) error {
-	_, err := config.FirestoreClient.Collection("customers").Doc(customer.ID).Set(ctx, customer)
-	return err
-}
-
-func (s *CustomerService) GetAllCustomers(ctx context.Context) ([]models.Customer, error) {
-	iter := config.FirestoreClient.Collection("customers").
-		OrderBy("createdAt", firestore.Desc).
-		Documents(ctx)
-	defer iter.Stop()
-
-	customers := []models.Customer{} // ✅ Inisialisasi empty slice (bukan nil)
-	for {
-		doc, err := iter.Next()
-		if err != nil {
-			break
-		}
-		var customer models.Customer
-		if err := doc.DataTo(&customer); err != nil {
-			continue
-		}
-		customers = append(customers, customer)
-	}
-	return customers, nil // ✅ Selalu return [] bukan null
-}
-
-func (s *CustomerService) GetCustomerById(ctx context.Context, id string) (*models.Customer, error) {
-	doc, err := config.FirestoreClient.Collection("customers").Doc(id).Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var customer models.Customer
-	if err := doc.DataTo(&customer); err != nil {
-		return nil, err
-	}
-	return &customer, nil
-}
-
-func (s *CustomerService) GetCustomerByRegistrationCode(ctx context.Context, code string) (*models.Customer, error) {
-	query := config.FirestoreClient.Collection("customers").
-		Where("registrationCode", "==", code).
-		Limit(1)
-	iter := query.Documents(ctx)
-	defer iter.Stop()
-
-	doc, err := iter.Next()
-	if err != nil {
-		return nil, fmt.Errorf("kode registrasi tidak ditemukan")
-	}
-	var customer models.Customer
-	if err := doc.DataTo(&customer); err != nil {
-		return nil, err
-	}
-	return &customer, nil
-}
-
-func (s *CustomerService) GetCustomerByPhoneNumber(ctx context.Context, phone string) (*models.Customer, error) {
-	query := config.FirestoreClient.Collection("customers").
-		Where("phoneNumber", "==", phone).
-		Limit(1)
-	iter := query.Documents(ctx)
-	defer iter.Stop()
-
-	doc, err := iter.Next()
-	if err != nil {
-		return nil, fmt.Errorf("nomor HP tidak ditemukan")
-	}
-	var customer models.Customer
-	if err := doc.DataTo(&customer); err != nil {
-		return nil, err
-	}
-	return &customer, nil
-}
-
-// Update field-field tertentu
-func (s *CustomerService) UpdateCustomerFields(ctx context.Context, id string, updates map[string]interface{}) error {
-	updates["updatedAt"] = time.Now()
-
-	var firestoreUpdates []firestore.Update
-	for key, value := range updates {
-		firestoreUpdates = append(firestoreUpdates, firestore.Update{
-			Path:  key,
-			Value: value,
-		})
-	}
-
-	_, err := config.FirestoreClient.Collection("customers").Doc(id).Update(ctx, firestoreUpdates)
-	return err
-}
-
-// Ambil jobs untuk teknisi tertentu
-func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technicianName string) ([]models.Customer, error) {
-	iter := config.FirestoreClient.Collection("customers").
-		OrderBy("createdAt", firestore.Desc).
-		Documents(ctx)
-	defer iter.Stop()
-
-	var customers []models.Customer
-	for {
-		doc, err := iter.Next()
-		if err != nil {
-			break
-		}
-		var customer models.Customer
-		if err := doc.DataTo(&customer); err != nil {
-			continue
-		}
-
-		if customer.AssignedTechnician != "" &&
-			strings.Contains(strings.ToLower(customer.AssignedTechnician), strings.ToLower(technicianName)) {
-			customers = append(customers, customer)
-		}
-	}
-
-	if customers == nil {
-		customers = []models.Customer{}
-	}
-	return customers, nil
-}
-
-
-================================================================================
-FILE: backend-mitra-media/services/package_services.go
-================================================================================
-package services
-
-import (
-	"context"
-	"fmt"
-	"time"
-
-	"backend-mitra-media/config"
-	"backend-mitra-media/models"
-
-	"cloud.google.com/go/firestore"
-)
-
-type PackageService struct{}
-
-func NewPackageService() *PackageService {
-	return &PackageService{}
-}
-
-// CREATE - Tambah paket baru
-func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models.Package, error) {
-	ctx := context.Background()
-
-	// Generate ID unik
-	id := fmt.Sprintf("pkg_%d", time.Now().Unix())
-
-	pkg := models.Package{
-		ID:          id,
-		Name:        req.Name,
-		Speed:       req.Speed,
-		Price:       req.Price,
-		Description: req.Description,
-		IsActive:    true,
-		SortOrder:   999,
-		CreatedAt:   time.Now(),
-		UpdatedAt:   time.Now(),
-	}
-
-	// Simpan ke Firestore
-	_, err := config.FirestoreClient.Collection("packages").Doc(id).Set(ctx, pkg)
-	if err != nil {
-		return nil, fmt.Errorf("gagal simpan paket: %v", err)
-	}
-
-	return &pkg, nil
-}
-
-// READ - Ambil semua paket
-func (s *PackageService) GetAllPackages() ([]models.Package, error) {
-	ctx := context.Background()
-
-	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
-	defer iter.Stop()
-
-	var packages []models.Package
-	for {
-		doc, err := iter.Next()
-		if err != nil {
-			break
-		}
-
-		var pkg models.Package
-		if err := doc.DataTo(&pkg); err != nil {
-			continue
-		}
-		packages = append(packages, pkg)
-	}
-
-	return packages, nil
-}
-
-// READ - Ambil paket aktif saja (untuk frontend)
-func (s *PackageService) GetActivePackages() ([]models.Package, error) {
-	ctx := context.Background()
-
-	query := config.FirestoreClient.Collection("packages").Where("isActive", "==", true)
-	iter := query.Documents(ctx)
-	defer iter.Stop()
-
-	var packages []models.Package
-	for {
-		doc, err := iter.Next()
-		if err != nil {
-			break
-		}
-
-		var pkg models.Package
-		if err := doc.DataTo(&pkg); err != nil {
-			continue
-		}
-		packages = append(packages, pkg)
-	}
-
-	return packages, nil
-}
-
-// UPDATE - Edit paket
-func (s *PackageService) UpdatePackage(id string, req models.CreatePackageRequest) (*models.Package, error) {
-	ctx := context.Background()
-
-	docRef := config.FirestoreClient.Collection("packages").Doc(id)
-
-	// Update data
-	_, err := docRef.Update(ctx, []firestore.Update{
-		{Path: "name", Value: req.Name},
-		{Path: "speed", Value: req.Speed},
-		{Path: "price", Value: req.Price},
-		{Path: "description", Value: req.Description},
-		{Path: "updatedAt", Value: time.Now()},
-	})
-
-	if err != nil {
-		return nil, fmt.Errorf("gagal update paket: %v", err)
-	}
-
-	// Ambil data terbaru
-	doc, err := docRef.Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	var pkg models.Package
-	doc.DataTo(&pkg)
-
-	return &pkg, nil
-}
-
-// DELETE - Hapus paket (soft delete: set isActive = false)
-func (s *PackageService) DeletePackage(id string) error {
-	ctx := context.Background()
-
-	_, err := config.FirestoreClient.Collection("packages").Doc(id).Update(ctx, []firestore.Update{
-		{Path: "isActive", Value: false},
-		{Path: "updatedAt", Value: time.Now()},
-	})
-
-	return err
-}
-
 
 ================================================================================
 FILE: frontend/index.html
@@ -2313,24 +767,93 @@ FILE: frontend/user/status.html
                         <span id="res-badge" class="status-badge">Menunggu Jadwal</span>
                     </div>
 
-                    <div class="timeline" id="status-timeline">
+                    <!-- Timeline 4 Tahap (Grid 2x2 Simetris) -->
+                    <!-- Tasklist Progres Pemasangan (Step-by-Step) -->
+                    <div class="timeline tasklist-timeline" id="status-timeline">
+                        <!-- Step 1: Menunggu Persetujuan Admin -->
                         <div class="timeline-step" data-step="1">
-                            <div class="step-dot"><i class="ri-time-line"></i></div>
+                            <div class="step-dot" id="step-icon-1">
+                                <!-- Icon Menunggu Diproses/Disetujui Admin -->
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+                                    <path d="M21 3v5h-5" />
+                                    <polyline points="12 7 12 12 15 14" />
+                                </svg>
+                            </div>
                             <div class="step-info">
-                                <strong>Menunggu Jadwal</strong>
-                                <span>Data pendaftaran diterima, menunggu persetujuan &amp; jadwal admin.</span>
+                                <strong>1. Menunggu Persetujuan Admin</strong>
+                                <span id="step-desc-1">Data pendaftaran diterima, menunggu pengecekan &amp; persetujuan
+                                    admin.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-1">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-1" aria-hidden="true"></span>
                             </div>
                         </div>
+
+                        <!-- Step 2: Terjadwal -->
                         <div class="timeline-step" data-step="2">
-                            <div class="step-dot"><i class="ri-calendar-check-line"></i></div>
+                            <div class="step-dot" id="step-icon-2">
+                                <i class="ri-calendar-check-line"></i>
+                            </div>
                             <div class="step-info">
-                                <strong>Terjadwal</strong>
-                                <span>Jadwal pemasangan telah ditetapkan dan diteruskan ke tim teknis.</span>
+                                <strong>2. Jadwal Pemasangan Ditetapkan</strong>
+                                <span id="step-desc-2">Jadwal pemasangan &amp; tim teknisi lapangan telah
+                                    ditentukan.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-2">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-2" aria-hidden="true"></span>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Progres Teknisi Lapangan -->
+                        <div class="timeline-step" data-step="3">
+                            <div class="step-dot" id="step-icon-3">
+                                <!-- Icon Progres Teknisi (Gear + Panah Berputar) -->
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <g class="spin-arrows">
+                                        <path d="M20.5 11A8.5 8.5 0 0 0 6.2 4.8" />
+                                        <polyline points="6 2.5 6 5.2 8.7 5.2" />
+                                        <path d="M3.5 13a8.5 8.5 0 0 0 14.3 6.2" />
+                                        <polyline points="18 21.5 18 18.8 15.3 18.8" />
+                                    </g>
+                                    <circle cx="12" cy="12" r="2.2" />
+                                    <path
+                                        d="M12 7.8v1.1M12 15.1v1.1M7.8 12h1.1M15.1 12h1.1M9 9l.8.8M14.2 14.2l.8.8M15 9l-.8.8M9.8 14.2l-.8.8" />
+                                </svg>
+                            </div>
+                            <div class="step-info">
+                                <strong>3. Progres Instalasi Teknisi</strong>
+                                <span id="step-desc-3">Teknisi lapangan melakukan penarikan kabel &amp; pemasangan
+                                    perangkat di lokasi.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-3">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-3" aria-hidden="true"></span>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Selesai & Layanan Aktif -->
+                        <div class="timeline-step" data-step="4">
+                            <div class="step-dot" id="step-icon-4">
+                                <i class="ri-wifi-line"></i>
+                            </div>
+                            <div class="step-info">
+                                <strong>4. Instalasi Selesai &amp; Internet Aktif</strong>
+                                <span id="step-desc-4">Verifikasi kualitas sinyal selesai dan layanan internet siap
+                                    digunakan.</span>
+                            </div>
+                            <div class="task-right">
+                                <span class="task-state-pill" id="step-pill-4">Menunggu</span>
+                                <span class="task-checkbox" id="step-check-4" aria-hidden="true"></span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Pembungkus 2 Kolom: Kiri Data Pelanggan, Kanan Jadwal Pemasangan -->
+                    <!-- Pembungkus 2 Kolom: Kiri Data Pelanggan, Kanan Jadwal & Hasil Instalasi -->
                     <div class="result-bottom-grid">
                         <!-- Kiri: Data Pelanggan -->
                         <div class="detail-grid">
@@ -2355,13 +878,13 @@ FILE: frontend/user/status.html
                             </div>
                         </div>
 
-                        <!-- Kanan: Jadwal & Tim Teknisi (Muncul Setelah Di-ACC Admin) -->
+                        <!-- Kanan: Jadwal, Tim Teknisi & Hasil Verifikasi (Muncul Setelah Di-ACC Admin) -->
                         <div id="schedule-section" class="schedule-box hidden">
                             <div class="schedule-head">
                                 <span class="schedule-title">
                                     <i class="ri-calendar-event-fill"></i> Jadwal Pemasangan &amp; Tim Teknisi
                                 </span>
-                                <span class="schedule-approved-tag">
+                                <span id="res-schedule-tag" class="schedule-approved-tag">
                                     <i class="ri-checkbox-circle-fill"></i> Disetujui Admin
                                 </span>
                             </div>
@@ -2379,6 +902,19 @@ FILE: frontend/user/status.html
                                     <span><i class="ri-team-line"></i> Tim Teknisi Lapangan</span>
                                     <strong id="res-teknisi">-</strong>
                                 </div>
+                            </div>
+
+                            <!-- Info Teknis & Pembayaran dari Leader / Admin (Otomatis muncul jika tersedia) -->
+                            <div id="res-tech-meta" class="schedule-tech-meta hidden">
+                                <span id="res-odp-pill" class="tech-pill hidden">
+                                    <i class="ri-router-line"></i> <b id="res-odp">-</b>
+                                </span>
+                                <span id="res-redaman-pill" class="tech-pill hidden">
+                                    <i class="ri-signal-tower-line"></i> Redaman: <b id="res-redaman">-</b>
+                                </span>
+                                <span id="res-bayar-pill" class="tech-pill hidden">
+                                    <i class="ri-wallet-3-line"></i> <b id="res-bayar">-</b>
+                                </span>
                             </div>
 
                             <div id="res-catatan-box" class="schedule-note hidden">
@@ -4500,200 +3036,204 @@ html {
     }
 
     /* Modern Result Card */
-.status-result-card {
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    margin-top: 24px;
-    overflow: hidden;
-    animation: slideIn 0.4s ease-out;
-}
-
-@keyframes slideIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
+    .status-result-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        margin-top: 24px;
+        overflow: hidden;
+        animation: slideIn 0.4s ease-out;
     }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
-}
 
-.result-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    padding: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.result-id-section {
-    color: white;
-}
-
-.result-label {
-    font-size: 12px;
-    opacity: 0.9;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
-}
-
-.result-id {
-    font-size: 24px;
-    font-weight: 700;
-    margin: 0;
-}
-
-.status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.result-body {
-    padding: 24px;
-}
-
-.info-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 20px;
-    margin-bottom: 24px;
-}
-
-.info-item {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-}
-
-.info-icon {
-    width: 40px;
-    height: 40px;
-    background: #f3f4f6;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #6366f1;
-    font-size: 20px;
-    flex-shrink: 0;
-}
-
-.info-content {
-    flex: 1;
-}
-
-.info-label {
-    display: block;
-    font-size: 12px;
-    color: #6b7280;
-    margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.info-value {
-    display: block;
-    font-size: 15px;
-    color: #1f2937;
-    font-weight: 600;
-    margin: 0;
-}
-
-.address-section {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 16px;
-    background: #f9fafb;
-    border-radius: 12px;
-    border-left: 4px solid #6366f1;
-}
-
-/* Notification Toast */
-.notification-toast {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    background: white;
-    padding: 16px 20px;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 14px;
-    font-weight: 500;
-    z-index: 9999;
-    animation: slideInRight 0.3s ease-out;
-    max-width: 400px;
-}
-
-@keyframes slideInRight {
-    from {
-        opacity: 0;
-        transform: translateX(100%);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@keyframes slideOut {
-    from {
-        opacity: 1;
-        transform: translateX(0);
-    }
-    to {
-        opacity: 0;
-        transform: translateX(100%);
-    }
-}
-
-.notification-toast i {
-    font-size: 20px;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
     .result-header {
-        padding: 20px;
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    
-    .result-id {
-        font-size: 20px;
-    }
-    
-    .info-grid {
-        grid-template-columns: 1fr;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
         gap: 16px;
     }
-    
+
+    .result-id-section {
+        color: white;
+    }
+
+    .result-label {
+        font-size: 12px;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+    }
+
+    .result-id {
+        font-size: 24px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
     .result-body {
-        padding: 20px;
+        padding: 24px;
     }
-    
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .info-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+    }
+
+    .info-icon {
+        width: 40px;
+        height: 40px;
+        background: #f3f4f6;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6366f1;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .info-content {
+        flex: 1;
+    }
+
+    .info-label {
+        display: block;
+        font-size: 12px;
+        color: #6b7280;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .info-value {
+        display: block;
+        font-size: 15px;
+        color: #1f2937;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .address-section {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 16px;
+        background: #f9fafb;
+        border-radius: 12px;
+        border-left: 4px solid #6366f1;
+    }
+
+    /* Notification Toast */
     .notification-toast {
-        top: 16px;
-        right: 16px;
-        left: 16px;
-        max-width: none;
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        background: white;
+        padding: 16px 20px;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        z-index: 9999;
+        animation: slideInRight 0.3s ease-out;
+        max-width: 400px;
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+    }
+
+    .notification-toast i {
+        font-size: 20px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .result-header {
+            padding: 20px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .result-id {
+            font-size: 20px;
+        }
+
+        .info-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .result-body {
+            padding: 20px;
+        }
+
+        .notification-toast {
+            top: 16px;
+            right: 16px;
+            left: 16px;
+            max-width: none;
+        }
     }
 }
-}
+
 /* Step ke-5 Timeline Penuh 2 Kolom di Desktop */
 .timeline-step-full {
     grid-column: 1 / -1;
@@ -4771,6 +3311,7 @@ html {
     font-weight: 700;
     color: var(--text-dark);
 }
+
 /* Grid Bawah: Data Pelanggan (Kiri) & Jadwal Teknisi (Kanan) */
 .result-bottom-grid {
     display: grid;
@@ -4781,21 +3322,243 @@ html {
     box-sizing: border-box;
 }
 
-.result-bottom-grid > .detail-grid,
-.result-bottom-grid > .schedule-box {
+.result-bottom-grid>.detail-grid,
+.result-bottom-grid>.schedule-box {
     min-width: 0;
     margin-bottom: 0;
     box-sizing: border-box;
 }
 
 /* Jika jadwal belum muncul (masih hidden), Data Pelanggan melebar penuh */
-.result-bottom-grid:has(> #schedule-section.hidden) > .detail-grid {
+.result-bottom-grid:has(> #schedule-section.hidden)>.detail-grid {
     grid-column: 1 / -1;
 }
 
 @media (max-width: 860px) {
     .result-bottom-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Warna Hijau Saat Langkah Selesai Aktif */
+.timeline-step.active.is-done {
+    border-color: var(--success);
+    box-shadow: 0 8px 18px rgba(16, 185, 129, 0.14);
+}
+
+.timeline-step.active.is-done .step-dot {
+    background-color: var(--success);
+    color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+/* Info Teknis Leader (ODP, Redaman) & Status Bayar Admin */
+.schedule-tech-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.tech-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    background-color: #ffffff;
+    border: 1px solid #bae6fd;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.tech-pill i {
+    color: #0284c7;
+    font-size: 0.9rem;
+}
+
+.tech-pill b {
+    color: var(--text-dark);
+    font-weight: 700;
+}
+
+/* Catatan Teknis di Kartu Jadwal */
+.schedule-note {
+    margin-top: 10px;
+    padding: 11px 14px;
+    background-color: #ffffff;
+    border: 1px dashed #7dd3fc;
+    border-radius: 11px;
+    font-size: 0.82rem;
+    color: var(--text-dark);
+}
+
+.schedule-note span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+    color: var(--brand-navy);
+    margin-bottom: 3px;
+}
+
+.schedule-note p {
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+/* Tasklist Step-by-Step Vertical Layout */
+.timeline.tasklist-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.timeline.tasklist-timeline .timeline-step {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 16px;
+    opacity: 0.55;
+    transform: none;
+}
+
+.timeline.tasklist-timeline .timeline-step.completed,
+.timeline.tasklist-timeline .timeline-step.active {
+    opacity: 1;
+}
+
+.timeline.tasklist-timeline .timeline-step.completed {
+    border-color: #bbf7d0;
+    background-color: #fcfffd;
+}
+
+.timeline.tasklist-timeline .timeline-step.active {
+    border-color: var(--brand-navy);
+    background-color: #f8faff;
+    box-shadow: 0 8px 20px rgba(30, 34, 122, 0.08);
+}
+
+.timeline.tasklist-timeline .step-dot {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    font-size: 1.2rem;
+}
+
+.task-svg-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+/* Animasi Panah Berputar pada Ikon Progres Teknisi */
+.timeline-step.active .spin-arrows {
+    transform-origin: 12px 12px;
+    animation: spinArrows 3.2s linear infinite;
+}
+
+@keyframes spinArrows {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.timeline.tasklist-timeline .step-info {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Status Pill & Checkbox di Sisi Kanan Tasklist */
+.task-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.task-state-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background-color: #f1f5f9;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.timeline-step.completed .task-state-pill {
+    background-color: #d1fae5;
+    color: #047857;
+}
+
+.timeline-step.active .task-state-pill {
+    background-color: #e0e7ff;
+    color: var(--brand-navy);
+}
+
+/* Kotak Centang (Kosong saat proses/menunggu, tercentang hijau saat selesai) */
+.task-checkbox {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid #cbd5e1;
+    background-color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #ffffff;
+    transition: all 0.25s ease;
+}
+
+.timeline-step.active .task-checkbox {
+    border-color: var(--brand-navy);
+    background-color: #eef2ff;
+}
+
+.timeline-step.completed .task-checkbox {
+    border-color: var(--success);
+    background-color: var(--success);
+}
+
+@media (max-width: 640px) {
+    .timeline.tasklist-timeline .timeline-step {
+        align-items: flex-start;
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .task-right {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 6px;
+    }
+
+    .task-state-pill {
+        font-size: 0.66rem;
+        padding: 3px 8px;
+    }
+
+    .task-checkbox {
+        width: 21px;
+        height: 21px;
+        font-size: 0.8rem;
+    }
+}
+
+/* Responsif HP untuk Grid Jadwal */
+@media (max-width: 640px) {
+    .schedule-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .schedule-item-full {
+        grid-column: auto;
     }
 }
 
@@ -4928,7 +3691,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnSubmit.innerHTML = `<i class="ri-loader-4-line"></i> Menyimpan Data...`;
 
         try {
-            const response = await fetch(APPS_SCRIPT_URL, {
+            const response = await fetch(API_BASE_URL, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -4969,64 +3732,62 @@ FILE: frontend/user/js/status.js
 console.log("✓ status.js loaded!");
 
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("✓ DOM ready!");
+  console.log("✓ DOM ready!");
 
-    const form = document.getElementById("check-status-form");
-    const input = document.getElementById("query-input");
-    const button = document.getElementById("btn-cek");
+  const form = document.getElementById("check-status-form");
+  const input = document.getElementById("query-input");
+  const button = document.getElementById("btn-cek");
 
-    if (!form || !input || !button) {
-        console.error("✗ Form elements tidak ditemukan!");
-        return;
+  if (!form || !input || !button) {
+    console.error("✗ Form elements tidak ditemukan!");
+    return;
+  }
+
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const query = input.value.trim();
+
+    if (!query) {
+      showAlert("Masukkan kode registrasi atau nomor HP!", "error");
+      return;
     }
 
-    form.addEventListener("submit", async function (e) {
-        e.preventDefault();
+    button.disabled = true;
+    button.innerHTML = '<i class="ri-loader-4-line spin-icon"></i> Mencari...';
+    hideAlert();
+    hideResult();
 
-        const query = input.value.trim();
+    try {
+      const isPhone = /^0\d{9,12}$/.test(query);
+      const baseUrl = (typeof API_BASE_URL !== "undefined"
+        ? API_BASE_URL
+        : "https://revisi-project.onrender.com").replace(/\/$/, "");
 
-        if (!query) {
-            showAlert("Masukkan kode registrasi atau nomor HP!", "error");
-            return;
-        }
+      const url = isPhone
+        ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(query)}`
+        : `${baseUrl}/api/customers/status/${encodeURIComponent(query)}`;
 
-        button.disabled = true;
-        button.innerHTML = '<i class="ri-loader-4-line spin-icon"></i> Mencari...';
-        hideAlert();
-        hideResult();
+      const response = await fetch(url);
+      const data = await response.json();
 
-        try {
-            // Deteksi: No HP (08xxx) atau Kode (MMD-xxx)?
-            const isPhone = /^0\d{9,12}$/.test(query);
-            const baseUrl = (typeof API_BASE_URL !== "undefined"
-            ? API_BASE_URL
-            : "https://revisi-project.onrender.com").replace(/\/$/, "");
-
-            const url = isPhone
-                ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(query)}`
-                : `${baseUrl}/api/customers/status/${encodeURIComponent(query)}`;
-
-            const response = await fetch(url);
-            const data = await response.json();
-
-            if (data.status === "success") {
-                displayResult(data.data);
-                showResult();
-            } else {
-                showAlert(data.message || "Data tidak ditemukan", "error");
-            }
-        } catch (error) {
-            console.error(error);
-            showAlert("Koneksi ke server/backend gagal. Pastikan backend Go dan tunnel aktif serta dapat diakses.", "error");
-        } finally {
-            button.disabled = false;
-            button.innerHTML = '<i class="ri-search-eye-line"></i> Cek Status';
-        }
-    });
+      if (data.status === "success" && data.data) {
+        displayResult(data.data);
+        showResult();
+      } else {
+        showAlert(data.message || "Data tidak ditemukan", "error");
+      }
+    } catch (error) {
+      console.error(error);
+      showAlert("Koneksi ke server/backend gagal. Pastikan backend Go dan tunnel aktif serta dapat diakses.", "error");
+    } finally {
+      button.disabled = false;
+      button.innerHTML = '<i class="ri-search-eye-line"></i> Cek Status';
+    }
+  });
 });
 
 function displayResult(data) {
-  // ✅ Helper format tanggal (tetap sama)
   const formatTanggal = (dateStr) => {
     if (!dateStr) return "-";
     const date = new Date(dateStr);
@@ -5036,6 +3797,7 @@ function displayResult(data) {
       hour: "2-digit", minute: "2-digit"
     });
   };
+
   const formatTanggalJadwal = (dateStr) => {
     if (!dateStr) return "-";
     const date = new Date(dateStr);
@@ -5045,7 +3807,7 @@ function displayResult(data) {
     });
   };
 
-  // ✅ Mapping SESUAI output camelCase backend Go
+  // Data Pelanggan
   const resId = document.getElementById("res-id");
   if (resId) resId.textContent = data.registrationCode || "-";
 
@@ -5061,7 +3823,7 @@ function displayResult(data) {
   const resAlamat = document.getElementById("res-alamat");
   if (resAlamat) resAlamat.textContent = data.address || "-";
 
-  // ✅ Link Google Maps dari latitude & longitude (bukan koordinat string)
+  // Link Google Maps
   const mapsLink = document.getElementById("res-maps");
   if (mapsLink) {
     if (data.latitude && data.longitude) {
@@ -5075,7 +3837,7 @@ function displayResult(data) {
     }
   }
 
-  // ✅ Badge status (tetap sama)
+  // Badge Status Utama
   const resBadge = document.getElementById("res-badge");
   if (resBadge) {
     const statusInfo = getStatusInfo(data.status);
@@ -5084,23 +3846,92 @@ function displayResult(data) {
     resBadge.style.color = statusInfo.color;
   }
 
-  // ✅ Section jadwal - mapping sesuai backend Go
+  // Sesuaikan deskripsi Step 3 (Progres / Verifikasi SOP)
+  const progresDesc = document.getElementById("res-progres-desc");
+  if (progresDesc) {
+    if (data.status === "menungguVerifikasi") {
+      progresDesc.textContent = "Pemasangan selesai, sedang dalam tahap Verifikasi SOP oleh Koordinator Lapangan.";
+    } else {
+      progresDesc.textContent = "Tim teknisi lapangan sedang melakukan instalasi & pengecekan jalur.";
+    }
+  }
+
+  // Section Jadwal, Teknisi & Hasil Instalasi Leader/Admin
   const scheduleSection = document.getElementById("schedule-section");
   if (scheduleSection) {
-    const tglPemasangan = data.scheduledDate || "";          // ✅ dari scheduledDate
-    const jamPemasangan = data.scheduledTimeSlot || "";      // ✅ dari scheduledTimeSlot
-    const timTeknisi = data.assignedTechnician || "";        // ✅ dari assignedTechnician
-    const catatanTeknisi = data.adminNotes || "";            // ✅ dari adminNotes
+    const tglPemasangan = data.scheduledDate || "";
+    const jamPemasangan = data.scheduledTimeSlot || "";
+    const timTeknisi = data.assignedTechnician || "";
+    const catatanTeknisi = data.adminNotes || "";
 
-    const sudahDijadwalkan = (data.status && data.status !== "menungguJadwal");
+    const sudahDijadwalkan = Boolean(data.status && data.status !== "menungguJadwal");
+
     if (sudahDijadwalkan) {
       const elTgl = document.getElementById("res-jadwal-tanggal");
       const elJam = document.getElementById("res-jadwal-jam");
       const elTeknisi = document.getElementById("res-teknisi");
+
       if (elTgl) elTgl.textContent = formatTanggalJadwal(tglPemasangan) || "-";
       if (elJam) elJam.textContent = jamPemasangan || "-";
       if (elTeknisi) elTeknisi.textContent = timTeknisi || "-";
 
+      // Tag status di header kartu jadwal
+      const scheduleTag = document.getElementById("res-schedule-tag");
+      if (scheduleTag) {
+        if (data.status === "selesai") {
+          scheduleTag.innerHTML = '<i class="ri-checkbox-circle-fill"></i> Instalasi Selesai';
+        } else if (data.status === "progresInstalasi" || data.status === "menungguVerifikasi") {
+          scheduleTag.innerHTML = '<i class="ri-loader-4-line"></i> Dalam Pengerjaan';
+        } else {
+          scheduleTag.innerHTML = '<i class="ri-checkbox-circle-fill"></i> Disetujui Admin';
+        }
+      }
+
+      // Info Teknis Leader (ODP & Redaman) dan Status Bayar Admin (jika dikirim backend)
+      const techMetaBox = document.getElementById("res-tech-meta");
+      const odpPill = document.getElementById("res-odp-pill");
+      const redamanPill = document.getElementById("res-redaman-pill");
+      const bayarPill = document.getElementById("res-bayar-pill");
+
+      const odpVal = data.odpName || data.odp || "";
+      const redamanVal = data.attenuation || data.redaman || data.opticalPower || "";
+      const bayarVal = data.paymentStatus || "";
+
+      let hasTechMeta = false;
+
+      if (odpPill && odpVal) {
+        document.getElementById("res-odp").textContent = odpVal;
+        odpPill.classList.remove("hidden");
+        hasTechMeta = true;
+      } else if (odpPill) {
+        odpPill.classList.add("hidden");
+      }
+
+      if (redamanPill && redamanVal) {
+        const formattedRedaman = String(redamanVal).includes("dBm") ? redamanVal : `${redamanVal} dBm`;
+        document.getElementById("res-redaman").textContent = formattedRedaman;
+        redamanPill.classList.remove("hidden");
+        hasTechMeta = true;
+      } else if (redamanPill) {
+        redamanPill.classList.add("hidden");
+      }
+
+      if (bayarPill && bayarVal) {
+        const labelBayar = String(bayarVal).toUpperCase() === "LUNAS" || bayarVal === true
+          ? "Pembayaran Lunas"
+          : "Belum Bayar";
+        document.getElementById("res-bayar").textContent = labelBayar;
+        bayarPill.classList.remove("hidden");
+        hasTechMeta = true;
+      } else if (bayarPill) {
+        bayarPill.classList.add("hidden");
+      }
+
+      if (techMetaBox) {
+        techMetaBox.classList.toggle("hidden", !hasTechMeta);
+      }
+
+      // Catatan Teknis
       const catatanBox = document.getElementById("res-catatan-box");
       const catatanText = document.getElementById("res-catatan-teknisi");
       if (catatanBox && catatanText) {
@@ -5111,99 +3942,174 @@ function displayResult(data) {
           catatanBox.classList.add("hidden");
         }
       }
+
       scheduleSection.classList.remove("hidden");
     } else {
       scheduleSection.classList.add("hidden");
     }
   }
+
   updateTimeline(data.status);
 }
 
-// Helper: Get status info untuk badge
+// Helper: Info Badge Status
 function getStatusInfo(status) {
-    const statuses = {
-        "menungguJadwal": {
-            label: "Menunggu Jadwal",
-            color: "#f59e0b",
-            bg: "#fef3c7"
-        },
-        "dijadwalkan": {
-            label: "Terjadwal",
-            color: "#3b82f6",
-            bg: "#dbeafe"
-        },
-        "progresInstalasi": {
-            label: "Sedang Dipasang",
-            color: "#8b5cf6",
-            bg: "#ede9fe"
-        },
-        "menungguVerifikasi": {
-            label: "Verifikasi",
-            color: "#f97316",
-            bg: "#ffedd5"
-        },
-        "selesai": {
-            label: "Selesai",
-            color: "#10b981",
-            bg: "#d1fae5"
-        }
-    };
-    return statuses[status] || statuses["menungguJadwal"];
+  const statuses = {
+    "menungguJadwal": {
+      label: "Menunggu Jadwal",
+      color: "#b45309",
+      bg: "#fef3c7"
+    },
+    "dijadwalkan": {
+      label: "Terjadwal",
+      color: "#1d4ed8",
+      bg: "#dbeafe"
+    },
+    "progresInstalasi": {
+      label: "Progres Pemasangan",
+      color: "#6d28d9",
+      bg: "#ede9fe"
+    },
+    "menungguVerifikasi": {
+      label: "Verifikasi SOP",
+      color: "#c2410c",
+      bg: "#ffedd5"
+    },
+    "selesai": {
+      label: "Selesai",
+      color: "#047857",
+      bg: "#d1fae5"
+    }
+  };
+  return statuses[status] || statuses["menungguJadwal"];
 }
 
-// Helper: Update timeline step-step
+// Helper: Update Timeline 4 Langkah
+// Helper: Update tasklist step-by-step (centang jika selesai, ikon proses jika sedang berjalan)
 function updateTimeline(status) {
-    const statusOrder = [
-        "menungguJadwal",
-        "dijadwalkan",
-        "progresInstalasi",
-        "menungguVerifikasi",
-        "selesai"
-    ];
+  const iconCheckSvg = `
+      <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+      </svg>
+  `;
 
-    const currentIndex = statusOrder.indexOf(status);
-    const steps = document.querySelectorAll("#status-timeline .timeline-step");
+  const iconAdminWaitSvg = `
+      <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+          <path d="M21 3v5h-5" />
+          <polyline points="12 7 12 12 15 14" />
+      </svg>
+  `;
 
-    steps.forEach((step, index) => {
-        step.classList.remove("active", "completed");
-        if (index < currentIndex) {
-            step.classList.add("completed");
-        } else if (index === currentIndex) {
-            step.classList.add("active");
+  const iconTechProgressSvg = `
+      <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <g class="spin-arrows">
+              <path d="M20.5 11A8.5 8.5 0 0 0 6.2 4.8" />
+              <polyline points="6 2.5 6 5.2 8.7 5.2" />
+              <path d="M3.5 13a8.5 8.5 0 0 0 14.3 6.2" />
+              <polyline points="18 21.5 18 18.8 15.3 18.8" />
+          </g>
+          <circle cx="12" cy="12" r="2.2" />
+          <path d="M12 7.8v1.1M12 15.1v1.1M7.8 12h1.1M15.1 12h1.1M9 9l.8.8M14.2 14.2l.8.8M15 9l-.8.8M9.8 14.2l-.8.8" />
+      </svg>
+  `;
+
+  const defaultIcons = {
+    1: iconAdminWaitSvg,
+    2: '<i class="ri-calendar-check-line"></i>',
+    3: iconTechProgressSvg,
+    4: '<i class="ri-wifi-line"></i>'
+  };
+
+  const stepMap = {
+    "menungguJadwal": 0,
+    "dijadwalkan": 1,
+    "progresInstalasi": 2,
+    "menungguVerifikasi": 2,
+    "selesai": 3
+  };
+
+  const currentIndex = stepMap[status] !== undefined ? stepMap[status] : 0;
+  const isAllDone = status === "selesai";
+  const steps = document.querySelectorAll("#status-timeline .timeline-step");
+
+  // Update keterangan khusus tahap 3 jika sedang Verifikasi SOP
+  const desc3 = document.getElementById("step-desc-3");
+  if (desc3) {
+    desc3.textContent = status === "menungguVerifikasi"
+      ? "Pemasangan kabel & perangkat selesai, sedang tahap Verifikasi SOP oleh Koordinator Lapangan."
+      : "Teknisi lapangan melakukan penarikan kabel & pemasangan perangkat di lokasi.";
+  }
+
+  steps.forEach((step, index) => {
+    const stepNum = index + 1;
+    const iconBox = document.getElementById(`step-icon-${stepNum}`);
+    const pillEl = document.getElementById(`step-pill-${stepNum}`);
+    const checkEl = document.getElementById(`step-check-${stepNum}`);
+
+    step.classList.remove("active", "completed", "is-done");
+
+    const isCompleted = isAllDone || index < currentIndex;
+    const isActive = !isAllDone && index === currentIndex;
+
+    if (isCompleted) {
+      step.classList.add("completed");
+      if (isAllDone && index === 3) step.classList.add("is-done");
+
+      if (iconBox) iconBox.innerHTML = iconCheckSvg;
+      if (pillEl) pillEl.textContent = "Selesai";
+      if (checkEl) checkEl.innerHTML = '<i class="ri-check-line"></i>';
+    } else if (isActive) {
+      step.classList.add("active");
+
+      if (iconBox) iconBox.innerHTML = defaultIcons[stepNum];
+      if (checkEl) checkEl.innerHTML = ""; // Belum centang saat masih proses
+
+      if (pillEl) {
+        if (stepNum === 1) pillEl.textContent = "Menunggu Admin";
+        else if (stepNum === 2) pillEl.textContent = "Terjadwal";
+        else if (stepNum === 3) {
+          pillEl.textContent = status === "menungguVerifikasi" ? "Verifikasi SOP" : "Sedang Proses";
         }
-    });
+      }
+    } else {
+      if (iconBox) iconBox.innerHTML = defaultIcons[stepNum];
+      if (pillEl) pillEl.textContent = "Menunggu";
+      if (checkEl) checkEl.innerHTML = "";
+    }
+  });
 }
 
 // Helper functions
 function showAlert(message, type = "error") {
-    const alertBox = document.getElementById("status-alert");
-    if (alertBox) {
-        alertBox.innerHTML = `<i class="ri-error-warning-fill"></i> ${message}`;
-        alertBox.classList.remove("hidden");
-    }
+  const alertBox = document.getElementById("status-alert");
+  if (alertBox) {
+    alertBox.innerHTML = `<i class="ri-error-warning-fill"></i> ${message}`;
+    alertBox.classList.remove("hidden");
+  }
 }
 
 function hideAlert() {
-    const alertBox = document.getElementById("status-alert");
-    if (alertBox) {
-        alertBox.classList.add("hidden");
-    }
+  const alertBox = document.getElementById("status-alert");
+  if (alertBox) {
+    alertBox.classList.add("hidden");
+  }
 }
 
 function showResult() {
-    const resultBox = document.getElementById("status-result");
-    if (resultBox) {
-        resultBox.classList.remove("hidden");
-        resultBox.classList.add("reveal-anim");
-        resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+  const resultBox = document.getElementById("status-result");
+  if (resultBox) {
+    resultBox.classList.remove("hidden");
+    resultBox.classList.add("reveal-anim");
+    resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 function hideResult() {
-    const resultBox = document.getElementById("status-result");
-    if (resultBox) {
-        resultBox.classList.add("hidden");
-        resultBox.classList.remove("reveal-anim");
-    }
+  const resultBox = document.getElementById("status-result");
+  if (resultBox) {
+    resultBox.classList.add("hidden");
+    resultBox.classList.remove("reveal-anim");
+  }
 }
 

@@ -83,12 +83,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // 3. Filter Input No HP Hanya Angka
+   // 3. Filter Input No HP Hanya Angka
     const inputHp = document.getElementById("no_hp");
     inputHp.addEventListener("input", () => {
-        inputHp.value = inputHp.value.replace(/\D/g, "").slice(0, 12);
+        inputHp.value = inputHp.value.replace(/\D/g, "").slice(0, 13);
     });
 
-    // 4. Submit Form ke Google Apps Script
+    // 4. Submit Form ke Backend API
     const form = document.getElementById("registration-form");
     const btnSubmit = document.getElementById("btn-submit");
 
@@ -102,8 +103,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const alamat = inputAlamat.value.trim();
         const detail_alamat = document.getElementById("detail_alamat").value.trim();
 
-        if (no_hp.length < 10 || no_hp.length > 12) {
-            alert("Nomor HP / WhatsApp harus terdiri dari 10–12 digit angka.");
+        if (!/^08\d{8,11}$/.test(no_hp)) {
+            alert("Nomor HP / WhatsApp harus diawali 08 dan terdiri dari 10–13 digit angka.");
             inputHp.focus();
             return;
         }
@@ -117,7 +118,11 @@ document.addEventListener("DOMContentLoaded", () => {
         btnSubmit.innerHTML = `<i class="ri-loader-4-line"></i> Menyimpan Data...`;
 
         try {
-            const response = await fetch(APPS_SCRIPT_URL, {
+            const endpoint = typeof API_REGISTER_URL !== "undefined"
+                ? API_REGISTER_URL
+                : `${API_BASE_URL.replace(/\/$/, "")}/api/customers/register`;
+
+            const response = await fetch(endpoint, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -132,19 +137,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 })
             });
 
-            const result = await response.json();
+            const rawText = await response.text();
+            let result = {};
+            try {
+                result = rawText ? JSON.parse(rawText) : {};
+            } catch (_) {
+                throw new Error(`Respons server tidak valid: ${response.status}`);
+            }
 
-            if (result.status === "success") {
+            if (response.ok && result.status === "success") {
                 document.getElementById("display-reg-id").textContent = result.id_registrasi;
                 document.getElementById("form-section").classList.add("hidden");
                 document.getElementById("success-section").classList.remove("hidden");
                 window.scrollTo({ top: 0, behavior: "smooth" });
             } else {
-                alert("Gagal menyimpan pendaftaran: " + (result.message || "Terjadi kesalahan server."));
+                alert("Gagal menyimpan pendaftaran: " + (result.message || `Error ${response.status}`));
             }
         } catch (error) {
             console.error(error);
-            alert("Koneksi ke database gagal. Pastikan deployment Apps Script berstatus 'Anyone' (Siapa saja).");
+            alert("Koneksi ke server gagal. Periksa koneksi internet Anda atau pastikan domain frontend sudah diizinkan pada pengaturan CORS backend.");
         } finally {
             btnSubmit.disabled = false;
             btnSubmit.innerHTML = `<i class="ri-send-plane-fill"></i> Kirim Pendaftaran`;
