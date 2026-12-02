@@ -36,6 +36,7 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 		ID:          id,
 		Name:        req.Name,
 		Speed:       speedVal,
+		SpeedLabel:  req.SpeedLabel,
 		Price:       req.Price,
 		Description: req.Description,
 		IsPopular:   req.IsPopular,
