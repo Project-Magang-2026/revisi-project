@@ -115,50 +115,10 @@
                             <label>Pilih Paket Internet</label>
                             <select id="paket" class="hidden" required>
                                 <option value="">-- Pilih paket layanan --</option>
-                                <option value="Paket 20 Mbps - Rp 150.000/bln">Paket 20 Mbps - Rp 150.000/bln</option>
-                                <option value="Paket 30 Mbps - Rp 200.000/bln">Paket 30 Mbps - Rp 200.000/bln</option>
-                                <option value="Paket 50 Mbps - Rp 275.000/bln">Paket 50 Mbps - Rp 275.000/bln</option>
-                                <option value="Paket 100 Mbps - Rp 380.000/bln">Paket 100 Mbps - Rp 380.000/bln</option>
                             </select>
 
-                            <div class="paket-grid" id="paket-cards">
-                                <div class="paket-card" data-value="Paket 20 Mbps - Rp 150.000/bln">
-                                    <div class="paket-top">
-                                        <span class="paket-speed">20 Mbps</span>
-                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
-                                    </div>
-                                    <div class="paket-price">Rp 150.000<span>/bln</span></div>
-                                    <div class="paket-desc">Ideal untuk 2-4 perangkat</div>
-                                </div>
-
-                                <div class="paket-card popular" data-value="Paket 30 Mbps - Rp 200.000/bln">
-                                    <span class="tag-popular">Favorit</span>
-                                    <div class="paket-top">
-                                        <span class="paket-speed">30 Mbps</span>
-                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
-                                    </div>
-                                    <div class="paket-price">Rp 200.000<span>/bln</span></div>
-                                    <div class="paket-desc">Streaming HD &amp; WFH lancar</div>
-                                </div>
-
-                                <div class="paket-card" data-value="Paket 50 Mbps - Rp 275.000/bln">
-                                    <div class="paket-top">
-                                        <span class="paket-speed">50 Mbps</span>
-                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
-                                    </div>
-                                    <div class="paket-price">Rp 275.000<span>/bln</span></div>
-                                    <div class="paket-desc">Keluarga besar &amp; gaming</div>
-                                </div>
-
-                                <div class="paket-card" data-value="Paket 100 Mbps - Rp 380.000/bln">
-                                    <div class="paket-top">
-                                        <span class="paket-speed">100 Mbps</span>
-                                        <i class="ri-checkbox-blank-circle-line check-icon"></i>
-                                    </div>
-                                    <div class="paket-price">Rp 380.000<span>/bln</span></div>
-                                    <div class="paket-desc">Performa maksimal tanpa batas</div>
-                                </div>
-                            </div>
+                            <!-- Kosong di awal, diisi otomatis dari API backend -->
+                            <div class="paket-grid" id="paket-cards"></div>
                         </div>
                     </div>
                 </div>
@@ -287,7 +247,7 @@
             navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
         }, { passive: true });
 
-        // Logika Pemilihan Kartu Paket (Sinkron dengan Backend API tanpa mengubah tampilan)
+        // Logika Pemilihan Kartu Paket (Kosong di awal, sinkron Backend API, mendukung Mbps & Gbps)
         const hiddenSelect = document.getElementById("paket");
         const paketContainer = document.getElementById("paket-cards");
         let userHasClickedPaket = false;
@@ -298,6 +258,24 @@
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
+        }
+
+        function formatKecepatanReg(pkg) {
+            const explicitLabel = String(pkg.speedLabel || pkg.speed_label || "").trim();
+            if (explicitLabel) return explicitLabel;
+
+            const rawSpeed = String(pkg.speed ?? "").trim();
+            if (/gbps|mbps/i.test(rawSpeed)) return rawSpeed;
+
+            const numericMbps = parseFloat(rawSpeed.replace(",", "."));
+            if (!isNaN(numericMbps) && numericMbps > 0) {
+                if (numericMbps >= 1000) {
+                    const gbps = Number((numericMbps / 1000).toFixed(2));
+                    return `${gbps} Gbps`;
+                }
+                return `${numericMbps} Mbps`;
+            }
+            return String(pkg.name || "-").trim();
         }
 
         function pilihPaket(card, pakaiAnimasi = true, fromUser = false) {
@@ -335,18 +313,21 @@
 
         function terapkanPaketDariURL() {
             const urlParams = new URLSearchParams(window.location.search);
-            const preselected = (urlParams.get("paket") || "").trim();
+            const preselected = (urlParams.get("paket") || "").trim().toLowerCase();
             if (!preselected) return;
 
             const allCards = document.querySelectorAll("#paket-cards .paket-card");
             allCards.forEach((card) => {
-                const pkgId = card.getAttribute("data-id") || "";
-                const pkgSpeed = card.getAttribute("data-speed") || "";
-                const value = card.getAttribute("data-value") || "";
+                const pkgId = (card.getAttribute("data-id") || "").toLowerCase();
+                const pkgSpeed = (card.getAttribute("data-speed") || "").toLowerCase();
+                const pkgLabel = (card.getAttribute("data-speed-label") || "").toLowerCase();
+                const value = (card.getAttribute("data-value") || "").toLowerCase();
+
                 if (
                     pkgId === preselected ||
                     pkgSpeed === preselected ||
-                    value.includes(`${preselected} Mbps`)
+                    pkgLabel === preselected ||
+                    value.includes(preselected)
                 ) {
                     pilihPaket(card, true, false);
                 }
@@ -356,30 +337,46 @@
         async function muatPaketRegistrasi() {
             if (!paketContainer || !hiddenSelect) return;
 
+            paketContainer.innerHTML = `
+                <div class="paket-card" style="grid-column: 1 / -1; text-align: center; cursor: default;">
+                    <div class="paket-desc">Memuat daftar paket internet...</div>
+                </div>
+            `;
+
             try {
                 const baseUrl = (typeof API_BASE_URL !== "undefined"
                     ? API_BASE_URL
                     : "https://revisi-project.onrender.com").replace(/\/$/, "");
 
                 const res = await fetch(`${baseUrl}/api/packages`);
-                if (!res.ok) return;
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
                 const json = await res.json();
                 const packages = Array.isArray(json.data) ? json.data : [];
-                if (packages.length === 0) return;
+
+                if (packages.length === 0) {
+                    hiddenSelect.innerHTML = `<option value="">-- Belum ada paket tersedia --</option>`;
+                    paketContainer.innerHTML = `
+                        <div class="paket-card" style="grid-column: 1 / -1; text-align: center; cursor: default;">
+                            <div class="paket-desc">Belum ada paket internet yang tersedia saat ini.</div>
+                        </div>
+                    `;
+                    return;
+                }
 
                 const previousValue = userHasClickedPaket ? hiddenSelect.value : "";
 
                 hiddenSelect.innerHTML = `<option value="">-- Pilih paket layanan --</option>`;
                 paketContainer.innerHTML = packages.map((pkg) => {
                     const isPopular = Boolean(pkg.isPopular || pkg.is_popular);
-                    const speedNum = String(pkg.speed || "").replace(/\D/g, "");
+                    const speedLabel = formatKecepatanReg(pkg);
                     const priceNum = Number(pkg.price || 0);
                     const priceFormatted = priceNum.toLocaleString("id-ID");
-                    const rawName = String(pkg.name || (speedNum ? `Paket ${speedNum} Mbps` : "Paket Internet")).trim();
-                    const titleWithSpeed = (!speedNum || rawName.toLowerCase().includes("mbps"))
+                    const rawName = String(pkg.name || `Paket ${speedLabel}`).trim();
+                    const hasUnitInName = /gbps|mbps/i.test(rawName);
+                    const titleWithSpeed = (!speedLabel || hasUnitInName)
                         ? rawName
-                        : `${rawName} (${speedNum} Mbps)`;
+                        : `${rawName} (${speedLabel})`;
                     const optionValue = `${titleWithSpeed} - Rp ${priceFormatted}/bln`;
 
                     const opt = document.createElement("option");
@@ -390,11 +387,12 @@
                     return `
                         <div class="paket-card${isPopular ? " popular" : ""}"
                              data-id="${escapeHtmlReg(pkg.id || "")}"
-                             data-speed="${escapeHtmlReg(speedNum)}"
+                             data-speed="${escapeHtmlReg(String(pkg.speed || ""))}"
+                             data-speed-label="${escapeHtmlReg(speedLabel)}"
                              data-value="${escapeHtmlReg(optionValue)}">
                             ${isPopular ? '<span class="tag-popular">Favorit</span>' : ""}
                             <div class="paket-top">
-                                <span class="paket-speed">${escapeHtmlReg(speedNum ? `${speedNum} Mbps` : rawName)}</span>
+                                <span class="paket-speed">${escapeHtmlReg(speedLabel)}</span>
                                 <i class="ri-checkbox-blank-circle-line check-icon"></i>
                             </div>
                             <div class="paket-price">Rp ${priceFormatted}<span>/bln</span></div>
@@ -414,15 +412,15 @@
                 }
             } catch (err) {
                 console.error("Gagal memuat paket dari server:", err);
+                paketContainer.innerHTML = `
+                    <div class="paket-card" style="grid-column: 1 / -1; text-align: center; cursor: default;">
+                        <div class="paket-desc">Gagal memuat daftar paket dari server.</div>
+                    </div>
+                `;
             }
         }
 
-        ikatEventKartuPaket();
-        terapkanPaketDariURL();
-        document.addEventListener("DOMContentLoaded", () => {
-            terapkanPaketDariURL();
-            muatPaketRegistrasi();
-        });
+        document.addEventListener("DOMContentLoaded", muatPaketRegistrasi);
     </script>
 </body>
 
