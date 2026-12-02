@@ -6,6 +6,7 @@ type Package struct {
 	ID          string    `json:"id" firestore:"id"`
 	Name        string    `json:"name" firestore:"name"`
 	Speed       int       `json:"speed" firestore:"speed"`
+	SpeedLabel  string    `json:"speedLabel" firestore:"speedLabel"`
 	Price       int       `json:"price" firestore:"price"`
 	Description string    `json:"description" firestore:"description"`
 	IsPopular   bool      `json:"isPopular" firestore:"isPopular"`
@@ -18,6 +19,7 @@ type Package struct {
 type CreatePackageRequest struct {
 	Name        string      `json:"name"`
 	Speed       interface{} `json:"speed"`
+	SpeedLabel  string      `json:"speedLabel"`
 	Price       int         `json:"price"`
 	Description string      `json:"description"`
 	IsPopular   bool        `json:"isPopular"`
