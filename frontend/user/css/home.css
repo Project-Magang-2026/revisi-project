@@ -1,27 +1,23 @@
-/* Kontainer Utama Landing Page */
+/* Kontainer Utama Home — Sudut bawah rata menyambung ke footer */
 .landing-main {
     width: 100%;
     max-width: 100%;
     background-color: #fbfcfe;
-    border-radius: 26px;
+    border-radius: 26px 26px 0 0;
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.07);
     overflow: hidden;
 }
 
-#home,
-#paket,
-#fitur,
-#kontak {
-    scroll-margin-top: 84px;
-}
-
 /* =========================================================
-   1. HERO SECTION (#home)
+   1. HERO SECTION (HOME — 1 LAYAR PENUH SAAT DIBUKA)
    ========================================================= */
 .hero-section {
     position: relative;
     width: 100%;
-    padding: clamp(36px, 5vw, 64px) clamp(20px, 5vw, 68px) clamp(44px, 5.5vw, 72px);
+    min-height: calc(100dvh - 76px);
+    display: flex;
+    align-items: center;
+    padding: clamp(32px, 4vw, 56px) clamp(20px, 5vw, 68px);
     border-bottom: 1px solid var(--border-soft);
 }
 
@@ -35,14 +31,11 @@
     gap: clamp(28px, 4.5vw, 60px);
 }
 
-/* Blob Dekoratif Latar Mengambang Halus */
 @keyframes floatBlob {
-
     0%,
     100% {
         transform: translate3d(0, 0, 0) scale(1);
     }
-
     50% {
         transform: translate3d(0, -10px, 0) scale(1.03);
     }
@@ -327,27 +320,18 @@
 }
 
 /* =========================================================
-   2 & 3. LANDING SECTIONS (#paket & #fitur)
+   2. SECTION FITUR DI HOME
    ========================================================= */
 .landing-section {
     width: 100%;
-    padding: clamp(44px, 5.5vw, 72px) clamp(20px, 5vw, 68px);
-}
-
-#paket {
-    background-color: #ffffff;
-    border-bottom: 1px solid var(--border-soft);
-}
-
-#fitur {
+    padding: clamp(48px, 6vw, 76px) clamp(20px, 5vw, 68px);
     background-color: #fbfcfe;
-    padding-bottom: clamp(56px, 6.5vw, 84px);
 }
 
 .section-center-head {
     text-align: center;
     max-width: 640px;
-    margin: 0 auto clamp(28px, 3.5vw, 42px);
+    margin: 0 auto clamp(28px, 3.5vw, 40px);
 }
 
 .section-center-head h2 {
@@ -366,7 +350,93 @@
     color: var(--text-muted);
 }
 
-/* Grid 4 Kartu Paket Internet */
+.fitur-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.fitur-box {
+    background-color: #ffffff;
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 22px 20px;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.24s ease,
+        box-shadow 0.24s ease;
+}
+
+.fitur-box:hover {
+    border-color: rgba(30, 34, 122, 0.35);
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
+}
+
+.fitur-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 14px;
+}
+
+.fitur-ico.navy {
+    background-color: #eef0fb;
+    color: var(--brand-navy);
+}
+
+.fitur-ico.sky {
+    background-color: #e0f2fe;
+    color: #0284c7;
+}
+
+.fitur-ico.emerald {
+    background-color: #d1fae5;
+    color: #047857;
+}
+
+.fitur-ico.amber {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.fitur-ico.red {
+    background-color: #fee2e2;
+    color: var(--brand-red);
+}
+
+.fitur-ico.slate {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.fitur-box h3 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--text-dark);
+    margin-bottom: 7px;
+}
+
+.fitur-box p {
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+/* =========================================================
+   3. HALAMAN PAKET TERPISAH (user/paket.html)
+   ========================================================= */
+.paket-page-wrap {
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding-top: clamp(6px, 1.5vw, 16px);
+}
+
 .paket-grid-4 {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -532,82 +602,43 @@
     background-color: var(--brand-navy-dark);
 }
 
-/* Grid 6 Kartu Fitur */
-.fitur-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.fitur-box {
-    background-color: #ffffff;
+.paket-info-bar {
+    margin-top: 22px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background-color: #f8fafc;
     border: 1px solid var(--border-soft);
-    border-radius: 18px;
-    padding: 22px 20px;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.24s ease,
-        box-shadow 0.24s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
 }
 
-.fitur-box:hover {
-    border-color: rgba(30, 34, 122, 0.35);
-    transform: translateY(-3px);
-    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
-}
-
-.fitur-ico {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+.paket-info-bar span {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    font-size: 1.25rem;
-    margin-bottom: 14px;
+    gap: 7px;
 }
 
-.fitur-ico.navy {
-    background-color: #eef0fb;
+.paket-info-bar i {
+    color: var(--success);
+    font-size: 1.05rem;
+}
+
+.paket-info-bar a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
     color: var(--brand-navy);
+    text-decoration: none;
 }
 
-.fitur-ico.sky {
-    background-color: #e0f2fe;
-    color: #0284c7;
-}
-
-.fitur-ico.emerald {
-    background-color: #d1fae5;
-    color: #047857;
-}
-
-.fitur-ico.amber {
-    background-color: #fef3c7;
-    color: #b45309;
-}
-
-.fitur-ico.red {
-    background-color: #fee2e2;
-    color: var(--brand-red);
-}
-
-.fitur-ico.slate {
-    background-color: #e2e8f0;
-    color: #334155;
-}
-
-.fitur-box h3 {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 1.02rem;
-    font-weight: 800;
-    color: var(--text-dark);
-    margin-bottom: 7px;
-}
-
-.fitur-box p {
-    font-size: 0.85rem;
-    line-height: 1.55;
-    color: var(--text-muted);
+.paket-info-bar a:hover {
+    text-decoration: underline;
 }
 
 /* =========================================================
@@ -624,6 +655,11 @@
 }
 
 @media (max-width: 900px) {
+    .hero-section {
+        min-height: auto;
+        display: block;
+    }
+
     .hero-grid {
         grid-template-columns: 1fr;
         gap: 28px;
@@ -646,7 +682,7 @@
 
 @media (max-width: 640px) {
     .landing-main {
-        border-radius: 18px;
+        border-radius: 18px 18px 0 0;
     }
 
     .hero-section,

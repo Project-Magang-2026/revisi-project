@@ -27,10 +27,9 @@
 
 <body>
     <div class="page-wrapper">
-        <!-- Navbar: Mentok Pojok Kiri & Kanan Sejajar Kartu Utama -->
-        <header class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="flex items-center justify-between w-full gap-2 min-h-[42px]">
-                <!-- Kiri: Logo -->
+        <!-- Navbar Sticky -->
+        <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
+            <div class="relative flex items-center justify-between w-full gap-2 min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -40,69 +39,52 @@
                     </a>
                 </div>
 
-                <!-- Kanan: Kapsul Menu (Urutan: Home, Paket, Fitur, Kontak, Registrasi, Cek Status) -->
                 <nav id="floating-nav-pill"
-                    class="relative z-10 ml-auto flex items-center gap-1 sm:gap-1.5 lg:gap-2 bg-white/95 backdrop-blur-md border border-slate-200/90 px-1.5 sm:px-2.5 lg:px-3 py-1 sm:py-1.5 rounded-full shadow-md origin-left transition-all duration-300 ease-out opacity-0 -translate-x-8 scale-x-90 pointer-events-none lg:opacity-100 lg:translate-x-0 lg:scale-x-100 lg:pointer-events-auto">
-                    <a href="#home" data-scroll-target="home"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                    class="absolute top-full left-0 right-0 mt-2 z-10 w-full grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-lg origin-top transition-all duration-300 ease-out opacity-0 -translate-y-3 scale-y-90 pointer-events-none sm:static sm:mt-0 sm:w-auto sm:ml-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md sm:origin-center sm:opacity-100 sm:translate-y-0 sm:scale-y-100 sm:pointer-events-auto">
+                    <a href="../index.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Home
                     </a>
-                    <a href="#paket" data-scroll-target="paket"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    <a href="paket.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Paket
                     </a>
-                    <a href="#fitur" data-scroll-target="fitur"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Fitur
-                    </a>
-                    <a href="#kontak" data-scroll-target="kontak"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Kontak
-                    </a>
-                    <a href="user/registrasi.html"
-                        class="px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    <a href="registrasi.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Registrasi
                     </a>
-                    <a href="user/status.html"
-                        class="px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    <a href="status.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
                         Cek Status
                     </a>
                 </nav>
             </div>
         </header>
 
-        <!-- Kartu Utama -->
+        <!-- Kartu Utama Cek Status -->
         <section class="card anim-enter anim-d1">
-            <div class="w-full max-w-5xl mx-auto">
-                <div class="status-search-panel anim-enter anim-d2">
-                    <div class="section-head">
-                        <div class="head-badge-row">
-                            <span class="service-pill"><i class="ri-radar-line"></i> Pelacakan Instalasi</span>
-                            <span class="live-status-hint"><span class="pulse-dot"></span> Real-time</span>
-                        </div>
-                        <h2>Cek Status Pemasangan</h2>
-                        <p>Masukkan <strong>ID Registrasi</strong> (contoh: <code>REG-123456</code>) atau <strong>No. HP
-                                / WhatsApp</strong> yang terdaftar.</p>
-                    </div>
-
-                    <form id="check-status-form">
-                        <div class="form-group">
-                            <label for="query-input">ID Registrasi atau No. HP / WhatsApp</label>
-                            <div class="search-bar-unified">
-                                <div class="input-box">
-                                    <i class="ri-search-2-line input-icon"></i>
-                                    <input type="text" id="query-input"
-                                        placeholder="Contoh: REG-482910 atau 081234567890" required>
-                                </div>
-                                <button type="submit" id="btn-cek" class="btn-primary">
-                                    <i class="ri-search-eye-line"></i> Cek Status
-                                </button>
-                            </div>
-                        </div>
-                    </form>
+            <div class="status-container">
+                <div class="section-head">
+                    <h2>Cek Status Pemasangan</h2>
+                    <p>Masukkan <strong>ID Registrasi</strong> (contoh: <span class="code-sample">REG-123456</span>) atau <strong>No. HP / WhatsApp</strong> yang terdaftar.</p>
                 </div>
 
-                <div id="status-alert" class="alert-box hidden anim-enter"></div>
+                <form id="check-status-form" class="status-search-box" novalidate>
+                    <div class="form-group">
+                        <label for="query-input">ID Registrasi atau No. HP / WhatsApp</label>
+                        <div class="search-row">
+                            <div class="input-box">
+                                <i class="ri-search-line input-icon"></i>
+                                <input type="text" id="query-input" placeholder="Contoh: REG-123456 atau 081234567890" required>
+                            </div>
+                            <button type="submit" id="btn-cek" class="btn-primary btn-search">
+                                <i class="ri-search-eye-line"></i> Cek Status
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="status-alert" class="alert-box hidden"></div>
 
                 <div id="status-result" class="status-result hidden anim-enter">
                     <div class="result-header">
@@ -113,24 +95,20 @@
                         <span id="res-badge" class="status-badge">Menunggu Jadwal</span>
                     </div>
 
-                    <!-- Timeline 4 Tahap (Grid 2x2 Simetris) -->
-                    <!-- Tasklist Progres Pemasangan (Step-by-Step) -->
+                    <!-- Tasklist 4 Tahap Pemasangan -->
                     <div class="timeline tasklist-timeline" id="status-timeline">
-                        <!-- Step 1: Menunggu Persetujuan Admin -->
+                        <!-- 1. Menunggu Jadwal -->
                         <div class="timeline-step" data-step="1">
                             <div class="step-dot" id="step-icon-1">
-                                <!-- Icon Menunggu Diproses/Disetujui Admin -->
-                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
                                     <path d="M21 3v5h-5" />
                                     <polyline points="12 7 12 12 15 14" />
                                 </svg>
                             </div>
                             <div class="step-info">
-                                <strong>1. Menunggu Persetujuan Admin</strong>
-                                <span id="step-desc-1">Data pendaftaran diterima, menunggu pengecekan &amp; persetujuan
-                                    admin.</span>
+                                <strong>Menunggu Jadwal</strong>
+                                <span id="step-desc-1">Data pendaftaran diterima, menunggu persetujuan &amp; penjadwalan admin.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-1">Menunggu</span>
@@ -138,15 +116,14 @@
                             </div>
                         </div>
 
-                        <!-- Step 2: Terjadwal -->
+                        <!-- 2. Dijadwalkan -->
                         <div class="timeline-step" data-step="2">
                             <div class="step-dot" id="step-icon-2">
                                 <i class="ri-calendar-check-line"></i>
                             </div>
                             <div class="step-info">
-                                <strong>2. Jadwal Pemasangan Ditetapkan</strong>
-                                <span id="step-desc-2">Jadwal pemasangan &amp; tim teknisi lapangan telah
-                                    ditentukan.</span>
+                                <strong>Dijadwalkan</strong>
+                                <span id="step-desc-2">Jadwal pemasangan &amp; tim teknisi lapangan telah ditetapkan admin.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-2">Menunggu</span>
@@ -154,12 +131,10 @@
                             </div>
                         </div>
 
-                        <!-- Step 3: Progres Teknisi Lapangan -->
+                        <!-- 3. Progres -->
                         <div class="timeline-step" data-step="3">
                             <div class="step-dot" id="step-icon-3">
-                                <!-- Icon Progres Teknisi (Gear + Panah Berputar) -->
-                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <svg class="task-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                                     <g class="spin-arrows">
                                         <path d="M20.5 11A8.5 8.5 0 0 0 6.2 4.8" />
                                         <polyline points="6 2.5 6 5.2 8.7 5.2" />
@@ -167,14 +142,12 @@
                                         <polyline points="18 21.5 18 18.8 15.3 18.8" />
                                     </g>
                                     <circle cx="12" cy="12" r="2.2" />
-                                    <path
-                                        d="M12 7.8v1.1M12 15.1v1.1M7.8 12h1.1M15.1 12h1.1M9 9l.8.8M14.2 14.2l.8.8M15 9l-.8.8M9.8 14.2l-.8.8" />
+                                    <path d="M12 7.8v1.1M12 15.1v1.1M7.8 12h1.1M15.1 12h1.1M9 9l.8.8M14.2 14.2l.8.8M15 9l-.8.8M9.8 14.2l-.8.8" />
                                 </svg>
                             </div>
                             <div class="step-info">
-                                <strong>3. Progres Instalasi Teknisi</strong>
-                                <span id="step-desc-3">Teknisi lapangan melakukan penarikan kabel &amp; pemasangan
-                                    perangkat di lokasi.</span>
+                                <strong>Progres</strong>
+                                <span id="step-desc-3">Teknisi lapangan sedang melakukan instalasi &amp; pengecekan jaringan di lokasi.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-3">Menunggu</span>
@@ -182,15 +155,14 @@
                             </div>
                         </div>
 
-                        <!-- Step 4: Selesai & Layanan Aktif -->
+                        <!-- 4. Selesai -->
                         <div class="timeline-step" data-step="4">
                             <div class="step-dot" id="step-icon-4">
                                 <i class="ri-wifi-line"></i>
                             </div>
                             <div class="step-info">
-                                <strong>4. Instalasi Selesai &amp; Internet Aktif</strong>
-                                <span id="step-desc-4">Verifikasi kualitas sinyal selesai dan layanan internet siap
-                                    digunakan.</span>
+                                <strong>Selesai</strong>
+                                <span id="step-desc-4">Instalasi terverifikasi SOP dan layanan internet Mi-Media sudah aktif.</span>
                             </div>
                             <div class="task-right">
                                 <span class="task-state-pill" id="step-pill-4">Menunggu</span>
@@ -201,7 +173,6 @@
 
                     <!-- Pembungkus 2 Kolom: Kiri Data Pelanggan, Kanan Jadwal & Hasil Instalasi -->
                     <div class="result-bottom-grid">
-                        <!-- Kiri: Data Pelanggan -->
                         <div class="detail-grid">
                             <div class="detail-item">
                                 <span>Nama Pelanggan</span>
@@ -224,7 +195,6 @@
                             </div>
                         </div>
 
-                        <!-- Kanan: Jadwal, Tim Teknisi & Hasil Verifikasi (Muncul Setelah Di-ACC Admin) -->
                         <div id="schedule-section" class="schedule-box hidden">
                             <div class="schedule-head">
                                 <span class="schedule-title">
@@ -250,7 +220,6 @@
                                 </div>
                             </div>
 
-                            <!-- Info Teknis & Pembayaran dari Leader / Admin (Otomatis muncul jika tersedia) -->
                             <div id="res-tech-meta" class="schedule-tech-meta hidden">
                                 <span id="res-odp-pill" class="tech-pill hidden">
                                     <i class="ri-router-line"></i> <b id="res-odp">-</b>
@@ -276,29 +245,28 @@
 
     <script src="./js/config.js"></script>
     <script src="./js/status.js"></script>
-    <script>
+    <script>    
         const navPill = document.getElementById("floating-nav-pill");
         const logoTrigger = document.getElementById("brand-logo-trigger");
         let navHideTimer = null;
 
         function bukaNavbarMobile() {
             if (!navPill) return;
-            navPill.classList.remove("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
-            navPill.classList.add("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
-
+            navPill.classList.remove("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
+            navPill.classList.add("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
             clearTimeout(navHideTimer);
             navHideTimer = setTimeout(tutupNavbarMobile, 4000);
         }
 
         function tutupNavbarMobile() {
             if (!navPill) return;
-            navPill.classList.remove("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
-            navPill.classList.add("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+            navPill.classList.remove("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
+            navPill.classList.add("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
         }
 
         if (logoTrigger && navPill) {
             logoTrigger.addEventListener("click", (e) => {
-                if (window.innerWidth < 768) {
+                if (window.innerWidth < 640) {
                     e.preventDefault();
                     const sedangTerbuka = navPill.classList.contains("opacity-100");
                     if (sedangTerbuka) {
@@ -311,7 +279,7 @@
             });
 
             document.addEventListener("click", (e) => {
-                if (window.innerWidth < 768 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
                     clearTimeout(navHideTimer);
                     tutupNavbarMobile();
                 }

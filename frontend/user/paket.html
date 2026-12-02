@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paket Internet | Mi-Media</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/home.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            corePlugins: {
+                preflight: false,
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar Sticky -->
+        <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
+            <div class="relative flex items-center justify-between w-full gap-2 min-h-[42px]">
+                <div class="relative z-20 flex items-center justify-start shrink-0">
+                    <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
+                        class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
+                        <img src="../assets/logo-mimedia.png" alt="Logo Mi-Media"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="brand-fallback" style="display:none;">Mi-<span>Media</span></span>
+                    </a>
+                </div>
+
+                <nav id="floating-nav-pill"
+                    class="absolute top-full left-0 right-0 mt-2 z-10 w-full grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-lg origin-top transition-all duration-300 ease-out opacity-0 -translate-y-3 scale-y-90 pointer-events-none sm:static sm:mt-0 sm:w-auto sm:ml-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md sm:origin-center sm:opacity-100 sm:translate-y-0 sm:scale-y-100 sm:pointer-events-auto">
+                    <a href="../index.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Home
+                    </a>
+                    <a href="paket.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Paket
+                    </a>
+                    <a href="registrasi.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Registrasi
+                    </a>
+                    <a href="status.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                        Cek Status
+                    </a>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Kartu Utama Halaman Paket -->
+        <section class="card anim-enter anim-d1">
+            <div class="paket-page-wrap">
+                <div class="section-center-head anim-enter anim-d2">
+                    <span class="service-pill">
+                        <i class="ri-router-line"></i> Pilihan Paket Internet
+                    </span>
+                    <h2>Pilih kecepatan sesuai <span class="text-accent">kebutuhan Anda</span></h2>
+                    <p>Semua paket menggunakan jaringan 100% Fiber Optic tanpa batas kuota (Unlimited) dengan dukungan teknis lokal.</p>
+                </div>
+
+                <div class="paket-grid-4 anim-enter anim-d3">
+                    <!-- Paket 20 Mbps -->
+                    <div class="paket-card-item">
+                        <div>
+                            <div class="pk-header">
+                                <span class="pk-badge">Hemat</span>
+                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
+                            </div>
+                            <div class="pk-speed">20 Mbps</div>
+                            <div class="pk-price">Rp 150.000<span>/bln</span></div>
+                            <p class="pk-tagline">Ideal untuk kebutuhan browsing, media sosial, dan 2 – 4 perangkat.</p>
+                            <ul class="pk-features">
+                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
+                                <li><i class="ri-check-line"></i> 100% Kabel Fiber Optic</li>
+                                <li><i class="ri-check-line"></i> Gratis penjadwalan survei</li>
+                            </ul>
+                        </div>
+                        <a href="registrasi.html?paket=20" class="btn-paket-select">
+                            Pilih Paket <i class="ri-arrow-right-line"></i>
+                        </a>
+                    </div>
+
+                    <!-- Paket 30 Mbps (Favorit) -->
+                    <div class="paket-card-item popular">
+                        <span class="tag-popular">Paling Favorit</span>
+                        <div>
+                            <div class="pk-header">
+                                <span class="pk-badge navy">Populer</span>
+                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
+                            </div>
+                            <div class="pk-speed">30 Mbps</div>
+                            <div class="pk-price">Rp 200.000<span>/bln</span></div>
+                            <p class="pk-tagline">Streaming video HD, meeting online, dan WFH lancar bersamaan.</p>
+                            <ul class="pk-features">
+                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
+                                <li><i class="ri-check-line"></i> Stabil untuk 5 – 7 perangkat</li>
+                                <li><i class="ri-check-line"></i> Prioritas penjadwalan teknisi</li>
+                            </ul>
+                        </div>
+                        <a href="registrasi.html?paket=30" class="btn-paket-select primary">
+                            Pilih Paket <i class="ri-arrow-right-line"></i>
+                        </a>
+                    </div>
+
+                    <!-- Paket 50 Mbps -->
+                    <div class="paket-card-item">
+                        <div>
+                            <div class="pk-header">
+                                <span class="pk-badge">Keluarga</span>
+                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
+                            </div>
+                            <div class="pk-speed">50 Mbps</div>
+                            <div class="pk-price">Rp 275.000<span>/bln</span></div>
+                            <p class="pk-tagline">Nyaman untuk keluarga besar, smart TV 4K, dan bermain game online.</p>
+                            <ul class="pk-features">
+                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
+                                <li><i class="ri-check-line"></i> Latensi rendah &amp; koneksi stabil</li>
+                                <li><i class="ri-check-line"></i> Optimal hingga 10 perangkat</li>
+                            </ul>
+                        </div>
+                        <a href="registrasi.html?paket=50" class="btn-paket-select">
+                            Pilih Paket <i class="ri-arrow-right-line"></i>
+                        </a>
+                    </div>
+
+                    <!-- Paket 100 Mbps -->
+                    <div class="paket-card-item">
+                        <div>
+                            <div class="pk-header">
+                                <span class="pk-badge">Pro &amp; Usaha</span>
+                                <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
+                            </div>
+                            <div class="pk-speed">100 Mbps</div>
+                            <div class="pk-price">Rp 380.000<span>/bln</span></div>
+                            <p class="pk-tagline">Performa maksimal tanpa batas untuk rumah padat aktivitas maupun kantor.</p>
+                            <ul class="pk-features">
+                                <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
+                                <li><i class="ri-check-line"></i> Upload &amp; download cepat</li>
+                                <li><i class="ri-check-line"></i> Dukungan teknis respons cepat</li>
+                            </ul>
+                        </div>
+                        <a href="registrasi.html?paket=100" class="btn-paket-select">
+                            Pilih Paket <i class="ri-arrow-right-line"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Catatan Bawah Paket -->
+                <div class="paket-info-bar anim-enter anim-d4">
+                    <span>
+                        <i class="ri-shield-check-fill"></i>
+                        Gratis survei titik lokasi dan pengecekan jaringan ODP sebelum instalasi dilakukan.
+                    </span>
+                    <a href="status.html">Cek Status Pemasangan <i class="ri-arrow-right-up-line"></i></a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const navPill = document.getElementById("floating-nav-pill");
+        const logoTrigger = document.getElementById("brand-logo-trigger");
+        let navHideTimer = null;
+
+        function bukaNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
+            navPill.classList.add("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
+            clearTimeout(navHideTimer);
+            navHideTimer = setTimeout(tutupNavbarMobile, 4000);
+        }
+
+        function tutupNavbarMobile() {
+            if (!navPill) return;
+            navPill.classList.remove("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
+            navPill.classList.add("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
+        }
+
+        if (logoTrigger && navPill) {
+            logoTrigger.addEventListener("click", (e) => {
+                if (window.innerWidth < 640) {
+                    e.preventDefault();
+                    const sedangTerbuka = navPill.classList.contains("opacity-100");
+                    if (sedangTerbuka) {
+                        clearTimeout(navHideTimer);
+                        tutupNavbarMobile();
+                    } else {
+                        bukaNavbarMobile();
+                    }
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                    clearTimeout(navHideTimer);
+                    tutupNavbarMobile();
+                }
+            });
+        }
+
+        window.addEventListener("scroll", () => {
+            if (!navPill) return;
+            navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
+        }, { passive: true });
+    </script>
+</body>
+
+</html>

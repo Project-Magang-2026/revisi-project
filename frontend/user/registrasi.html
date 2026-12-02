@@ -28,14 +28,9 @@
 
 <body>
     <div class="page-wrapper">
-        <!-- Navbar Terpisah & Melayang -->
-        <!-- Navbar Terpisah & Melayang -->
-        <!-- Navbar Terpisah & Melayang -->
-        <!-- Navbar Terpisah & Melayang -->
-        <!-- Navbar: Mentok Pojok Kiri & Kanan Sejajar Kartu Utama -->
-        <header class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="flex items-center justify-between w-full gap-2 min-h-[42px]">
-                <!-- Kiri: Logo -->
+        <!-- Navbar Sticky -->
+        <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
+            <div class="relative flex items-center justify-between w-full gap-2 min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -45,37 +40,28 @@
                     </a>
                 </div>
 
-                <!-- Kanan: Kapsul Menu -->
-                <!-- Kanan: Kapsul Menu (Urutan: Home, Paket, Fitur, Kontak, Registrasi, Cek Status) -->
                 <nav id="floating-nav-pill"
-                    class="relative z-10 ml-auto flex items-center gap-1 sm:gap-1.5 lg:gap-2 bg-white/95 backdrop-blur-md border border-slate-200/90 px-1.5 sm:px-2.5 lg:px-3 py-1 sm:py-1.5 rounded-full shadow-md origin-left transition-all duration-300 ease-out opacity-0 -translate-x-8 scale-x-90 pointer-events-none lg:opacity-100 lg:translate-x-0 lg:scale-x-100 lg:pointer-events-auto">
-                    <a href="#home" data-scroll-target="home"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                    class="absolute top-full left-0 right-0 mt-2 z-10 w-full grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-lg origin-top transition-all duration-300 ease-out opacity-0 -translate-y-3 scale-y-90 pointer-events-none sm:static sm:mt-0 sm:w-auto sm:ml-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md sm:origin-center sm:opacity-100 sm:translate-y-0 sm:scale-y-100 sm:pointer-events-auto">
+                    <a href="../index.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Home
                     </a>
-                    <a href="#paket" data-scroll-target="paket"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    <a href="paket.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Paket
                     </a>
-                    <a href="#fitur" data-scroll-target="fitur"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Fitur
-                    </a>
-                    <a href="#kontak" data-scroll-target="kontak"
-                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
-                        Kontak
-                    </a>
-                    <a href="user/registrasi.html"
-                        class="px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    <a href="registrasi.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Registrasi
                     </a>
-                    <a href="user/status.html"
-                        class="px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    <a href="status.html"
+                        class="flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-5 py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
                         Cek Status
                     </a>
                 </nav>
             </div>
         </header>
+
         <!-- Kartu Utama -->
         <section class="card anim-enter anim-d1" id="form-section">
             <!-- Header Form -->
@@ -101,7 +87,7 @@
                     <div class="panel-box">
                         <div class="panel-title">
                             <span class="step-num">1</span>
-                            <h3>Identitas & Paket Layanan</h3>
+                            <h3>Identitas &amp; Paket Layanan</h3>
                         </div>
 
                         <div class="form-group">
@@ -147,7 +133,7 @@
                                         <i class="ri-checkbox-blank-circle-line check-icon"></i>
                                     </div>
                                     <div class="paket-price">Rp 200.000<span>/bln</span></div>
-                                    <div class="paket-desc">Streaming HD & WFH lancar</div>
+                                    <div class="paket-desc">Streaming HD &amp; WFH lancar</div>
                                 </div>
 
                                 <div class="paket-card" data-value="Paket 50 Mbps - Rp 275.000/bln">
@@ -156,7 +142,7 @@
                                         <i class="ri-checkbox-blank-circle-line check-icon"></i>
                                     </div>
                                     <div class="paket-price">Rp 275.000<span>/bln</span></div>
-                                    <div class="paket-desc">Keluarga besar & gaming</div>
+                                    <div class="paket-desc">Keluarga besar &amp; gaming</div>
                                 </div>
 
                                 <div class="paket-card" data-value="Paket 100 Mbps - Rp 380.000/bln">
@@ -256,21 +242,21 @@
 
         function bukaNavbarMobile() {
             if (!navPill) return;
-            navPill.classList.remove("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
-            navPill.classList.add("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
+            navPill.classList.remove("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
+            navPill.classList.add("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
             clearTimeout(navHideTimer);
             navHideTimer = setTimeout(tutupNavbarMobile, 4000);
         }
 
         function tutupNavbarMobile() {
             if (!navPill) return;
-            navPill.classList.remove("opacity-100", "translate-x-0", "scale-x-100", "pointer-events-auto");
-            navPill.classList.add("opacity-0", "-translate-x-8", "scale-x-90", "pointer-events-none");
+            navPill.classList.remove("opacity-100", "translate-y-0", "scale-y-100", "pointer-events-auto");
+            navPill.classList.add("opacity-0", "-translate-y-3", "scale-y-90", "pointer-events-none");
         }
 
         if (logoTrigger && navPill) {
             logoTrigger.addEventListener("click", (e) => {
-                if (window.innerWidth < 768) {
+                if (window.innerWidth < 640) {
                     e.preventDefault();
                     const sedangTerbuka = navPill.classList.contains("opacity-100");
                     if (sedangTerbuka) {
@@ -283,12 +269,17 @@
             });
 
             document.addEventListener("click", (e) => {
-                if (window.innerWidth < 768 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
+                if (window.innerWidth < 640 && !logoTrigger.contains(e.target) && !navPill.contains(e.target)) {
                     clearTimeout(navHideTimer);
                     tutupNavbarMobile();
                 }
             });
         }
+
+        window.addEventListener("scroll", () => {
+            if (!navPill) return;
+            navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
+        }, { passive: true });
 
         window.addEventListener("scroll", () => {
             if (!navPill) return;
@@ -340,7 +331,6 @@
             });
         }
 
-        // Jalankan saat DOM siap & setelah semua script selesai agar tidak ketimpa reset form
         document.addEventListener("DOMContentLoaded", terapkanPaketDariURL);
         window.addEventListener("load", terapkanPaketDariURL);
         terapkanPaketDariURL();
