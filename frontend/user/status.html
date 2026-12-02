@@ -67,7 +67,7 @@
         </header>
 
         <!-- Kartu Utama Cek Status -->
-        <section class="card anim-enter anim-d1">
+        <section class="card status-card-shell anim-enter anim-d1">
             <div class="status-container">
                 <div class="section-head">
                     <h2>Cek Status Pemasangan</h2>
@@ -93,15 +93,8 @@
 
                 <div id="status-alert" class="alert-box hidden"></div>
 
+                <!-- Hasil Pencarian (Tersembunyi sampai tombol Cek Status diklik) -->
                 <div id="status-result" class="status-result hidden anim-enter">
-                    <div class="result-header">
-                        <div>
-                            <span class="meta-label">ID Registrasi</span>
-                            <h3 id="res-id">REG-000000</h3>
-                        </div>
-                        <span id="res-badge" class="status-badge">Menunggu Jadwal</span>
-                    </div>
-
                     <!-- Tasklist 4 Tahap Pemasangan -->
                     <div class="timeline tasklist-timeline" id="status-timeline">
                         <!-- 1. Menunggu Jadwal -->

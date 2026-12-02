@@ -195,6 +195,9 @@ function displayResult(data) {
       } else if (bayarPill) {
         bayarPill.classList.add("hidden");
       }
+      if (techMetaBox) {
+        techMetaBox.classList.toggle("hidden", !hasTechMeta);
+      }
 
       // Catatan Teknis
       const catatanBox = document.getElementById("res-catatan-box");
