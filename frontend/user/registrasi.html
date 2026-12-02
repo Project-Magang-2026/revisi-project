@@ -46,18 +46,31 @@
                 </div>
 
                 <!-- Kanan: Kapsul Menu -->
+                <!-- Kanan: Kapsul Menu (Urutan: Home, Paket, Fitur, Kontak, Registrasi, Cek Status) -->
                 <nav id="floating-nav-pill"
-                    class="relative z-10 ml-auto flex items-center gap-1 sm:gap-2.5 lg:gap-4 bg-white/95 backdrop-blur-md border border-slate-200/90 px-1.5 sm:px-3 lg:px-4 py-1 sm:py-1.5 rounded-full shadow-md origin-left transition-all duration-300 ease-out opacity-0 -translate-x-8 scale-x-90 pointer-events-none lg:opacity-100 lg:translate-x-0 lg:scale-x-100 lg:pointer-events-auto">
-                    <a href="../index.html"
-                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    class="relative z-10 ml-auto flex items-center gap-1 sm:gap-1.5 lg:gap-2 bg-white/95 backdrop-blur-md border border-slate-200/90 px-1.5 sm:px-2.5 lg:px-3 py-1 sm:py-1.5 rounded-full shadow-md origin-left transition-all duration-300 ease-out opacity-0 -translate-x-8 scale-x-90 pointer-events-none lg:opacity-100 lg:translate-x-0 lg:scale-x-100 lg:pointer-events-auto">
+                    <a href="#home" data-scroll-target="home"
+                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
                         Home
                     </a>
-                    <a href="registrasi.html"
-                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold bg-[#1e227a] text-white no-underline whitespace-nowrap shadow-sm transition-all duration-200">
+                    <a href="#paket" data-scroll-target="paket"
+                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Paket
+                    </a>
+                    <a href="#fitur" data-scroll-target="fitur"
+                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Fitur
+                    </a>
+                    <a href="#kontak" data-scroll-target="kontak"
+                        class="nav-scroll-link px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                        Kontak
+                    </a>
+                    <a href="user/registrasi.html"
+                        class="px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Registrasi
                     </a>
-                    <a href="status.html"
-                        class="px-2.5 sm:px-4 lg:px-5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
+                    <a href="user/status.html"
+                        class="px-2.5 sm:px-3.5 lg:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-medium text-slate-600 hover:text-[#1e227a] hover:bg-slate-100 no-underline whitespace-nowrap transition-all duration-200">
                         Cek Status
                     </a>
                 </nav>
