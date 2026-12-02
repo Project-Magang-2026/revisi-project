@@ -78,7 +78,7 @@
                         teknis lokal.</p>
                 </div>
 
-                <div class="paket-grid-4 anim-enter anim-d3">
+                <div class="paket-grid-4 anim-enter anim-d3" id="paket-list">
                     <!-- Paket 20 Mbps -->
                     <div class="paket-card-item">
                         <div>
@@ -178,6 +178,7 @@
         </section>
     </div>
 
+    <script src="./js/config.js"></script>
     <script>
         const navCollapse = document.getElementById("mobile-nav-collapse");
         const navPill = document.getElementById("floating-nav-pill");
@@ -224,6 +225,72 @@
             if (!navPill) return;
             navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
         }, { passive: true });
+
+        // Sinkronisasi daftar paket dinamis dari backend tanpa mengubah tampilan kartu
+        function escapeHtmlPaket(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        async function muatDaftarPaket() {
+            const container = document.getElementById("paket-list");
+            if (!container) return;
+
+            try {
+                const baseUrl = (typeof API_BASE_URL !== "undefined"
+                    ? API_BASE_URL
+                    : "https://revisi-project.onrender.com").replace(/\/$/, "");
+
+                const res = await fetch(`${baseUrl}/api/packages`);
+                if (!res.ok) return;
+
+                const json = await res.json();
+                const packages = Array.isArray(json.data) ? json.data : [];
+                if (packages.length === 0) return;
+
+                container.innerHTML = packages.map((pkg) => {
+                    const isPopular = Boolean(pkg.isPopular || pkg.is_popular);
+                    const speedNum = String(pkg.speed || "").replace(/\D/g, "");
+                    const speedLabel = speedNum ? `${escapeHtmlPaket(speedNum)} Mbps` : escapeHtmlPaket(pkg.name || "-");
+                    const priceFormatted = Number(pkg.price || 0).toLocaleString("id-ID");
+                    const badgeLabel = escapeHtmlPaket(pkg.name || (isPopular ? "Populer" : "Fiber"));
+                    const descText = escapeHtmlPaket(
+                        pkg.description || "Koneksi 100% Fiber Optic stabil tanpa batas kuota."
+                    );
+                    const paramTarget = encodeURIComponent(pkg.id || speedNum || pkg.name || "");
+
+                    return `
+                        <div class="paket-card-item${isPopular ? " popular" : ""}">
+                            ${isPopular ? '<span class="tag-popular">Paling Favorit</span>' : ""}
+                            <div>
+                                <div class="pk-header">
+                                    <span class="pk-badge${isPopular ? " navy" : ""}">${badgeLabel}</span>
+                                    <span class="pk-survei"><i class="ri-map-pin-2-line"></i> Survei Gratis</span>
+                                </div>
+                                <div class="pk-speed">${speedLabel}</div>
+                                <div class="pk-price">Rp ${priceFormatted}<span>/bln</span></div>
+                                <p class="pk-tagline">${descText}</p>
+                                <ul class="pk-features">
+                                    <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
+                                    <li><i class="ri-check-line"></i> 100% Kabel Fiber Optic</li>
+                                    <li><i class="ri-check-line"></i> Gratis penjadwalan survei</li>
+                                </ul>
+                            </div>
+                            <a href="registrasi.html?paket=${paramTarget}" class="btn-paket-select${isPopular ? " primary" : ""}">
+                                Pilih Paket <i class="ri-arrow-right-line"></i>
+                            </a>
+                        </div>
+                    `;
+                }).join("");
+            } catch (err) {
+                console.error("Gagal memuat paket dari server:", err);
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", muatDaftarPaket);
     </script>
 </body>
 

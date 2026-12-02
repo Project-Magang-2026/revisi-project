@@ -26,13 +26,20 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 	// Generate ID unik
 	id := fmt.Sprintf("pkg_%d", time.Now().UnixNano())
 
+	speedVal, _ := req.Speed.(int)
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
 	pkg := models.Package{
 		ID:          id,
 		Name:        req.Name,
-		Speed:       req.Speed,
+		Speed:       speedVal,
 		Price:       req.Price,
 		Description: req.Description,
-		IsActive:    true,
+		IsPopular:   req.IsPopular,
+		IsActive:    isActive,
 		SortOrder:   999,
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
@@ -113,14 +120,23 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 
 	docRef := config.FirestoreClient.Collection("packages").Doc(id)
 
-	// Update data
-	_, err := docRef.Update(ctx, []firestore.Update{
+	speedVal, _ := req.Speed.(int)
+	firestoreUpdates := []firestore.Update{
 		{Path: "name", Value: req.Name},
-		{Path: "speed", Value: req.Speed},
+		{Path: "speed", Value: speedVal},
 		{Path: "price", Value: req.Price},
 		{Path: "description", Value: req.Description},
+		{Path: "isPopular", Value: req.IsPopular},
 		{Path: "updatedAt", Value: time.Now()},
-	})
+	}
+	if req.IsActive != nil {
+		firestoreUpdates = append(firestoreUpdates, firestore.Update{
+			Path:  "isActive",
+			Value: *req.IsActive,
+		})
+	}
+
+	_, err := docRef.Update(ctx, firestoreUpdates)
 
 	if err != nil {
 		return nil, fmt.Errorf("gagal update paket: %v", err)

@@ -8,6 +8,7 @@ type Package struct {
 	Speed       int       `json:"speed" firestore:"speed"`
 	Price       int       `json:"price" firestore:"price"`
 	Description string    `json:"description" firestore:"description"`
+	IsPopular   bool      `json:"isPopular" firestore:"isPopular"`
 	IsActive    bool      `json:"isActive" firestore:"isActive"`
 	SortOrder   int       `json:"sortOrder" firestore:"sortOrder"`
 	CreatedAt   time.Time `json:"createdAt" firestore:"createdAt"`
@@ -15,8 +16,10 @@ type Package struct {
 }
 
 type CreatePackageRequest struct {
-	Name        string `json:"name"`
-	Speed       int    `json:"speed"`
-	Price       int    `json:"price"`
-	Description string `json:"description"`
+	Name        string      `json:"name"`
+	Speed       interface{} `json:"speed"`
+	Price       int         `json:"price"`
+	Description string      `json:"description"`
+	IsPopular   bool        `json:"isPopular"`
+	IsActive    *bool       `json:"isActive"`
 }

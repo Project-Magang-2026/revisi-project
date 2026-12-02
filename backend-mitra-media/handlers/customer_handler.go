@@ -242,8 +242,9 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 		"paymentMethod":     sanitizeText(req.PaymentMethod),
 		"isPackageVerified": req.IsPackageVerified,
 	}
-	if strings.TrimSpace(req.UpdatedPackage) != "" {
-		updates["selectedPackageName"] = req.UpdatedPackage
+	if cleanPkg := sanitizeText(req.UpdatedPackage); cleanPkg != "" {
+		updates["selectedPackageName"] = cleanPkg
+		updates["selectedPackageId"] = cleanPkg
 	}
 	if req.UpdatedPrice > 0 {
 		updates["packagePrice"] = req.UpdatedPrice

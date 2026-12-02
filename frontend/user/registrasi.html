@@ -287,13 +287,25 @@
             navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
         }, { passive: true });
 
-        // Logika Pemilihan Kartu Paket
-        const paketCards = document.querySelectorAll(".paket-card");
+        // Logika Pemilihan Kartu Paket (Sinkron dengan Backend API tanpa mengubah tampilan)
         const hiddenSelect = document.getElementById("paket");
+        const paketContainer = document.getElementById("paket-cards");
+        let userHasClickedPaket = false;
 
-        function pilihPaket(card, pakaiAnimasi = true) {
+        function escapeHtmlReg(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function pilihPaket(card, pakaiAnimasi = true, fromUser = false) {
             if (!card) return;
-            paketCards.forEach((c) => {
+            if (fromUser) userHasClickedPaket = true;
+
+            const allCards = document.querySelectorAll("#paket-cards .paket-card");
+            allCards.forEach((c) => {
                 c.classList.remove("selected", "paket-pop");
                 const icon = c.querySelector(".check-icon");
                 if (icon) icon.className = "ri-checkbox-blank-circle-line check-icon";
@@ -315,26 +327,102 @@
             }
         }
 
-        paketCards.forEach((card) => {
-            card.addEventListener("click", () => pilihPaket(card, true));
-        });
+        function ikatEventKartuPaket() {
+            document.querySelectorAll("#paket-cards .paket-card").forEach((card) => {
+                card.addEventListener("click", () => pilihPaket(card, true, true));
+            });
+        }
 
         function terapkanPaketDariURL() {
             const urlParams = new URLSearchParams(window.location.search);
-            const preselectedSpeed = (urlParams.get("paket") || "").trim();
-            if (!preselectedSpeed) return;
+            const preselected = (urlParams.get("paket") || "").trim();
+            if (!preselected) return;
 
-            paketCards.forEach((card) => {
+            const allCards = document.querySelectorAll("#paket-cards .paket-card");
+            allCards.forEach((card) => {
+                const pkgId = card.getAttribute("data-id") || "";
+                const pkgSpeed = card.getAttribute("data-speed") || "";
                 const value = card.getAttribute("data-value") || "";
-                if (value.includes(`${preselectedSpeed} Mbps`)) {
-                    pilihPaket(card, true);
+                if (
+                    pkgId === preselected ||
+                    pkgSpeed === preselected ||
+                    value.includes(`${preselected} Mbps`)
+                ) {
+                    pilihPaket(card, true, false);
                 }
             });
         }
 
-        document.addEventListener("DOMContentLoaded", terapkanPaketDariURL);
-        window.addEventListener("load", terapkanPaketDariURL);
+        async function muatPaketRegistrasi() {
+            if (!paketContainer || !hiddenSelect) return;
+
+            try {
+                const baseUrl = (typeof API_BASE_URL !== "undefined"
+                    ? API_BASE_URL
+                    : "https://revisi-project.onrender.com").replace(/\/$/, "");
+
+                const res = await fetch(`${baseUrl}/api/packages`);
+                if (!res.ok) return;
+
+                const json = await res.json();
+                const packages = Array.isArray(json.data) ? json.data : [];
+                if (packages.length === 0) return;
+
+                const previousValue = userHasClickedPaket ? hiddenSelect.value : "";
+
+                hiddenSelect.innerHTML = `<option value="">-- Pilih paket layanan --</option>`;
+                paketContainer.innerHTML = packages.map((pkg) => {
+                    const isPopular = Boolean(pkg.isPopular || pkg.is_popular);
+                    const speedNum = String(pkg.speed || "").replace(/\D/g, "");
+                    const priceNum = Number(pkg.price || 0);
+                    const priceFormatted = priceNum.toLocaleString("id-ID");
+                    const rawName = String(pkg.name || (speedNum ? `Paket ${speedNum} Mbps` : "Paket Internet")).trim();
+                    const titleWithSpeed = (!speedNum || rawName.toLowerCase().includes("mbps"))
+                        ? rawName
+                        : `${rawName} (${speedNum} Mbps)`;
+                    const optionValue = `${titleWithSpeed} - Rp ${priceFormatted}/bln`;
+
+                    const opt = document.createElement("option");
+                    opt.value = optionValue;
+                    opt.textContent = optionValue;
+                    hiddenSelect.appendChild(opt);
+
+                    return `
+                        <div class="paket-card${isPopular ? " popular" : ""}"
+                             data-id="${escapeHtmlReg(pkg.id || "")}"
+                             data-speed="${escapeHtmlReg(speedNum)}"
+                             data-value="${escapeHtmlReg(optionValue)}">
+                            ${isPopular ? '<span class="tag-popular">Favorit</span>' : ""}
+                            <div class="paket-top">
+                                <span class="paket-speed">${escapeHtmlReg(speedNum ? `${speedNum} Mbps` : rawName)}</span>
+                                <i class="ri-checkbox-blank-circle-line check-icon"></i>
+                            </div>
+                            <div class="paket-price">Rp ${priceFormatted}<span>/bln</span></div>
+                            <div class="paket-desc">${escapeHtmlReg(pkg.description || rawName)}</div>
+                        </div>
+                    `;
+                }).join("");
+
+                ikatEventKartuPaket();
+
+                if (previousValue) {
+                    const matched = Array.from(document.querySelectorAll("#paket-cards .paket-card"))
+                        .find((c) => c.getAttribute("data-value") === previousValue);
+                    if (matched) pilihPaket(matched, false, true);
+                } else {
+                    terapkanPaketDariURL();
+                }
+            } catch (err) {
+                console.error("Gagal memuat paket dari server:", err);
+            }
+        }
+
+        ikatEventKartuPaket();
         terapkanPaketDariURL();
+        document.addEventListener("DOMContentLoaded", () => {
+            terapkanPaketDariURL();
+            muatPaketRegistrasi();
+        });
     </script>
 </body>
 
