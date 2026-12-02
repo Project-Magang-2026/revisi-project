@@ -11,19 +11,32 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-func parsePackageSpeed(raw interface{}) int {
-	switch v := raw.(type) {
-	case float64:
-		return int(v)
-	case int:
-		return v
-	case string:
-		digits := regexp.MustCompile(`\d+`).FindString(v)
-		if n, err := strconv.Atoi(digits); err == nil {
-			return n
-		}
+func parsePackageSpeed(raw interface{}) (int, string) {
+	str := strings.TrimSpace(fmt.Sprintf("%v", raw))
+	re := regexp.MustCompile(`(?i)(\d+(?:[.,]\d+)?)\s*(gbps|mbps)?`)
+	match := re.FindStringSubmatch(str)
+	if len(match) < 2 {
+		return 0, ""
 	}
-	return 0
+
+	numStr := strings.ReplaceAll(match[1], ",", ".")
+	val, err := strconv.ParseFloat(numStr, 64)
+	if err != nil || val <= 0 {
+		return 0, ""
+	}
+
+	unit := ""
+	if len(match) >= 3 {
+		unit = strings.ToLower(match[2])
+	}
+
+	if unit == "gbps" {
+		return int(math.Round(val * 1000)), fmt.Sprintf("%g Gbps", val)
+	}
+	if unit == "" && val >= 1000 {
+		return int(math.Round(val)), fmt.Sprintf("%g Gbps", val/1000.0)
+	}
+	return int(math.Round(val)), fmt.Sprintf("%g Mbps", val)
 }
 
 type PackageHandler struct {
