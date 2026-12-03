@@ -82,9 +82,18 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:     "PT Mitra Media Data API",
 		ProxyHeader: fiber.HeaderXForwardedFor,
+		BodyLimit:   4 * 1024 * 1024, // 4 MB
 	})
-
+	
 	app.Use(logger.New())
+
+// Serve file upload
+uploadRoot := os.Getenv("UPLOAD_DIR")
+if strings.TrimSpace(uploadRoot) == "" {
+	uploadRoot = "./uploads"
+}
+
+app.Static("/uploads", uploadRoot)
 
 	// 1. Konfigurasi CORS (Whitelist domain & subdomain Cloudflare Tunnel)
 	allowedOriginsRaw := os.Getenv("ALLOWED_ORIGINS")
@@ -122,8 +131,10 @@ func main() {
 	}))
 
 	// 4. Inisialisasi handler
+// 4. Inisialisasi handler
 	packageHandler := handlers.NewPackageHandler()
 	customerHandler := handlers.NewCustomerHandler()
+	uploadHandler := handlers.NewUploadHandler()
 
 	// 5. Setup API Key untuk route admin dan teknisi
 	adminAPIKey := strings.TrimSpace(os.Getenv("ADMIN_API_KEY"))
@@ -193,7 +204,9 @@ func main() {
 	app.Put("/api/admin/customers/:id/schedule", adminAuth, customerHandler.ScheduleTechnician)
 	app.Put("/api/admin/customers/:id/approve", adminAuth, customerHandler.ApproveReport)
 	app.Put("/api/admin/customers/:id/request-revision", adminAuth, customerHandler.RequestRevision)
-
+// Upload routes
+	app.Post("/api/uploads/installation-photo", adminAuth, uploadHandler.UploadInstallationPhoto)
+	
 	// Technician routes
 	app.Get("/api/technician/jobs/:technician", adminAuth, customerHandler.GetJobsForTechnician)
 	app.Put("/api/technician/jobs/:id/start", adminAuth, customerHandler.StartInstallation)
