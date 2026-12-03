@@ -3,7 +3,9 @@ package handlers
 import (
 	"backend-mitra-media/models"
 	"backend-mitra-media/services"
+	"fmt"
 	"log"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -96,7 +98,7 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
 	req.Description = sanitizeText(req.Description)
-	speedInt := parsePackageSpeed(req.Speed)
+	speedInt, _ := parsePackageSpeed(req.Speed)
 	req.Speed = speedInt
 
 	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || speedInt <= 0 || req.Price <= 0 {
@@ -143,7 +145,7 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
 	req.Description = sanitizeText(req.Description)
-	speedInt := parsePackageSpeed(req.Speed)
+	speedInt, _ := parsePackageSpeed(req.Speed)
 	req.Speed = speedInt
 
 	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || speedInt <= 0 || req.Price <= 0 {
