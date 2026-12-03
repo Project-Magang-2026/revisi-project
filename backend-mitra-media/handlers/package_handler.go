@@ -155,7 +155,7 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 		})
 	}
 
-	pkg, err := h.service.UpdatePackage(id, req)
+	err := h.service.UpdatePackage(id, req)
 	if err != nil {
 		log.Printf("[ERROR] UpdatePackage: %v", err)
 		return c.Status(500).JSON(fiber.Map{
@@ -166,7 +166,6 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{
 		"success": true,
-		"data":    pkg,
 		"message": "Paket berhasil diperbarui",
 	})
 }

@@ -25,3 +25,5 @@ type CreatePackageRequest struct {
 	IsPopular   bool        `json:"isPopular"`
 	IsActive    *bool       `json:"isActive"`
 }
+
+type UpdatePackageRequest = CreatePackageRequest
