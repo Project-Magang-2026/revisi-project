@@ -30,7 +30,7 @@ func formatDefaultSpeedLabel(speedMbps int) string {
 }
 
 // GET PUBLIC - Ambil hanya paket yang aktif untuk website pelanggan
-func (s *PackageService) GetActivePackages() ([].Package, error) {
+func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 	ctx := context.Background()
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
