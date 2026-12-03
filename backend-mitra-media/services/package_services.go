@@ -30,7 +30,7 @@ func formatDefaultSpeedLabel(speedMbps int) string {
 }
 
 // GET PUBLIC - Ambil hanya paket yang aktif untuk website pelanggan
-func (s *PackageService) GetActivePackages() ([]models.Package, error) {
+func (s *PackageService) GetActivePackages() ([].Package, error) {
 	ctx := context.Background()
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
@@ -127,7 +127,12 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
-
+	
+	features := req.Features
+	if features == nil {
+		features = []string{}
+	}
+	
 	pkg := models.Package{
 		ID:          id,
 		Name:        req.Name,
@@ -135,7 +140,9 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 		SpeedLabel:  speedLabel,
 		Price:       req.Price,
 		Description: req.Description,
+		Features:    features,
 		IsPopular:   req.IsPopular,
+		IsPromo:     req.IsPromo,
 		IsActive:    isActive,
 		SortOrder:   speedVal,
 		CreatedAt:   time.Now(),
@@ -160,18 +167,23 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 	if speedLabel == "" {
 		speedLabel = formatDefaultSpeedLabel(speedVal)
 	}
-
+	features := req.Features
+	if features == nil {
+		features = []string{}
+	}
+	
 	firestoreUpdates := []firestore.Update{
 		{Path: "name", Value: req.Name},
 		{Path: "speed", Value: speedVal},
 		{Path: "speedLabel", Value: speedLabel},
 		{Path: "price", Value: req.Price},
 		{Path: "description", Value: req.Description},
+		{Path: "features", Value: features},
 		{Path: "isPopular", Value: req.IsPopular},
+		{Path: "isPromo", Value: req.IsPromo},
 		{Path: "sortOrder", Value: speedVal},
 		{Path: "updatedAt", Value: time.Now()},
 	}
-
 	if req.IsActive != nil {
 		firestoreUpdates = append(firestoreUpdates, firestore.Update{
 			Path:  "isActive",
