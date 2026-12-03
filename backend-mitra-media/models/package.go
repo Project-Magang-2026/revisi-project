@@ -9,7 +9,9 @@ type Package struct {
 	SpeedLabel  string    `json:"speedLabel" firestore:"speedLabel"`
 	Price       int       `json:"price" firestore:"price"`
 	Description string    `json:"description" firestore:"description"`
+	Features    []string  `json:"features" firestore:"features"`
 	IsPopular   bool      `json:"isPopular" firestore:"isPopular"`
+	IsPromo     bool      `json:"isPromo" firestore:"isPromo"`
 	IsActive    bool      `json:"isActive" firestore:"isActive"`
 	SortOrder   int       `json:"sortOrder" firestore:"sortOrder"`
 	CreatedAt   time.Time `json:"createdAt" firestore:"createdAt"`
@@ -22,7 +24,9 @@ type CreatePackageRequest struct {
 	SpeedLabel  string      `json:"speedLabel"`
 	Price       int         `json:"price"`
 	Description string      `json:"description"`
+	Features    []string    `json:"features"`
 	IsPopular   bool        `json:"isPopular"`
+	IsPromo     bool        `json:"isPromo"`
 	IsActive    *bool       `json:"isActive"`
 }
 
