@@ -474,18 +474,31 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	req.InstallationPhotoUrl = strings.TrimSpace(req.InstallationPhotoUrl)
 
 	if req.ModemSerialNumber == "" || req.OdpPortUsed == "" {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Serial number modem dan port ODP wajib diisi"})
-	}
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "Serial number modem dan port ODP wajib diisi",
+	})
+}
+
+if req.OdpPortUsed == "-" || len(req.OdpPortUsed) < 3 || len(req.OdpPortUsed) > 80 {
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "Port ODP tidak valid. Isi contoh: ODP-MMD-PST-01 / Port 3",
+	})
+}
 
 	if req.OpticalAttenuationDbm < -25.5 || req.OpticalAttenuationDbm > -14.0 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
 	}
+if req.InstallationPhotoUrl == "" {
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "Foto instalasi wajib dilampirkan",
+	})
+}
 
-	if req.InstallationPhotoUrl != "" &&
-		!strings.HasPrefix(req.InstallationPhotoUrl, "https://") &&
-		!strings.HasPrefix(req.InstallationPhotoUrl, "http://") {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "URL foto instalasi tidak valid"})
-	}
+if !strings.HasPrefix(req.InstallationPhotoUrl, "https://") {
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "URL foto instalasi tidak valid. Gunakan URL https",
+	})
+}
 
 	updates := map[string]interface{}{
 		"status":                models.StatusMenungguVerifikasi,
