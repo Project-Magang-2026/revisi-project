@@ -35,7 +35,7 @@ func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
 
-	var packages []models.Package
+	packages := []models.Package{}
 	for {
 		doc, err := iter.Next()
 		if err == iterator.Done {

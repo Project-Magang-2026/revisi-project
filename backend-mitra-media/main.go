@@ -64,6 +64,12 @@ func isOriginAllowed(origin string, allowedList []string) bool {
 			return true
 		}
 	}
+	if strings.HasSuffix(host, ".pages.dev") {
+		subdomain := strings.TrimSuffix(host, ".pages.dev")
+		if subdomain != "" && !strings.HasPrefix(subdomain, ".") && !strings.HasSuffix(subdomain, ".") {
+			return true
+		}
+	}
 	return false
 }
 

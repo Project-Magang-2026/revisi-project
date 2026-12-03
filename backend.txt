@@ -98,7 +98,7 @@ require (
 	google.golang.org/genproto v0.0.0-20261110000943-09e21b237f2c // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f // indirect
-	google.golang.org/grpc v1.85.0 // indirect
+	google.golang.org/grpc v1.85.0 // direct
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
@@ -723,6 +723,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -931,7 +932,21 @@ func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"success": true, "data": customer})
 }
 
-// PUT /api/admin/customers/:id/verify-payment
+func parseFlexibleInt(raw interface{}) int {
+	switch v := raw.(type) {
+	case float64:
+		return int(v)
+	case int:
+		return v
+	case string:
+		digits := regexp.MustCompile(`\D`).ReplaceAllString(v, "")
+		if n, err := strconv.Atoi(digits); err == nil {
+			return n
+		}
+	}
+	return 0
+}
+
 // PUT /api/admin/customers/:id/verify-payment
 func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	id := strings.TrimSpace(c.Params("id"))
@@ -939,45 +954,80 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	defer cancel()
 
 	var req struct {
-		PaymentStatus     string `json:"paymentStatus"`
-		PaymentMethod     string `json:"paymentMethod"`
-		IsPackageVerified bool   `json:"isPackageVerified"`
-		UpdatedPackage    string `json:"updatedPackage"`
-		UpdatedPrice      int    `json:"updatedPrice"`
+		PaymentStatus       string      `json:"paymentStatus"`
+		PaymentMethod       string      `json:"paymentMethod"`
+		IsPackageVerified   bool        `json:"isPackageVerified"`
+		UpdatedPackage      string      `json:"updatedPackage"`
+		SelectedPackageName string      `json:"selectedPackageName"`
+		UpdatedPrice        interface{} `json:"updatedPrice"`
+		PackagePrice        interface{} `json:"packagePrice"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
-	if req.PaymentStatus != string(models.PaymentBelumBayar) && req.PaymentStatus != string(models.PaymentSudahBayar) {
+	rawPkg := req.UpdatedPackage
+	if strings.TrimSpace(rawPkg) == "" {
+		rawPkg = req.SelectedPackageName
+	}
+	cleanPkg := sanitizeText(rawPkg)
+
+	rawStatus := strings.TrimSpace(req.PaymentStatus)
+	normalizedStatus := ""
+	switch rawStatus {
+	case string(models.PaymentBelumBayar), "belum_bayar":
+		normalizedStatus = string(models.PaymentBelumBayar)
+	case string(models.PaymentSudahBayar), "sudah_bayar":
+		normalizedStatus = string(models.PaymentSudahBayar)
+	case "":
+		// Izinkan kosong jika admin hanya mengganti paket tanpa mengubah status bayar
+		if cleanPkg == "" {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Status pembayaran atau paket baru wajib diisi"})
+		}
+	default:
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Status pembayaran tidak valid"})
 	}
 
 	updates := map[string]interface{}{
-		"paymentStatus":     req.PaymentStatus,
-		"paymentMethod":     sanitizeText(req.PaymentMethod),
 		"isPackageVerified": req.IsPackageVerified,
 	}
-	if strings.TrimSpace(req.UpdatedPackage) != "" {
-		updates["selectedPackageName"] = req.UpdatedPackage
+
+	if normalizedStatus != "" {
+		updates["paymentStatus"] = normalizedStatus
 	}
-	if req.UpdatedPrice > 0 {
-		updates["packagePrice"] = req.UpdatedPrice
+	if cleanMethod := sanitizeText(req.PaymentMethod); cleanMethod != "" {
+		updates["paymentMethod"] = cleanMethod
 	}
-	if req.PaymentStatus == "sudahBayar" {
+	if cleanPkg != "" {
+		updates["selectedPackageName"] = cleanPkg
+		updates["selectedPackageId"] = cleanPkg
+	}
+
+	priceVal := parseFlexibleInt(req.UpdatedPrice)
+	if priceVal <= 0 {
+		priceVal = parseFlexibleInt(req.PackagePrice)
+	}
+	if priceVal <= 0 && cleanPkg != "" {
+		_, _, parsedPrice := parsePaketString(cleanPkg)
+		priceVal = parsedPrice
+	}
+	if priceVal > 0 {
+		updates["packagePrice"] = priceVal
+	}
+
+	if normalizedStatus == string(models.PaymentSudahBayar) {
 		updates["paymentDate"] = time.Now()
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] VerifyPayment: %v", err) // ✅ Log ke server saja
+		log.Printf("[ERROR] VerifyPayment: %v", err)
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
+			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
-	return c.JSON(fiber.Map{"success": true, "message": "Pembayaran diverifikasi"})
+	return c.JSON(fiber.Map{"success": true, "message": "Data paket dan pembayaran diperbarui"})
 }
 
-// PUT /api/admin/customers/:id/schedule
 // PUT /api/admin/customers/:id/schedule
 func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	id := c.Params("id")
@@ -992,7 +1042,6 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
-	// ✅ Validasi format tanggal YYYY-MM-DD
 	scheduledDate, err := time.Parse("2006-01-02", req.ScheduledDate)
 	if err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
@@ -1000,7 +1049,6 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		})
 	}
 
-	// ✅ Validasi field wajib
 	if req.ScheduledTimeSlot == "" || req.AssignedTechnician == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Jam pemasangan dan teknisi wajib diisi",
@@ -1016,9 +1064,9 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		"needsRevision":      false,
 	}
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] ScheduleTechnician: %v", err) // ✅ Log ke server saja
+		log.Printf("[ERROR] ScheduleTechnician: %v", err)
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
+			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Teknisi dijadwalkan"})
@@ -1032,15 +1080,14 @@ func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 		"status": models.StatusProgresInstalasi,
 	}
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] StartInstallation: %v", err) // ✅ Log ke server saja
+		log.Printf("[ERROR] StartInstallation: %v", err)
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
+			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Instalasi dimulai"})
 }
 
-// PUT /api/technician/jobs/:id/submit-report
 // PUT /api/technician/jobs/:id/submit-report
 func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	id := strings.TrimSpace(c.Params("id"))
@@ -1086,9 +1133,9 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] SubmitTechnicianReport: %v", err) // ✅ Log ke server saja
+		log.Printf("[ERROR] SubmitTechnicianReport: %v", err)
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
+			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
@@ -1117,9 +1164,9 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] ApproveReport: %v", err) // ✅ Log ke server saja
+		log.Printf("[ERROR] ApproveReport: %v", err)
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
+			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan disetujui"})
@@ -1144,9 +1191,9 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] RequestRevision: %v", err) // ✅ Log ke server saja
+		log.Printf("[ERROR] RequestRevision: %v", err)
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.", // ✅ Pesan generic
+			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
@@ -1202,32 +1249,33 @@ func formatCustomerResponse(customer *models.Customer) fiber.Map {
 }
 
 func parsePaketString(paket string) (name string, speed int, price int) {
-	name = paket
+	name = strings.TrimSpace(paket)
 	speed = 0
 	price = 0
 
-	if strings.Contains(paket, "Mbps") {
-		parts := strings.Split(paket, " ")
-		for i, part := range parts {
-			if strings.Contains(part, "Mbps") && i > 0 {
-				if s, err := strconv.Atoi(parts[i-1]); err == nil {
-					speed = s
-				}
-				break
+	reSpeed := regexp.MustCompile(`(?i)(\d+(?:[.,]\d+)?)\s*(gbps|mbps)`)
+	if m := reSpeed.FindStringSubmatch(paket); len(m) >= 3 {
+		numStr := strings.ReplaceAll(m[1], ",", ".")
+		if val, err := strconv.ParseFloat(numStr, 64); err == nil {
+			if strings.ToLower(m[2]) == "gbps" {
+				speed = int(math.Round(val * 1000))
+			} else {
+				speed = int(math.Round(val))
 			}
 		}
 	}
 
 	if strings.Contains(paket, "Rp") {
-		priceStart := strings.Index(paket, "Rp ")
+		priceStart := strings.Index(paket, "Rp")
 		if priceStart != -1 {
-			priceStr := paket[priceStart+3:]
+			priceStr := paket[priceStart+2:]
 			priceEnd := strings.Index(priceStr, "/")
 			if priceEnd == -1 {
 				priceEnd = len(priceStr)
 			}
 			priceStr = priceStr[:priceEnd]
 			priceStr = strings.ReplaceAll(priceStr, ".", "")
+			priceStr = strings.ReplaceAll(priceStr, ",", "")
 			priceStr = strings.TrimSpace(priceStr)
 			if p, err := strconv.Atoi(priceStr); err == nil {
 				price = p
@@ -1246,11 +1294,43 @@ package handlers
 import (
 	"backend-mitra-media/models"
 	"backend-mitra-media/services"
+	"fmt"
 	"log"
+	"math"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
 )
+
+func parsePackageSpeed(raw interface{}) (int, string) {
+	str := strings.TrimSpace(fmt.Sprintf("%v", raw))
+	re := regexp.MustCompile(`(?i)(\d+(?:[.,]\d+)?)\s*(gbps|mbps)?`)
+	match := re.FindStringSubmatch(str)
+	if len(match) < 2 {
+		return 0, ""
+	}
+
+	numStr := strings.ReplaceAll(match[1], ",", ".")
+	val, err := strconv.ParseFloat(numStr, 64)
+	if err != nil || val <= 0 {
+		return 0, ""
+	}
+
+	unit := ""
+	if len(match) >= 3 {
+		unit = strings.ToLower(match[2])
+	}
+
+	if unit == "gbps" {
+		return int(math.Round(val * 1000)), fmt.Sprintf("%g Gbps", val)
+	}
+	if unit == "" && val >= 1000 {
+		return int(math.Round(val)), fmt.Sprintf("%g Gbps", val/1000.0)
+	}
+	return int(math.Round(val)), fmt.Sprintf("%g Mbps", val)
+}
 
 type PackageHandler struct {
 	service *services.PackageService
@@ -1309,8 +1389,10 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
 	req.Description = sanitizeText(req.Description)
+	speedInt, _ := parsePackageSpeed(req.Speed)
+	req.Speed = speedInt
 
-	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || req.Speed <= 0 || req.Price <= 0 {
+	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || speedInt <= 0 || req.Price <= 0 {
 		return c.Status(400).JSON(fiber.Map{
 			"success": false,
 			"error":   "Name, speed, dan price wajib diisi dengan benar",
@@ -1351,17 +1433,20 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 		})
 	}
 
+	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
 	req.Description = sanitizeText(req.Description)
+	speedInt, _ := parsePackageSpeed(req.Speed)
+	req.Speed = speedInt
 
-	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || req.Speed <= 0 || req.Price <= 0 {
+	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || speedInt <= 0 || req.Price <= 0 {
 		return c.Status(400).JSON(fiber.Map{
 			"success": false,
 			"error":   "Name, speed, dan price wajib diisi dengan benar",
 		})
 	}
 
-	pkg, err := h.service.UpdatePackage(id, req)
+	err := h.service.UpdatePackage(id, req)
 	if err != nil {
 		log.Printf("[ERROR] UpdatePackage: %v", err)
 		return c.Status(500).JSON(fiber.Map{
@@ -1372,7 +1457,6 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{
 		"success": true,
-		"data":    pkg,
 		"message": "Paket berhasil diperbarui",
 	})
 }
@@ -1503,8 +1587,10 @@ type Package struct {
 	ID          string    `json:"id" firestore:"id"`
 	Name        string    `json:"name" firestore:"name"`
 	Speed       int       `json:"speed" firestore:"speed"`
+	SpeedLabel  string    `json:"speedLabel" firestore:"speedLabel"`
 	Price       int       `json:"price" firestore:"price"`
 	Description string    `json:"description" firestore:"description"`
+	IsPopular   bool      `json:"isPopular" firestore:"isPopular"`
 	IsActive    bool      `json:"isActive" firestore:"isActive"`
 	SortOrder   int       `json:"sortOrder" firestore:"sortOrder"`
 	CreatedAt   time.Time `json:"createdAt" firestore:"createdAt"`
@@ -1512,11 +1598,16 @@ type Package struct {
 }
 
 type CreatePackageRequest struct {
-	Name        string `json:"name"`
-	Speed       int    `json:"speed"`
-	Price       int    `json:"price"`
-	Description string `json:"description"`
+	Name        string      `json:"name"`
+	Speed       interface{} `json:"speed"`
+	SpeedLabel  string      `json:"speedLabel"`
+	Price       int         `json:"price"`
+	Description string      `json:"description"`
+	IsPopular   bool        `json:"isPopular"`
+	IsActive    *bool       `json:"isActive"`
 }
+
+type UpdatePackageRequest = CreatePackageRequest
 
 
 ================================================================================
@@ -1723,13 +1814,12 @@ FILE: backend-mitra-media/services/package_services.go
 package services
 
 import (
+	"backend-mitra-media/config"
+	"backend-mitra-media/models"
 	"context"
 	"fmt"
 	"sort"
 	"time"
-
-	"backend-mitra-media/config"
-	"backend-mitra-media/models"
 
 	"cloud.google.com/go/firestore"
 	"google.golang.org/api/iterator"
@@ -1741,43 +1831,24 @@ func NewPackageService() *PackageService {
 	return &PackageService{}
 }
 
-// CREATE - Tambah paket baru
-func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models.Package, error) {
-	ctx := context.Background()
-
-	// Generate ID unik
-	id := fmt.Sprintf("pkg_%d", time.Now().UnixNano())
-
-	pkg := models.Package{
-		ID:          id,
-		Name:        req.Name,
-		Speed:       req.Speed,
-		Price:       req.Price,
-		Description: req.Description,
-		IsActive:    true,
-		SortOrder:   999,
-		CreatedAt:   time.Now(),
-		UpdatedAt:   time.Now(),
+func formatDefaultSpeedLabel(speedMbps int) string {
+	if speedMbps >= 1000 {
+		gbps := float64(speedMbps) / 1000.0
+		return fmt.Sprintf("%g Gbps", gbps)
 	}
-
-	// Simpan ke Firestore
-	_, err := config.FirestoreClient.Collection("packages").Doc(id).Set(ctx, pkg)
-	if err != nil {
-		return nil, fmt.Errorf("gagal simpan paket: %v", err)
+	if speedMbps > 0 {
+		return fmt.Sprintf("%d Mbps", speedMbps)
 	}
-
-	return &pkg, nil
+	return ""
 }
 
-// READ - Ambil semua paket
-// READ - Ambil semua paket
-func (s *PackageService) GetAllPackages() ([]models.Package, error) {
+// GET PUBLIC - Ambil hanya paket yang aktif untuk website pelanggan
+func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 	ctx := context.Background()
-
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
 
-	packages := []models.Package{}
+	var packages []models.Package
 	for {
 		doc, err := iter.Next()
 		if err == iterator.Done {
@@ -1791,21 +1862,34 @@ func (s *PackageService) GetAllPackages() ([]models.Package, error) {
 		if err := doc.DataTo(&pkg); err != nil {
 			continue
 		}
-		packages = append(packages, pkg)
+		if pkg.ID == "" {
+			pkg.ID = doc.Ref.ID
+		}
+		if pkg.SpeedLabel == "" {
+			pkg.SpeedLabel = formatDefaultSpeedLabel(pkg.Speed)
+		}
+		if pkg.IsActive {
+			packages = append(packages, pkg)
+		}
 	}
+
+	sort.Slice(packages, func(i, j int) bool {
+		if packages[i].Speed != packages[j].Speed {
+			return packages[i].Speed < packages[j].Speed
+		}
+		return packages[i].Price < packages[j].Price
+	})
 
 	return packages, nil
 }
 
-// READ - Ambil paket aktif saja (untuk frontend)
-func (s *PackageService) GetActivePackages() ([]models.Package, error) {
+// GET ADMIN - Ambil semua paket (aktif & nonaktif) untuk aplikasi admin
+func (s *PackageService) GetAllPackages() ([]models.Package, error) {
 	ctx := context.Background()
-
-	query := config.FirestoreClient.Collection("packages").Where("isActive", "==", true)
-	iter := query.Documents(ctx)
+	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
 
-	packages := []models.Package{}
+	var packages []models.Package
 	for {
 		doc, err := iter.Next()
 		if err == iterator.Done {
@@ -1818,57 +1902,101 @@ func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 		var pkg models.Package
 		if err := doc.DataTo(&pkg); err != nil {
 			continue
+		}
+		if pkg.ID == "" {
+			pkg.ID = doc.Ref.ID
+		}
+		if pkg.SpeedLabel == "" {
+			pkg.SpeedLabel = formatDefaultSpeedLabel(pkg.Speed)
 		}
 		packages = append(packages, pkg)
 	}
 
 	sort.Slice(packages, func(i, j int) bool {
-		return packages[i].Speed < packages[j].Speed
+		if packages[i].Speed != packages[j].Speed {
+			return packages[i].Speed < packages[j].Speed
+		}
+		return packages[i].Price < packages[j].Price
 	})
 
 	return packages, nil
 }
 
-// UPDATE - Edit paket
-func (s *PackageService) UpdatePackage(id string, req models.CreatePackageRequest) (*models.Package, error) {
+// CREATE - Tambah paket baru
+func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models.Package, error) {
 	ctx := context.Background()
+	id := fmt.Sprintf("PKG-%d", time.Now().UnixNano())
 
-	docRef := config.FirestoreClient.Collection("packages").Doc(id)
-
-	// Update data
-	_, err := docRef.Update(ctx, []firestore.Update{
-		{Path: "name", Value: req.Name},
-		{Path: "speed", Value: req.Speed},
-		{Path: "price", Value: req.Price},
-		{Path: "description", Value: req.Description},
-		{Path: "updatedAt", Value: time.Now()},
-	})
-
-	if err != nil {
-		return nil, fmt.Errorf("gagal update paket: %v", err)
+	speedVal, _ := req.Speed.(int)
+	speedLabel := req.SpeedLabel
+	if speedLabel == "" {
+		speedLabel = formatDefaultSpeedLabel(speedVal)
 	}
 
-	// Ambil data terbaru
-	doc, err := docRef.Get(ctx)
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
+	pkg := models.Package{
+		ID:          id,
+		Name:        req.Name,
+		Speed:       speedVal,
+		SpeedLabel:  speedLabel,
+		Price:       req.Price,
+		Description: req.Description,
+		IsPopular:   req.IsPopular,
+		IsActive:    isActive,
+		SortOrder:   speedVal,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+
+	_, err := config.FirestoreClient.Collection("packages").Doc(id).Set(ctx, pkg)
 	if err != nil {
 		return nil, err
 	}
 
-	var pkg models.Package
-	doc.DataTo(&pkg)
-
 	return &pkg, nil
 }
 
-// DELETE - Hapus paket (soft delete: set isActive = false)
+// UPDATE - Perbarui paket
+func (s *PackageService) UpdatePackage(id string, req models.CreatePackageRequest) error {
+	ctx := context.Background()
+	docRef := config.FirestoreClient.Collection("packages").Doc(id)
+
+	speedVal, _ := req.Speed.(int)
+	speedLabel := req.SpeedLabel
+	if speedLabel == "" {
+		speedLabel = formatDefaultSpeedLabel(speedVal)
+	}
+
+	firestoreUpdates := []firestore.Update{
+		{Path: "name", Value: req.Name},
+		{Path: "speed", Value: speedVal},
+		{Path: "speedLabel", Value: speedLabel},
+		{Path: "price", Value: req.Price},
+		{Path: "description", Value: req.Description},
+		{Path: "isPopular", Value: req.IsPopular},
+		{Path: "sortOrder", Value: speedVal},
+		{Path: "updatedAt", Value: time.Now()},
+	}
+
+	if req.IsActive != nil {
+		firestoreUpdates = append(firestoreUpdates, firestore.Update{
+			Path:  "isActive",
+			Value: *req.IsActive,
+		})
+	}
+
+	_, err := docRef.Update(ctx, firestoreUpdates)
+	return err
+}
+
+// DELETE - Hapus paket secara permanen dari Firestore
 func (s *PackageService) DeletePackage(id string) error {
 	ctx := context.Background()
-
-	_, err := config.FirestoreClient.Collection("packages").Doc(id).Update(ctx, []firestore.Update{
-		{Path: "isActive", Value: false},
-		{Path: "updatedAt", Value: time.Now()},
-	})
-
+	_, err := config.FirestoreClient.Collection("packages").Doc(id).Delete(ctx)
 	return err
 }
 
