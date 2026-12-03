@@ -84,6 +84,9 @@ func (s *CustomerService) GetAllCustomers(ctx context.Context) ([]models.Custome
 		if err := doc.DataTo(&customer); err != nil {
 			continue
 		}
+		if customer.ID == "" {
+			customer.ID = doc.Ref.ID
+		}
 		customers = append(customers, customer)
 	}
 	return customers, nil
@@ -97,6 +100,9 @@ func (s *CustomerService) GetCustomerById(ctx context.Context, id string) (*mode
 	var customer models.Customer
 	if err := doc.DataTo(&customer); err != nil {
 		return nil, err
+	}
+	if customer.ID == "" {
+		customer.ID = doc.Ref.ID
 	}
 	return &customer, nil
 }
@@ -116,12 +122,20 @@ func (s *CustomerService) GetCustomerByRegistrationCode(ctx context.Context, cod
 	if err := doc.DataTo(&customer); err != nil {
 		return nil, err
 	}
+	if customer.ID == "" {
+		customer.ID = doc.Ref.ID
+	}
 	return &customer, nil
 }
 
 func (s *CustomerService) GetCustomerByPhoneNumber(ctx context.Context, phone string) (*models.Customer, error) {
+	variants := []string{phone}
+	if strings.HasPrefix(phone, "08") {
+		variants = append(variants, "62"+phone[1:], "+62"+phone[1:])
+	}
+
 	query := config.FirestoreClient.Collection("customers").
-		Where("phoneNumber", "==", phone)
+		Where("phoneNumber", "in", variants)
 	iter := query.Documents(ctx)
 	defer iter.Stop()
 
@@ -137,6 +151,9 @@ func (s *CustomerService) GetCustomerByPhoneNumber(ctx context.Context, phone st
 		var customer models.Customer
 		if err := doc.DataTo(&customer); err != nil {
 			continue
+		}
+		if customer.ID == "" {
+			customer.ID = doc.Ref.ID
 		}
 		if latest == nil || customer.CreatedAt.After(latest.CreatedAt) {
 			c := customer
@@ -185,6 +202,9 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 		var customer models.Customer
 		if err := doc.DataTo(&customer); err != nil {
 			continue
+		}
+		if customer.ID == "" {
+			customer.ID = doc.Ref.ID
 		}
 		customers = append(customers, customer)
 	}

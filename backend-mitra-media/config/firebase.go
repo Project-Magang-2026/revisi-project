@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"strings"
 
 	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go/v4"
@@ -28,8 +29,12 @@ func InitFirebase() {
 		opt = option.WithCredentialsFile(serviceAccountPath)
 	}
 
+	projectID := strings.TrimSpace(os.Getenv("FIREBASE_PROJECT_ID"))
+	if projectID == "" {
+		projectID = "pendataan-pelanggan-65611"
+	}
 	config := &firebase.Config{
-		ProjectID: "pendataan-pelanggan-65611", // GANTI DENGAN PROJECT ID ANDA!
+		ProjectID: projectID,
 	}
 
 	app, err := firebase.NewApp(ctx, config, opt)

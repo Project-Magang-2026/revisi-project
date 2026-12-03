@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func parsePackageSpeed(raw interface{}) (int, string) {
@@ -98,8 +100,12 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
 	req.Description = sanitizeText(req.Description)
-	speedInt, _ := parsePackageSpeed(req.Speed)
+	req.SpeedLabel = sanitizeText(req.SpeedLabel)
+	speedInt, parsedLabel := parsePackageSpeed(req.Speed)
 	req.Speed = speedInt
+	if req.SpeedLabel == "" {
+		req.SpeedLabel = parsedLabel
+	}
 
 	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || speedInt <= 0 || req.Price <= 0 {
 		return c.Status(400).JSON(fiber.Map{
@@ -145,8 +151,12 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
 	req.Description = sanitizeText(req.Description)
-	speedInt, _ := parsePackageSpeed(req.Speed)
+	req.SpeedLabel = sanitizeText(req.SpeedLabel)
+	speedInt, parsedLabel := parsePackageSpeed(req.Speed)
 	req.Speed = speedInt
+	if req.SpeedLabel == "" {
+		req.SpeedLabel = parsedLabel
+	}
 
 	if req.Name == "" || len(req.Name) > 100 || len(req.Description) > 300 || speedInt <= 0 || req.Price <= 0 {
 		return c.Status(400).JSON(fiber.Map{
@@ -158,6 +168,12 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 	err := h.service.UpdatePackage(id, req)
 	if err != nil {
 		log.Printf("[ERROR] UpdatePackage: %v", err)
+		if status.Code(err) == codes.NotFound {
+			return c.Status(404).JSON(fiber.Map{
+				"success": false,
+				"error":   "Paket tidak ditemukan",
+			})
+		}
 		return c.Status(500).JSON(fiber.Map{
 			"success": false,
 			"error":   "Terjadi kesalahan pada server",
@@ -170,7 +186,7 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 	})
 }
 
-// DELETE /api/admin/packages/:id - Hapus paket (soft delete)
+// DELETE /api/admin/packages/:id - Hapus paket permanen
 func (h *PackageHandler) DeletePackage(c *fiber.Ctx) error {
 	id := strings.TrimSpace(c.Params("id"))
 	if id == "" {
@@ -183,6 +199,12 @@ func (h *PackageHandler) DeletePackage(c *fiber.Ctx) error {
 	err := h.service.DeletePackage(id)
 	if err != nil {
 		log.Printf("[ERROR] DeletePackage: %v", err)
+		if status.Code(err) == codes.NotFound {
+			return c.Status(404).JSON(fiber.Map{
+				"success": false,
+				"error":   "Paket tidak ditemukan",
+			})
+		}
 		return c.Status(500).JSON(fiber.Map{
 			"success": false,
 			"error":   "Terjadi kesalahan pada server",

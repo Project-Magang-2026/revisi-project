@@ -36,7 +36,7 @@ func normalizeOrigins(raw string) string {
 	parts := strings.Split(raw, ",")
 	cleaned := make([]string, 0, len(parts))
 	for _, p := range parts {
-		trimmed := strings.TrimSpace(p)
+		trimmed := strings.TrimRight(strings.TrimSpace(p), "/")
 		if trimmed != "" {
 			cleaned = append(cleaned, trimmed)
 		}
@@ -126,10 +126,13 @@ func main() {
 	customerHandler := handlers.NewCustomerHandler()
 
 	// 5. Setup API Key untuk route admin dan teknisi
-	adminAPIKey := os.Getenv("ADMIN_API_KEY")
+	adminAPIKey := strings.TrimSpace(os.Getenv("ADMIN_API_KEY"))
 	if adminAPIKey == "" {
-		log.Println("[WARNING] ADMIN_API_KEY belum diset di environment! Segera atur ADMIN_API_KEY di Render.")
-		adminAPIKey = "change-this-in-production-32chars!"
+		if os.Getenv("RENDER") != "" {
+			log.Fatal("[FATAL] ADMIN_API_KEY wajib diatur di environment Render!")
+		}
+		log.Println("[WARNING] ADMIN_API_KEY kosong, menggunakan kunci lokal development.")
+		adminAPIKey = "dev-local-only-key-32chars!"
 	}
 	adminAuth := apiKeyAuth(adminAPIKey)
 

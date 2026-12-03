@@ -71,12 +71,15 @@ func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 }
 
 // GET ADMIN - Ambil semua paket (aktif & nonaktif) untuk aplikasi admin
+// GET ADMIN - Ambil semua paket (aktif & nonaktif) untuk aplikasi admin
 func (s *PackageService) GetAllPackages() ([]models.Package, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
 
-	var packages []models.Package
+	packages := []models.Package{}
 	for {
 		doc, err := iter.Next()
 		if err == iterator.Done {
@@ -182,7 +185,13 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 
 // DELETE - Hapus paket secara permanen dari Firestore
 func (s *PackageService) DeletePackage(id string) error {
-	ctx := context.Background()
-	_, err := config.FirestoreClient.Collection("packages").Doc(id).Delete(ctx)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	docRef := config.FirestoreClient.Collection("packages").Doc(id)
+	if _, err := docRef.Get(ctx); err != nil {
+		return err
+	}
+	_, err := docRef.Delete(ctx)
 	return err
 }

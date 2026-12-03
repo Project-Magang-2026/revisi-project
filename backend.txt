@@ -367,6 +367,12 @@ func isOriginAllowed(origin string, allowedList []string) bool {
 			return true
 		}
 	}
+	if strings.HasSuffix(host, ".pages.dev") {
+		subdomain := strings.TrimSuffix(host, ".pages.dev")
+		if subdomain != "" && !strings.HasPrefix(subdomain, ".") && !strings.HasSuffix(subdomain, ".") {
+			return true
+		}
+	}
 	return false
 }
 
@@ -815,7 +821,7 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 
 	lat, err1 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[0]), 64)
 	lng, err2 := strconv.ParseFloat(strings.TrimSpace(koordinatParts[1]), 64)
-	if err1 != nil || err2 != nil {
+	if err1 != nil || err2 != nil || math.IsNaN(lat) || math.IsInf(lat, 0) || math.IsNaN(lng) || math.IsInf(lng, 0) {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"status": "error", "message": "Koordinat tidak valid",
 		})
@@ -894,8 +900,19 @@ func (h *CustomerHandler) GetStatusByCode(c *fiber.Ctx) error {
 }
 
 func (h *CustomerHandler) GetStatusByPhone(c *fiber.Ctx) error {
-	phone := c.Params("phone")
-	ctx := context.Background()
+	rawPhone, err := url.PathUnescape(c.Params("phone"))
+	if err != nil {
+		rawPhone = c.Params("phone")
+	}
+	phone := normalizePhoneID(rawPhone)
+	if phone == "" {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"status": "error", "message": "Nomor HP tidak valid",
+		})
+	}
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
 	customer, err := h.service.GetCustomerByPhoneNumber(ctx, phone)
 	if err != nil {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
@@ -1265,19 +1282,27 @@ func parsePaketString(paket string) (name string, speed int, price int) {
 		}
 	}
 
-	if strings.Contains(paket, "Rp") {
-		priceStart := strings.Index(paket, "Rp")
-		if priceStart != -1 {
-			priceStr := paket[priceStart+2:]
-			priceEnd := strings.Index(priceStr, "/")
-			if priceEnd == -1 {
-				priceEnd = len(priceStr)
+	// Mendukung "Rp 180.000", "rp180000", "180rb", "180k", "1.5jt" (case-insensitive)
+	rePrice := regexp.MustCompile(`(?i)(?:rp\.?\s*(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta)?|(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta)\b)`)
+	if m := rePrice.FindStringSubmatch(paket); len(m) > 0 {
+		rawNum := m[1]
+		unit := strings.ToLower(m[2])
+		if rawNum == "" {
+			rawNum = m[3]
+			unit = strings.ToLower(m[4])
+		}
+		switch unit {
+		case "rb", "ribu", "k":
+			if val, err := strconv.ParseFloat(strings.ReplaceAll(rawNum, ",", "."), 64); err == nil {
+				price = int(math.Round(val * 1000))
 			}
-			priceStr = priceStr[:priceEnd]
-			priceStr = strings.ReplaceAll(priceStr, ".", "")
-			priceStr = strings.ReplaceAll(priceStr, ",", "")
-			priceStr = strings.TrimSpace(priceStr)
-			if p, err := strconv.Atoi(priceStr); err == nil {
+		case "jt", "juta":
+			if val, err := strconv.ParseFloat(strings.ReplaceAll(rawNum, ",", "."), 64); err == nil {
+				price = int(math.Round(val * 1000000))
+			}
+		default:
+			cleanDigits := strings.NewReplacer(".", "", ",", "").Replace(rawNum)
+			if p, err := strconv.Atoi(cleanDigits); err == nil {
 				price = p
 			}
 		}
@@ -1848,7 +1873,7 @@ func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
 
-	var packages []models.Package
+	packages := []models.Package{}
 	for {
 		doc, err := iter.Next()
 		if err == iterator.Done {
