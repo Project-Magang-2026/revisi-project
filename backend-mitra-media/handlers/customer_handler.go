@@ -494,9 +494,10 @@ if req.InstallationPhotoUrl == "" {
 	})
 }
 
-if !strings.HasPrefix(req.InstallationPhotoUrl, "https://") {
+if !strings.HasPrefix(req.InstallationPhotoUrl, "https://") &&
+	!strings.HasPrefix(req.InstallationPhotoUrl, "http://") {
 	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-		"error": "URL foto instalasi tidak valid. Gunakan URL https",
+		"error": "URL foto instalasi tidak valid. Gunakan URL http atau https",
 	})
 }
 
