@@ -15,6 +15,24 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+func sanitizeFeatures(features []string) []string {
+	cleaned := make([]string, 0, len(features))
+
+	for _, feature := range features {
+		feature = sanitizeText(feature)
+
+		if len(feature) > 120 {
+			feature = feature[:120]
+		}
+
+		if feature != "" {
+			cleaned = append(cleaned, feature)
+		}
+	}
+
+	return cleaned
+}
+
 func parsePackageSpeed(raw interface{}) (int, string) {
 	str := strings.TrimSpace(fmt.Sprintf("%v", raw))
 	re := regexp.MustCompile(`(?i)(\d+(?:[.,]\d+)?)\s*(gbps|mbps)?`)
@@ -99,8 +117,16 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 
 	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
-	req.Description = sanitizeText(req.Description)
-	req.SpeedLabel = sanitizeText(req.SpeedLabel)
+req.Description = sanitizeText(req.Description)
+req.SpeedLabel = sanitizeText(req.SpeedLabel)
+req.Features = sanitizeFeatures(req.Features)
+
+if len(req.Features) > 10 {
+	return c.Status(400).JSON(fiber.Map{
+		"success": false,
+		"error":   "Features maksimal 10 poin",
+	})
+}
 	speedInt, parsedLabel := parsePackageSpeed(req.Speed)
 	req.Speed = speedInt
 	if req.SpeedLabel == "" {
