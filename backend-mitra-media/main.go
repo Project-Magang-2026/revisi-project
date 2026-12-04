@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/subtle"
 	"log"
 	"net/url"
@@ -15,22 +16,64 @@ import (
 
 	"backend-mitra-media/config"
 	"backend-mitra-media/handlers"
+	"backend-mitra-media/services"
 )
 
-// apiKeyAuth memvalidasi API Key pada route admin dan teknisi secara constant-time
-func apiKeyAuth(requiredKey string) fiber.Handler {
+// authMiddleware memvalidasi Bearer Token (utama) atau X-API-Key (kompatibilitas mundur)
+func authMiddleware(authService *services.AuthService, fallbackAPIKey string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		apiKey := c.Get("X-API-Key")
-		if apiKey == "" || subtle.ConstantTimeCompare([]byte(apiKey), []byte(requiredKey)) != 1 {
-			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "Unauthorized: API key invalid or missing",
-			})
+		authHeader := strings.TrimSpace(c.Get("Authorization"))
+		if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+			token := strings.TrimSpace(authHeader[7:])
+			claims, err := authService.VerifyToken(token)
+			if err != nil {
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success": false,
+					"error":   "Unauthorized: " + err.Error(),
+				})
+			}
+
+			c.Locals("userClaims", claims)
+			c.Locals("userRole", string(claims.Role))
+			c.Locals("actorName", claims.FullName)
+			c.Locals("actorUsername", claims.Username)
+			return c.Next()
 		}
-		return c.Next()
+
+		apiKey := c.Get("X-API-Key")
+		if apiKey != "" && subtle.ConstantTimeCompare([]byte(apiKey), []byte(fallbackAPIKey)) == 1 {
+			c.Locals("userRole", "legacy_admin")
+			c.Locals("actorName", "System API Key")
+			c.Locals("actorUsername", "api_key")
+			return c.Next()
+		}
+
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"error":   "Unauthorized: Bearer token atau API key tidak valid",
+		})
 	}
 }
 
-// normalizeOrigins memastikan daftar origin dipisah koma tanpa spasi berlebih
+// requireRoles membatasi akses endpoint hanya untuk peran yang diizinkan
+func requireRoles(allowedRoles ...string) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		role, _ := c.Locals("userRole").(string)
+		if role == "legacy_admin" {
+			return c.Next()
+		}
+		for _, allowed := range allowedRoles {
+			if role == allowed {
+				return c.Next()
+			}
+		}
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"error":   "Forbidden: Peran Anda tidak memiliki hak akses untuk tindakan ini",
+		})
+	}
+}
+
 // normalizeOrigins memastikan daftar origin dipisah koma tanpa spasi berlebih
 func normalizeOrigins(raw string) string {
 	parts := strings.Split(raw, ",")
@@ -82,20 +125,12 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:     "PT Mitra Media Data API",
 		ProxyHeader: fiber.HeaderXForwardedFor,
-		BodyLimit:   4 * 1024 * 1024, // 4 MB
+		BodyLimit:   6 * 1024 * 1024, // 6 MB untuk mengakomodasi upload foto maksimal 3 MB + metadata
 	})
-	
+
 	app.Use(logger.New())
 
-// Serve file upload
-uploadRoot := os.Getenv("UPLOAD_DIR")
-if strings.TrimSpace(uploadRoot) == "" {
-	uploadRoot = "./uploads"
-}
-
-app.Static("/uploads", uploadRoot)
-
-	// 1. Konfigurasi CORS (Whitelist domain & subdomain Cloudflare Tunnel)
+	// 1. Konfigurasi CORS (Whitelist domain & subdomain Cloudflare Tunnel / Pages)
 	allowedOriginsRaw := os.Getenv("ALLOWED_ORIGINS")
 	if allowedOriginsRaw == "" {
 		allowedOriginsRaw = "http://localhost:8080,http://localhost:3000,http://localhost:5173"
@@ -130,13 +165,28 @@ app.Static("/uploads", uploadRoot)
 		},
 	}))
 
-	// 4. Inisialisasi handler
-// 4. Inisialisasi handler
+	// 4. Inisialisasi service & handler
+	authService := services.NewAuthService()
+	seedCtx, seedCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	if err := authService.SeedDefaultUsers(seedCtx); err != nil {
+		log.Printf("[WARNING] Gagal seeding akun default: %v", err)
+	}
+	seedCancel()
+
+	authHandler := handlers.NewAuthHandler(authService)
 	packageHandler := handlers.NewPackageHandler()
 	customerHandler := handlers.NewCustomerHandler()
 	uploadHandler := handlers.NewUploadHandler()
 
-	// 5. Setup API Key untuk route admin dan teknisi
+	// Pastikan folder upload tersedia dan dapat diakses publik
+	uploadDir := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
+	if uploadDir == "" {
+		uploadDir = "./uploads"
+	}
+	_ = os.MkdirAll(uploadDir, 0o755)
+	app.Static("/uploads", uploadDir)
+
+	// 5. Setup Autentikasi Multi-Peran & Fallback API Key
 	adminAPIKey := strings.TrimSpace(os.Getenv("ADMIN_API_KEY"))
 	if adminAPIKey == "" {
 		if os.Getenv("RENDER") != "" {
@@ -145,9 +195,27 @@ app.Static("/uploads", uploadRoot)
 		log.Println("[WARNING] ADMIN_API_KEY kosong, menggunakan kunci lokal development.")
 		adminAPIKey = "dev-local-only-key-32chars!"
 	}
-	adminAuth := apiKeyAuth(adminAPIKey)
 
-	// Rate limiter khusus endpoint publik sensitif
+	authenticated := authMiddleware(authService, adminAPIKey)
+	onlyAdmin := requireRoles("admin")
+	adminOrLeader := requireRoles("admin", "leader")
+	techOrSupervisor := requireRoles("technician", "leader", "admin")
+
+	// Rate limiter khusus endpoint publik & login
+	loginLimiter := limiter.New(limiter.Config{
+		Max:        10,
+		Expiration: 5 * time.Minute,
+		KeyGenerator: func(c *fiber.Ctx) string {
+			return "login:" + c.IP()
+		},
+		LimitReached: func(c *fiber.Ctx) error {
+			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+				"success": false,
+				"error":   "Terlalu banyak percobaan login. Silakan coba lagi dalam 5 menit.",
+			})
+		},
+	})
+
 	registerLimiter := limiter.New(limiter.Config{
 		Max:        5,
 		Expiration: 10 * time.Minute,
@@ -185,32 +253,44 @@ app.Static("/uploads", uploadRoot)
 	})
 
 	// Public routes
-	// Public routes
 	app.Get("/api/packages", packageHandler.GetActivePackages)
 	app.Post("/api/customers/register", registerLimiter, customerHandler.RegisterFromWebForm)
 	app.Get("/api/customers/register", customerHandler.RegisterInfo)
 	app.Get("/api/customers/status/:code", statusLimiter, customerHandler.GetStatusByCode)
 	app.Get("/api/customers/status-by-phone/:phone", statusLimiter, customerHandler.GetStatusByPhone)
 
-	// Admin routes
-	app.Get("/api/admin/packages", adminAuth, packageHandler.GetAllPackages)
-	app.Post("/api/admin/packages", adminAuth, packageHandler.CreatePackage)
-	app.Put("/api/admin/packages/:id", adminAuth, packageHandler.UpdatePackage)
-	app.Delete("/api/admin/packages/:id", adminAuth, packageHandler.DeletePackage)
+	// Auth routes
+	app.Post("/api/auth/login", loginLimiter, authHandler.Login)
+	app.Get("/api/auth/me", authenticated, authHandler.Me)
+	app.Post("/api/auth/logout", authenticated, authHandler.Logout)
+	app.Put("/api/auth/change-password", authenticated, authHandler.ChangePassword)
 
-	app.Get("/api/admin/customers", adminAuth, customerHandler.GetAllCustomers)
-	app.Get("/api/admin/customers/:id", adminAuth, customerHandler.GetCustomerById)
-	app.Put("/api/admin/customers/:id/verify-payment", adminAuth, customerHandler.VerifyPayment)
-	app.Put("/api/admin/customers/:id/schedule", adminAuth, customerHandler.ScheduleTechnician)
-	app.Put("/api/admin/customers/:id/approve", adminAuth, customerHandler.ApproveReport)
-	app.Put("/api/admin/customers/:id/request-revision", adminAuth, customerHandler.RequestRevision)
-// Upload routes
-	app.Post("/api/uploads/installation-photo", adminAuth, uploadHandler.UploadInstallationPhoto)
-	
-	// Technician routes
-	app.Get("/api/technician/jobs/:technician", adminAuth, customerHandler.GetJobsForTechnician)
-	app.Put("/api/technician/jobs/:id/start", adminAuth, customerHandler.StartInstallation)
-	app.Put("/api/technician/jobs/:id/submit-report", adminAuth, customerHandler.SubmitTechnicianReport)
+	// User management routes (Khusus Admin)
+	app.Get("/api/admin/users", authenticated, onlyAdmin, authHandler.GetAllUsers)
+	app.Post("/api/admin/users", authenticated, onlyAdmin, authHandler.CreateUser)
+	app.Put("/api/admin/users/:id", authenticated, onlyAdmin, authHandler.UpdateUser)
+	app.Delete("/api/admin/users/:id", authenticated, onlyAdmin, authHandler.DeleteUser)
+
+	// Package management routes (Baca: Admin & Leader | Tulis/Hapus: Khusus Admin)
+	app.Get("/api/admin/packages", authenticated, adminOrLeader, packageHandler.GetAllPackages)
+	app.Post("/api/admin/packages", authenticated, onlyAdmin, packageHandler.CreatePackage)
+	app.Put("/api/admin/packages/:id", authenticated, onlyAdmin, packageHandler.UpdatePackage)
+	app.Delete("/api/admin/packages/:id", authenticated, onlyAdmin, packageHandler.DeletePackage)
+
+	// Customer operational routes (Pemisahan izin Admin vs Leader)
+	app.Get("/api/admin/customers", authenticated, adminOrLeader, customerHandler.GetAllCustomers)
+	app.Get("/api/admin/customers/:id", authenticated, adminOrLeader, customerHandler.GetCustomerById)
+	app.Delete("/api/admin/customers/:id", authenticated, onlyAdmin, customerHandler.DeleteCustomer)
+	app.Put("/api/admin/customers/:id/verify-payment", authenticated, onlyAdmin, customerHandler.VerifyPayment)
+	app.Put("/api/admin/customers/:id/schedule", authenticated, adminOrLeader, customerHandler.ScheduleTechnician)
+	app.Put("/api/admin/customers/:id/approve", authenticated, adminOrLeader, customerHandler.ApproveReport)
+	app.Put("/api/admin/customers/:id/request-revision", authenticated, adminOrLeader, customerHandler.RequestRevision)
+
+	// Technician & Upload routes
+	app.Post("/api/uploads/installation-photo", authenticated, techOrSupervisor, uploadHandler.UploadInstallationPhoto)
+	app.Get("/api/technician/jobs/:technician", authenticated, techOrSupervisor, customerHandler.GetJobsForTechnician)
+	app.Put("/api/technician/jobs/:id/start", authenticated, techOrSupervisor, customerHandler.StartInstallation)
+	app.Put("/api/technician/jobs/:id/submit-report", authenticated, techOrSupervisor, customerHandler.SubmitTechnicianReport)
 
 	port := os.Getenv("PORT")
 	if port == "" {

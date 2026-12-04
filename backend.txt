@@ -9,6 +9,7 @@
 - backend-mitra-media/config/firebase.go
 - backend-mitra-media/handlers/customer_handler.go
 - backend-mitra-media/handlers/package_handler.go
+- backend-mitra-media/handlers/upload_handler.go
 - backend-mitra-media/models/customer.go
 - backend-mitra-media/models/package.go
 - backend-mitra-media/services/customer_service.go
@@ -101,6 +102,7 @@ require (
 	google.golang.org/grpc v1.85.0 // direct
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
 
 ================================================================================
 FILE: backend-mitra-media/go.sum
@@ -296,6 +298,7 @@ google.golang.org/protobuf v1.30.0/go.mod h1:HV8QOd/L58Z+nl8r43ehVNZIU/HEI6OcFqw
 google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
 google.golang.org/protobuf v1.36.12/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=
 
+
 ================================================================================
 FILE: backend-mitra-media/main.go
 ================================================================================
@@ -490,6 +493,7 @@ func main() {
 
 	app.Get("/api/admin/customers", adminAuth, customerHandler.GetAllCustomers)
 	app.Get("/api/admin/customers/:id", adminAuth, customerHandler.GetCustomerById)
+	app.Delete("/api/admin/customers/:id", adminAuth, customerHandler.DeleteCustomer)
 	app.Put("/api/admin/customers/:id/verify-payment", adminAuth, customerHandler.VerifyPayment)
 	app.Put("/api/admin/customers/:id/schedule", adminAuth, customerHandler.ScheduleTechnician)
 	app.Put("/api/admin/customers/:id/approve", adminAuth, customerHandler.ApproveReport)
@@ -508,6 +512,7 @@ func main() {
 	log.Printf("[*] Server running on port %s", port)
 	log.Fatal(app.Listen(":" + port))
 }
+
 
 ================================================================================
 FILE: backend-mitra-media/main.go.bak
@@ -635,6 +640,7 @@ func main() {
 	log.Fatal(app.Listen(":" + port))
 }
 
+
 ================================================================================
 FILE: backend-mitra-media/procfile
 ================================================================================
@@ -661,6 +667,7 @@ fi
 nohup ./$APP_NAME > $LOG_FILE 2>&1 &
 echo $! > $PID_FILE
 echo "Backend berjalan dengan PID $!"
+
 
 ================================================================================
 FILE: backend-mitra-media/config/firebase.go
@@ -718,6 +725,7 @@ func InitFirebase() {
 	FirestoreClient = client
 	log.Println("[OK] Firebase Firestore berhasil terhubung!")
 }
+
 
 ================================================================================
 FILE: backend-mitra-media/handlers/customer_handler.go
@@ -855,7 +863,10 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		})
 	}
 
-	if req.Paket == "" || len(req.Paket) > 120 {
+	req.PaketID = strings.TrimSpace(req.PaketID)
+	req.Paket = sanitizeText(req.Paket)
+
+	if req.PaketID == "" && (req.Paket == "" || len(req.Paket) > 120) {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"status": "error", "message": "Paket layanan tidak valid",
 		})
@@ -888,8 +899,32 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		})
 	}
 
-	_, _, parsedPrice := parsePaketString(req.Paket)
-	selectedPkgID, selectedPkgName, price := h.resolvePackageFromDB(req.Paket, parsedPrice, true)
+	var selectedPkg *models.Package
+	var pkgErr error
+
+	if req.PaketID != "" {
+		selectedPkg, pkgErr = h.packageService.GetPackageByID(req.PaketID, true)
+	} else {
+		selectedPkg, pkgErr = h.packageService.GetPackageByName(req.Paket, true)
+	}
+
+	if pkgErr != nil || selectedPkg == nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Paket tidak valid atau tidak aktif",
+		})
+	}
+
+	if selectedPkg.Price <= 0 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Paket tidak memiliki harga valid",
+		})
+	}
+
+	selectedPkgID := selectedPkg.ID
+	selectedPkgName := selectedPkg.Name
+	price := selectedPkg.Price
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
 
@@ -1027,41 +1062,52 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	defer cancel()
 
 	var req struct {
-		PaymentStatus       string      `json:"paymentStatus"`
-		PaymentMethod       string      `json:"paymentMethod"`
-		IsPackageVerified   *bool       `json:"isPackageVerified"`
-		UpdatedPackage      string      `json:"updatedPackage"`
-		SelectedPackageName string      `json:"selectedPackageName"`
-		UpdatedPrice        interface{} `json:"updatedPrice"`
-		PackagePrice        interface{} `json:"packagePrice"`
+		PaymentStatus       string `json:"paymentStatus"`
+		PaymentMethod       string `json:"paymentMethod"`
+		IsPackageVerified   *bool  `json:"isPackageVerified"`
+		UpdatedPackageID    string `json:"updatedPackageId"`
+		SelectedPackageID   string `json:"selectedPackageId"`
+		UpdatedPackage      string `json:"updatedPackage"`
+		SelectedPackageName string `json:"selectedPackageName"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
-	rawPkg := req.UpdatedPackage
-	if strings.TrimSpace(rawPkg) == "" {
-		rawPkg = req.SelectedPackageName
+	rawPkg := strings.TrimSpace(req.UpdatedPackage)
+	if rawPkg == "" {
+		rawPkg = strings.TrimSpace(req.SelectedPackageName)
 	}
+
 	cleanPkg := sanitizeText(rawPkg)
+
+	pkgID := strings.TrimSpace(req.UpdatedPackageID)
+	if pkgID == "" {
+		pkgID = strings.TrimSpace(req.SelectedPackageID)
+	}
 
 	rawStatus := strings.TrimSpace(req.PaymentStatus)
 	normalizedStatus := ""
+
 	switch rawStatus {
 	case string(models.PaymentBelumBayar), "belum_bayar":
 		normalizedStatus = string(models.PaymentBelumBayar)
 	case string(models.PaymentSudahBayar), "sudah_bayar":
 		normalizedStatus = string(models.PaymentSudahBayar)
 	case "":
-		// Izinkan kosong jika admin hanya mengganti paket tanpa mengubah status bayar
-		if cleanPkg == "" {
-			return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Status pembayaran atau paket baru wajib diisi"})
+		if cleanPkg == "" && pkgID == "" {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+				"error": "Status pembayaran atau paket baru wajib diisi",
+			})
 		}
 	default:
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Status pembayaran tidak valid"})
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Status pembayaran tidak valid",
+		})
 	}
 
 	updates := map[string]interface{}{}
+
 	if req.IsPackageVerified != nil {
 		updates["isPackageVerified"] = *req.IsPackageVerified
 	}
@@ -1069,25 +1115,33 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	if normalizedStatus != "" {
 		updates["paymentStatus"] = normalizedStatus
 	}
+
 	if cleanMethod := sanitizeText(req.PaymentMethod); cleanMethod != "" {
 		updates["paymentMethod"] = cleanMethod
 	}
-	priceVal := parseFlexibleInt(req.UpdatedPrice)
-	if priceVal <= 0 {
-		priceVal = parseFlexibleInt(req.PackagePrice)
-	}
-	if cleanPkg != "" {
-		if priceVal <= 0 {
-			_, _, parsedPrice := parsePaketString(cleanPkg)
-			priceVal = parsedPrice
+
+	if pkgID != "" {
+		pkg, err := h.packageService.GetPackageByID(pkgID, false)
+		if err != nil {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+				"error": "Paket tidak valid atau tidak ditemukan",
+			})
 		}
-		resolvedID, resolvedName, resolvedPrice := h.resolvePackageFromDB(cleanPkg, priceVal, false)
-		updates["selectedPackageId"] = resolvedID
-		updates["selectedPackageName"] = resolvedName
-		priceVal = resolvedPrice
-	}
-	if priceVal > 0 {
-		updates["packagePrice"] = priceVal
+
+		updates["selectedPackageId"] = pkg.ID
+		updates["selectedPackageName"] = pkg.Name
+		updates["packagePrice"] = pkg.Price
+	} else if cleanPkg != "" {
+		pkg, err := h.packageService.GetPackageByName(cleanPkg, false)
+		if err != nil {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+				"error": "Paket tidak valid atau tidak ditemukan",
+			})
+		}
+
+		updates["selectedPackageId"] = pkg.ID
+		updates["selectedPackageName"] = pkg.Name
+		updates["packagePrice"] = pkg.Price
 	}
 
 	if normalizedStatus == string(models.PaymentSudahBayar) {
@@ -1198,18 +1252,32 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	req.InstallationPhotoUrl = strings.TrimSpace(req.InstallationPhotoUrl)
 
 	if req.ModemSerialNumber == "" || req.OdpPortUsed == "" {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Serial number modem dan port ODP wajib diisi"})
-	}
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "Serial number modem dan port ODP wajib diisi",
+	})
+}
+
+if req.OdpPortUsed == "-" || len(req.OdpPortUsed) < 3 || len(req.OdpPortUsed) > 80 {
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "Port ODP tidak valid. Isi contoh: ODP-MMD-PST-01 / Port 3",
+	})
+}
 
 	if req.OpticalAttenuationDbm < -25.5 || req.OpticalAttenuationDbm > -14.0 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
 	}
+if req.InstallationPhotoUrl == "" {
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "Foto instalasi wajib dilampirkan",
+	})
+}
 
-	if req.InstallationPhotoUrl != "" &&
-		!strings.HasPrefix(req.InstallationPhotoUrl, "https://") &&
-		!strings.HasPrefix(req.InstallationPhotoUrl, "http://") {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "URL foto instalasi tidak valid"})
-	}
+if !strings.HasPrefix(req.InstallationPhotoUrl, "https://") &&
+	!strings.HasPrefix(req.InstallationPhotoUrl, "http://") {
+	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+		"error": "URL foto instalasi tidak valid. Gunakan URL http atau https",
+	})
+}
 
 	updates := map[string]interface{}{
 		"status":                models.StatusMenungguVerifikasi,
@@ -1292,6 +1360,36 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		return handleCustomerUpdateError(c, "RequestRevision", err)
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
+
+}
+
+// DELETE /api/admin/customers/:id
+func (h *CustomerHandler) DeleteCustomer(c *fiber.Ctx) error {
+	id := strings.TrimSpace(c.Params("id"))
+	if id == "" {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "ID customer tidak valid",
+		})
+	}
+
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
+	updates := map[string]interface{}{
+		"isDeleted":     true,
+		"deletedAt":     time.Now(),
+		"deletedReason": "rejected_or_deleted_by_admin",
+	}
+
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return handleCustomerUpdateError(c, "DeleteCustomer", err)
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": "Data pelanggan ditandai sebagai dihapus/ditolak",
+	})
 }
 
 // GET /api/technician/jobs/:technician
@@ -1397,6 +1495,7 @@ func parsePaketString(paket string) (name string, speed int, price int) {
 	return name, speed, price
 }
 
+
 ================================================================================
 FILE: backend-mitra-media/handlers/package_handler.go
 ================================================================================
@@ -1416,6 +1515,24 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+func sanitizeFeatures(features []string) []string {
+	cleaned := make([]string, 0, len(features))
+
+	for _, feature := range features {
+		feature = sanitizeText(feature)
+
+		if len(feature) > 120 {
+			feature = feature[:120]
+		}
+
+		if feature != "" {
+			cleaned = append(cleaned, feature)
+		}
+	}
+
+	return cleaned
+}
 
 func parsePackageSpeed(raw interface{}) (int, string) {
 	str := strings.TrimSpace(fmt.Sprintf("%v", raw))
@@ -1501,8 +1618,16 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 
 	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
-	req.Description = sanitizeText(req.Description)
-	req.SpeedLabel = sanitizeText(req.SpeedLabel)
+req.Description = sanitizeText(req.Description)
+req.SpeedLabel = sanitizeText(req.SpeedLabel)
+req.Features = sanitizeFeatures(req.Features)
+
+if len(req.Features) > 10 {
+	return c.Status(400).JSON(fiber.Map{
+		"success": false,
+		"error":   "Features maksimal 10 poin",
+	})
+}
 	speedInt, parsedLabel := parsePackageSpeed(req.Speed)
 	req.Speed = speedInt
 	if req.SpeedLabel == "" {
@@ -1619,6 +1744,114 @@ func (h *PackageHandler) DeletePackage(c *fiber.Ctx) error {
 	})
 }
 
+
+================================================================================
+FILE: backend-mitra-media/handlers/upload_handler.go
+================================================================================
+package handlers
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type UploadHandler struct{}
+
+func NewUploadHandler() *UploadHandler {
+	return &UploadHandler{}
+}
+
+func getUploadRoot() string {
+	root := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
+	if root == "" {
+		root = "./uploads"
+	}
+	return root
+}
+
+func getPublicBaseURL() string {
+	baseURL := strings.TrimSpace(os.Getenv("PUBLIC_BASE_URL"))
+	if baseURL == "" {
+		baseURL = "http://localhost:8080"
+	}
+
+	return strings.TrimRight(baseURL, "/")
+}
+
+// POST /api/uploads/installation-photo
+func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
+	fileHeader, err := c.FormFile("photo")
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "File foto tidak ditemukan. Gunakan field 'photo'.",
+		})
+	}
+
+	// Batas ukuran maksimal 3 MB
+	maxSize := int64(3 * 1024 * 1024)
+	if fileHeader.Size > maxSize {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Ukuran foto terlalu besar. Maksimal 3 MB.",
+		})
+	}
+
+	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
+
+	allowedExt := map[string]bool{
+		".jpg":  true,
+		".jpeg": true,
+		".png":  true,
+		".webp": true,
+	}
+
+	if !allowedExt[ext] {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Format foto tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP.",
+		})
+	}
+
+	uploadRoot := getUploadRoot()
+	uploadDir := filepath.Join(uploadRoot, "installation")
+
+	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal menyiapkan folder upload.",
+		})
+	}
+
+	// Nama file dibuat unik, jangan pakai nama asli dari client
+	filename := fmt.Sprintf("%d%s", time.Now().UnixNano(), ext)
+	filePath := filepath.Join(uploadDir, filename)
+
+	if err := c.SaveFile(fileHeader, filePath); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal menyimpan file foto.",
+		})
+	}
+
+	publicURL := fmt.Sprintf(
+		"%s/uploads/installation/%s",
+		getPublicBaseURL(),
+		filename,
+	)
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"url":     publicURL,
+	})
+}
+
+
 ================================================================================
 FILE: backend-mitra-media/models/customer.go
 ================================================================================
@@ -1694,11 +1927,17 @@ type Customer struct {
 
 	CreatedAt time.Time `json:"createdAt" firestore:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt" firestore:"updatedAt"`
+
+	// Soft delete
+	IsDeleted     bool      `json:"isDeleted,omitempty" firestore:"isDeleted"`
+	DeletedAt     time.Time `json:"deletedAt,omitempty" firestore:"deletedAt,omitempty"`
+	DeletedReason string    `json:"deletedReason,omitempty" firestore:"deletedReason,omitempty"`
 }
 
 type RegisterCustomerRequest struct {
 	Nama         string `json:"nama"`
 	NoHP         string `json:"no_hp"`
+	PaketID      string `json:"packageId"`
 	Paket        string `json:"paket"`
 	Koordinat    string `json:"koordinat"`
 	Alamat       string `json:"alamat"`
@@ -1706,6 +1945,7 @@ type RegisterCustomerRequest struct {
 }
 
 var _ = firestore.DocumentRef{}
+
 
 ================================================================================
 FILE: backend-mitra-media/models/package.go
@@ -1721,7 +1961,9 @@ type Package struct {
 	SpeedLabel  string    `json:"speedLabel" firestore:"speedLabel"`
 	Price       int       `json:"price" firestore:"price"`
 	Description string    `json:"description" firestore:"description"`
+	Features    []string  `json:"features" firestore:"features"`
 	IsPopular   bool      `json:"isPopular" firestore:"isPopular"`
+	IsPromo     bool      `json:"isPromo" firestore:"isPromo"`
 	IsActive    bool      `json:"isActive" firestore:"isActive"`
 	SortOrder   int       `json:"sortOrder" firestore:"sortOrder"`
 	CreatedAt   time.Time `json:"createdAt" firestore:"createdAt"`
@@ -1734,11 +1976,14 @@ type CreatePackageRequest struct {
 	SpeedLabel  string      `json:"speedLabel"`
 	Price       int         `json:"price"`
 	Description string      `json:"description"`
+	Features    []string    `json:"features"`
 	IsPopular   bool        `json:"isPopular"`
+	IsPromo     bool        `json:"isPromo"`
 	IsActive    *bool       `json:"isActive"`
 }
 
 type UpdatePackageRequest = CreatePackageRequest
+
 
 ================================================================================
 FILE: backend-mitra-media/services/customer_service.go
@@ -1829,9 +2074,15 @@ func (s *CustomerService) GetAllCustomers(ctx context.Context) ([]models.Custome
 		if err := doc.DataTo(&customer); err != nil {
 			continue
 		}
+
+		if customer.IsDeleted {
+			continue
+		}
+
 		if customer.ID == "" {
 			customer.ID = doc.Ref.ID
 		}
+
 		customers = append(customers, customer)
 	}
 	return customers, nil
@@ -1854,29 +2105,40 @@ func (s *CustomerService) GetCustomerById(ctx context.Context, id string) (*mode
 
 func (s *CustomerService) GetCustomerByRegistrationCode(ctx context.Context, code string) (*models.Customer, error) {
 	query := config.FirestoreClient.Collection("customers").
-		Where("registrationCode", "==", code).
+		Where("registrationCode", "==", strings.TrimSpace(code)).
 		Limit(1)
 	iter := query.Documents(ctx)
 	defer iter.Stop()
 
 	doc, err := iter.Next()
-	if err != nil {
+	if err == iterator.Done {
 		return nil, fmt.Errorf("kode registrasi tidak ditemukan")
 	}
+	if err != nil {
+		return nil, err
+	}
+
 	var customer models.Customer
 	if err := doc.DataTo(&customer); err != nil {
 		return nil, err
 	}
+
+	if customer.IsDeleted {
+		return nil, fmt.Errorf("kode registrasi tidak ditemukan")
+	}
+
 	if customer.ID == "" {
 		customer.ID = doc.Ref.ID
 	}
+
 	return &customer, nil
 }
 
 func (s *CustomerService) GetCustomerByPhoneNumber(ctx context.Context, phone string) (*models.Customer, error) {
-	variants := []string{phone}
-	if strings.HasPrefix(phone, "08") {
-		variants = append(variants, "62"+phone[1:], "+62"+phone[1:])
+	cleanPhone := strings.TrimSpace(phone)
+	variants := []string{cleanPhone}
+	if strings.HasPrefix(cleanPhone, "08") {
+		variants = append(variants, "62"+cleanPhone[1:], "+62"+cleanPhone[1:])
 	}
 
 	query := config.FirestoreClient.Collection("customers").
@@ -1884,7 +2146,7 @@ func (s *CustomerService) GetCustomerByPhoneNumber(ctx context.Context, phone st
 	iter := query.Documents(ctx)
 	defer iter.Stop()
 
-	var latest *models.Customer
+	customers := []models.Customer{}
 	for {
 		doc, err := iter.Next()
 		if err == iterator.Done {
@@ -1893,23 +2155,35 @@ func (s *CustomerService) GetCustomerByPhoneNumber(ctx context.Context, phone st
 		if err != nil {
 			return nil, err
 		}
+
 		var customer models.Customer
 		if err := doc.DataTo(&customer); err != nil {
 			continue
 		}
+
+		if customer.IsDeleted {
+			continue
+		}
+
 		if customer.ID == "" {
 			customer.ID = doc.Ref.ID
 		}
-		if latest == nil || customer.CreatedAt.After(latest.CreatedAt) {
-			c := customer
-			latest = &c
+
+		customers = append(customers, customer)
+	}
+
+	if len(customers) == 0 {
+		return nil, fmt.Errorf("nomor HP tidak ditemukan")
+	}
+
+	latest := customers[0]
+	for i := 1; i < len(customers); i++ {
+		if customers[i].CreatedAt.After(latest.CreatedAt) {
+			latest = customers[i]
 		}
 	}
 
-	if latest == nil {
-		return nil, fmt.Errorf("nomor HP tidak ditemukan")
-	}
-	return latest, nil
+	return &latest, nil
 }
 
 // Update field-field tertentu
@@ -1944,18 +2218,26 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 		if err != nil {
 			return nil, err
 		}
+
 		var customer models.Customer
 		if err := doc.DataTo(&customer); err != nil {
 			continue
 		}
+
+		if customer.IsDeleted {
+			continue
+		}
+
 		if customer.ID == "" {
 			customer.ID = doc.Ref.ID
 		}
+
 		customers = append(customers, customer)
 	}
 
 	return customers, nil
 }
+
 
 ================================================================================
 FILE: backend-mitra-media/services/package_services.go
@@ -1968,6 +2250,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"cloud.google.com/go/firestore"
@@ -1978,6 +2261,63 @@ type PackageService struct{}
 
 func NewPackageService() *PackageService {
 	return &PackageService{}
+}
+
+func (s *PackageService) GetPackageByID(id string, activeOnly bool) (*models.Package, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	doc, err := config.FirestoreClient.Collection("packages").Doc(id).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var pkg models.Package
+	if err := doc.DataTo(&pkg); err != nil {
+		return nil, err
+	}
+
+	if pkg.ID == "" {
+		pkg.ID = doc.Ref.ID
+	}
+
+	if pkg.SpeedLabel == "" {
+		pkg.SpeedLabel = formatDefaultSpeedLabel(pkg.Speed)
+	}
+
+	if activeOnly && !pkg.IsActive {
+		return nil, fmt.Errorf("paket tidak aktif")
+	}
+
+	return &pkg, nil
+}
+
+func (s *PackageService) GetPackageByName(name string, activeOnly bool) (*models.Package, error) {
+	cleanName := strings.TrimSpace(name)
+	if cleanName == "" {
+		return nil, fmt.Errorf("nama paket kosong")
+	}
+
+	var pkgs []models.Package
+	var err error
+
+	if activeOnly {
+		pkgs, err = s.GetActivePackages()
+	} else {
+		pkgs, err = s.GetAllPackages()
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	for _, pkg := range pkgs {
+		if strings.EqualFold(pkg.ID, cleanName) || strings.EqualFold(pkg.Name, cleanName) {
+			return &pkg, nil
+		}
+	}
+
+	return nil, fmt.Errorf("paket tidak ditemukan")
 }
 
 func formatDefaultSpeedLabel(speedMbps int) string {
@@ -2090,6 +2430,11 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 		isActive = *req.IsActive
 	}
 
+	features := req.Features
+	if features == nil {
+		features = []string{}
+	}
+
 	pkg := models.Package{
 		ID:          id,
 		Name:        req.Name,
@@ -2097,7 +2442,9 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 		SpeedLabel:  speedLabel,
 		Price:       req.Price,
 		Description: req.Description,
+		Features:    features,
 		IsPopular:   req.IsPopular,
+		IsPromo:     req.IsPromo,
 		IsActive:    isActive,
 		SortOrder:   speedVal,
 		CreatedAt:   time.Now(),
@@ -2122,6 +2469,10 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 	if speedLabel == "" {
 		speedLabel = formatDefaultSpeedLabel(speedVal)
 	}
+	features := req.Features
+	if features == nil {
+		features = []string{}
+	}
 
 	firestoreUpdates := []firestore.Update{
 		{Path: "name", Value: req.Name},
@@ -2129,11 +2480,12 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 		{Path: "speedLabel", Value: speedLabel},
 		{Path: "price", Value: req.Price},
 		{Path: "description", Value: req.Description},
+		{Path: "features", Value: features},
 		{Path: "isPopular", Value: req.IsPopular},
+		{Path: "isPromo", Value: req.IsPromo},
 		{Path: "sortOrder", Value: speedVal},
 		{Path: "updatedAt", Value: time.Now()},
 	}
-
 	if req.IsActive != nil {
 		firestoreUpdates = append(firestoreUpdates, firestore.Update{
 			Path:  "isActive",
@@ -2157,4 +2509,5 @@ func (s *PackageService) DeletePackage(id string) error {
 	_, err := docRef.Delete(ctx)
 	return err
 }
+
 

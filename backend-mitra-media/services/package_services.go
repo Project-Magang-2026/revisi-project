@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"cloud.google.com/go/firestore"
@@ -16,6 +18,116 @@ type PackageService struct{}
 
 func NewPackageService() *PackageService {
 	return &PackageService{}
+}
+
+func formatThousands(n int) string {
+	s := strconv.Itoa(n)
+	if len(s) <= 3 {
+		return s
+	}
+	var parts []string
+	for len(s) > 3 {
+		parts = append([]string{s[len(s)-3:]}, parts...)
+		s = s[:len(s)-3]
+	}
+	if s != "" {
+		parts = append([]string{s}, parts...)
+	}
+	return strings.Join(parts, ".")
+}
+
+func formatRupiahID(amount int) string {
+	if amount < 0 {
+		return fmt.Sprintf("-Rp %s", formatThousands(-amount))
+	}
+	return fmt.Sprintf("Rp %s", formatThousands(amount))
+}
+
+func enrichPackageFields(pkg *models.Package) {
+	if pkg == nil {
+		return
+	}
+	if pkg.SpeedMbps == 0 && pkg.Speed > 0 {
+		pkg.SpeedMbps = pkg.Speed
+	}
+	if pkg.Speed == 0 && pkg.SpeedMbps > 0 {
+		pkg.Speed = pkg.SpeedMbps
+	}
+	if pkg.SpeedLabel == "" {
+		pkg.SpeedLabel = formatDefaultSpeedLabel(pkg.Speed)
+	}
+	if pkg.Features == nil {
+		pkg.Features = []string{}
+	}
+	pkg.FormattedPrice = formatRupiahID(pkg.Price)
+}
+
+func sortPackages(packages []models.Package) {
+	sort.Slice(packages, func(i, j int) bool {
+		orderI := packages[i].SortOrder
+		orderJ := packages[j].SortOrder
+		if orderI > 0 && orderJ > 0 && orderI != orderJ {
+			return orderI < orderJ
+		}
+		if packages[i].Speed != packages[j].Speed {
+			return packages[i].Speed < packages[j].Speed
+		}
+		return packages[i].Price < packages[j].Price
+	})
+}
+
+func (s *PackageService) GetPackageByID(id string, activeOnly bool) (*models.Package, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	doc, err := config.FirestoreClient.Collection("packages").Doc(id).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var pkg models.Package
+	if err := doc.DataTo(&pkg); err != nil {
+		return nil, err
+	}
+
+	if pkg.ID == "" {
+		pkg.ID = doc.Ref.ID
+	}
+	enrichPackageFields(&pkg)
+
+	if activeOnly && !pkg.IsActive {
+		return nil, fmt.Errorf("paket tidak aktif")
+	}
+
+	return &pkg, nil
+}
+
+func (s *PackageService) GetPackageByName(name string, activeOnly bool) (*models.Package, error) {
+	cleanName := strings.TrimSpace(name)
+	if cleanName == "" {
+		return nil, fmt.Errorf("nama paket kosong")
+	}
+
+	var pkgs []models.Package
+	var err error
+
+	if activeOnly {
+		pkgs, err = s.GetActivePackages()
+	} else {
+		pkgs, err = s.GetAllPackages()
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	for _, pkg := range pkgs {
+		if strings.EqualFold(pkg.ID, cleanName) || strings.EqualFold(pkg.Name, cleanName) {
+			return &pkg, nil
+		}
+	}
+
+	return nil, fmt.Errorf("paket tidak ditemukan")
 }
 
 func formatDefaultSpeedLabel(speedMbps int) string {
@@ -31,7 +143,9 @@ func formatDefaultSpeedLabel(speedMbps int) string {
 
 // GET PUBLIC - Ambil hanya paket yang aktif untuk website pelanggan
 func (s *PackageService) GetActivePackages() ([]models.Package, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
 	iter := config.FirestoreClient.Collection("packages").Documents(ctx)
 	defer iter.Stop()
 
@@ -52,25 +166,17 @@ func (s *PackageService) GetActivePackages() ([]models.Package, error) {
 		if pkg.ID == "" {
 			pkg.ID = doc.Ref.ID
 		}
-		if pkg.SpeedLabel == "" {
-			pkg.SpeedLabel = formatDefaultSpeedLabel(pkg.Speed)
-		}
+		enrichPackageFields(&pkg)
+
 		if pkg.IsActive {
 			packages = append(packages, pkg)
 		}
 	}
 
-	sort.Slice(packages, func(i, j int) bool {
-		if packages[i].Speed != packages[j].Speed {
-			return packages[i].Speed < packages[j].Speed
-		}
-		return packages[i].Price < packages[j].Price
-	})
-
+	sortPackages(packages)
 	return packages, nil
 }
 
-// GET ADMIN - Ambil semua paket (aktif & nonaktif) untuk aplikasi admin
 // GET ADMIN - Ambil semua paket (aktif & nonaktif) untuk aplikasi admin
 func (s *PackageService) GetAllPackages() ([]models.Package, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -96,25 +202,19 @@ func (s *PackageService) GetAllPackages() ([]models.Package, error) {
 		if pkg.ID == "" {
 			pkg.ID = doc.Ref.ID
 		}
-		if pkg.SpeedLabel == "" {
-			pkg.SpeedLabel = formatDefaultSpeedLabel(pkg.Speed)
-		}
+		enrichPackageFields(&pkg)
 		packages = append(packages, pkg)
 	}
 
-	sort.Slice(packages, func(i, j int) bool {
-		if packages[i].Speed != packages[j].Speed {
-			return packages[i].Speed < packages[j].Speed
-		}
-		return packages[i].Price < packages[j].Price
-	})
-
+	sortPackages(packages)
 	return packages, nil
 }
 
 // CREATE - Tambah paket baru
 func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models.Package, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
 	id := fmt.Sprintf("PKG-%d", time.Now().UnixNano())
 
 	speedVal, _ := req.Speed.(int)
@@ -127,16 +227,22 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
-	
+
+	sortOrder := speedVal
+	if req.SortOrder != nil && *req.SortOrder > 0 {
+		sortOrder = *req.SortOrder
+	}
+
 	features := req.Features
 	if features == nil {
 		features = []string{}
 	}
-	
+
 	pkg := models.Package{
 		ID:          id,
 		Name:        req.Name,
 		Speed:       speedVal,
+		SpeedMbps:   speedVal,
 		SpeedLabel:  speedLabel,
 		Price:       req.Price,
 		Description: req.Description,
@@ -144,22 +250,24 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 		IsPopular:   req.IsPopular,
 		IsPromo:     req.IsPromo,
 		IsActive:    isActive,
-		SortOrder:   speedVal,
+		SortOrder:   sortOrder,
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
 
-	_, err := config.FirestoreClient.Collection("packages").Doc(id).Set(ctx, pkg)
-	if err != nil {
+	if _, err := config.FirestoreClient.Collection("packages").Doc(id).Set(ctx, pkg); err != nil {
 		return nil, err
 	}
 
+	enrichPackageFields(&pkg)
 	return &pkg, nil
 }
 
 // UPDATE - Perbarui paket
 func (s *PackageService) UpdatePackage(id string, req models.CreatePackageRequest) error {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
 	docRef := config.FirestoreClient.Collection("packages").Doc(id)
 
 	speedVal, _ := req.Speed.(int)
@@ -171,17 +279,23 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 	if features == nil {
 		features = []string{}
 	}
-	
+
+	sortOrder := speedVal
+	if req.SortOrder != nil && *req.SortOrder > 0 {
+		sortOrder = *req.SortOrder
+	}
+
 	firestoreUpdates := []firestore.Update{
 		{Path: "name", Value: req.Name},
 		{Path: "speed", Value: speedVal},
+		{Path: "speedMbps", Value: speedVal},
 		{Path: "speedLabel", Value: speedLabel},
 		{Path: "price", Value: req.Price},
 		{Path: "description", Value: req.Description},
 		{Path: "features", Value: features},
 		{Path: "isPopular", Value: req.IsPopular},
 		{Path: "isPromo", Value: req.IsPromo},
-		{Path: "sortOrder", Value: speedVal},
+		{Path: "sortOrder", Value: sortOrder},
 		{Path: "updatedAt", Value: time.Now()},
 	}
 	if req.IsActive != nil {

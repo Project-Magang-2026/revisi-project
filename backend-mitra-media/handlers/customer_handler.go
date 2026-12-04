@@ -95,6 +95,47 @@ func normalizePhoneID(raw string) string {
 	return digits
 }
 
+// getActorLabel mengambil identitas staf yang login dari context middleware
+func getActorLabel(c *fiber.Ctx) string {
+	name, _ := c.Locals("actorName").(string)
+	username, _ := c.Locals("actorUsername").(string)
+	if name != "" && username != "" {
+		return fmt.Sprintf("%s (%s)", name, username)
+	}
+	if name != "" {
+		return name
+	}
+	if username != "" {
+		return username
+	}
+	return "system"
+}
+
+func cleanZeroTime(t *time.Time) *time.Time {
+	if t == nil || t.IsZero() || t.Year() <= 1 {
+		return nil
+	}
+	return t
+}
+
+func normalizeCustomerForResponse(cust *models.Customer) {
+	if cust == nil {
+		return
+	}
+	cust.PaymentDate = cleanZeroTime(cust.PaymentDate)
+	cust.ScheduledDate = cleanZeroTime(cust.ScheduledDate)
+	cust.ReportSubmittedAt = cleanZeroTime(cust.ReportSubmittedAt)
+	cust.CompletedAt = cleanZeroTime(cust.CompletedAt)
+	cust.DeletedAt = cleanZeroTime(cust.DeletedAt)
+
+	if cust.SelectedPackage == "" && cust.SelectedPackageName != "" {
+		cust.SelectedPackage = cust.SelectedPackageName
+	}
+	if cust.RevisionReason == "" && cust.NeedsRevision && cust.AdminFeedback != "" {
+		cust.RevisionReason = cust.AdminFeedback
+	}
+}
+
 // POST /api/customers/register
 func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 	var req models.RegisterCustomerRequest
@@ -131,7 +172,10 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		})
 	}
 
-	if req.Paket == "" || len(req.Paket) > 120 {
+	req.PaketID = strings.TrimSpace(req.PaketID)
+	req.Paket = sanitizeText(req.Paket)
+
+	if req.PaketID == "" && (req.Paket == "" || len(req.Paket) > 120) {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"status": "error", "message": "Paket layanan tidak valid",
 		})
@@ -164,8 +208,32 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		})
 	}
 
-	_, _, parsedPrice := parsePaketString(req.Paket)
-	selectedPkgID, selectedPkgName, price := h.resolvePackageFromDB(req.Paket, parsedPrice, true)
+	var selectedPkg *models.Package
+	var pkgErr error
+
+	if req.PaketID != "" {
+		selectedPkg, pkgErr = h.packageService.GetPackageByID(req.PaketID, true)
+	} else {
+		selectedPkg, pkgErr = h.packageService.GetPackageByName(req.Paket, true)
+	}
+
+	if pkgErr != nil || selectedPkg == nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Paket tidak valid atau tidak aktif",
+		})
+	}
+
+	if selectedPkg.Price <= 0 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Paket tidak memiliki harga valid",
+		})
+	}
+
+	selectedPkgID := selectedPkg.ID
+	selectedPkgName := selectedPkg.Name
+	price := selectedPkg.Price
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
 
@@ -181,16 +249,20 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		FullName:            req.Nama,
 		PhoneNumber:         req.NoHP,
 		Address:             fullAddress,
+		DetailAlamat:        req.DetailAlamat,
 		Latitude:            lat,
 		Longitude:           lng,
 		SelectedPackageId:   selectedPkgID,
 		SelectedPackageName: selectedPkgName,
+		SelectedPackage:     selectedPkgName,
 		PackagePrice:        price,
 		NearestOdpCode:      "ODP-MANUAL-CHECK",
 		DistanceToOdpMeter:  0,
 		Status:              models.StatusMenungguJadwal,
 		PaymentStatus:       models.PaymentBelumBayar,
 		IsPackageVerified:   false,
+		RevisionCount:       0,
+		RevisionHistory:     []models.RevisionLog{},
 		NeedsRevision:       false,
 		CreatedAt:           time.Now(),
 		UpdatedAt:           time.Now(),
@@ -266,6 +338,10 @@ func (h *CustomerHandler) GetAllCustomers(c *fiber.Ctx) error {
 		})
 	}
 
+	for i := range customers {
+		normalizeCustomerForResponse(&customers[i])
+	}
+
 	return c.JSON(fiber.Map{"success": true, "data": customers, "count": len(customers)})
 }
 
@@ -278,6 +354,7 @@ func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
 			"success": false, "error": "Customer tidak ditemukan",
 		})
 	}
+	normalizeCustomerForResponse(customer)
 	return c.JSON(fiber.Map{"success": true, "data": customer})
 }
 
@@ -303,41 +380,54 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	defer cancel()
 
 	var req struct {
-		PaymentStatus       string      `json:"paymentStatus"`
-		PaymentMethod       string      `json:"paymentMethod"`
-		IsPackageVerified   *bool       `json:"isPackageVerified"`
-		UpdatedPackage      string      `json:"updatedPackage"`
-		SelectedPackageName string      `json:"selectedPackageName"`
-		UpdatedPrice        interface{} `json:"updatedPrice"`
-		PackagePrice        interface{} `json:"packagePrice"`
+		PaymentStatus       string `json:"paymentStatus"`
+		PaymentMethod       string `json:"paymentMethod"`
+		IsPackageVerified   *bool  `json:"isPackageVerified"`
+		UpdatedPackageID    string `json:"updatedPackageId"`
+		SelectedPackageID   string `json:"selectedPackageId"`
+		UpdatedPackage      string `json:"updatedPackage"`
+		SelectedPackageName string `json:"selectedPackageName"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
 
-	rawPkg := req.UpdatedPackage
-	if strings.TrimSpace(rawPkg) == "" {
-		rawPkg = req.SelectedPackageName
+	rawPkg := strings.TrimSpace(req.UpdatedPackage)
+	if rawPkg == "" {
+		rawPkg = strings.TrimSpace(req.SelectedPackageName)
 	}
+
 	cleanPkg := sanitizeText(rawPkg)
+
+	pkgID := strings.TrimSpace(req.UpdatedPackageID)
+	if pkgID == "" {
+		pkgID = strings.TrimSpace(req.SelectedPackageID)
+	}
 
 	rawStatus := strings.TrimSpace(req.PaymentStatus)
 	normalizedStatus := ""
+
 	switch rawStatus {
 	case string(models.PaymentBelumBayar), "belum_bayar":
 		normalizedStatus = string(models.PaymentBelumBayar)
 	case string(models.PaymentSudahBayar), "sudah_bayar":
 		normalizedStatus = string(models.PaymentSudahBayar)
 	case "":
-		// Izinkan kosong jika admin hanya mengganti paket tanpa mengubah status bayar
-		if cleanPkg == "" {
-			return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Status pembayaran atau paket baru wajib diisi"})
+		if cleanPkg == "" && pkgID == "" {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+				"error": "Status pembayaran atau paket baru wajib diisi",
+			})
 		}
 	default:
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Status pembayaran tidak valid"})
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Status pembayaran tidak valid",
+		})
 	}
 
-	updates := map[string]interface{}{}
+	updates := map[string]interface{}{
+		"verifiedBy": getActorLabel(c),
+	}
+
 	if req.IsPackageVerified != nil {
 		updates["isPackageVerified"] = *req.IsPackageVerified
 	}
@@ -345,36 +435,44 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	if normalizedStatus != "" {
 		updates["paymentStatus"] = normalizedStatus
 	}
+
 	if cleanMethod := sanitizeText(req.PaymentMethod); cleanMethod != "" {
 		updates["paymentMethod"] = cleanMethod
 	}
-	priceVal := parseFlexibleInt(req.UpdatedPrice)
-	if priceVal <= 0 {
-		priceVal = parseFlexibleInt(req.PackagePrice)
-	}
-	if cleanPkg != "" {
-		if priceVal <= 0 {
-			_, _, parsedPrice := parsePaketString(cleanPkg)
-			priceVal = parsedPrice
+
+	if pkgID != "" {
+		pkg, err := h.packageService.GetPackageByID(pkgID, false)
+		if err != nil {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+				"error": "Paket tidak valid atau tidak ditemukan",
+			})
 		}
-		resolvedID, resolvedName, resolvedPrice := h.resolvePackageFromDB(cleanPkg, priceVal, false)
-		updates["selectedPackageId"] = resolvedID
-		updates["selectedPackageName"] = resolvedName
-		priceVal = resolvedPrice
-	}
-	if priceVal > 0 {
-		updates["packagePrice"] = priceVal
+
+		updates["selectedPackageId"] = pkg.ID
+		updates["selectedPackageName"] = pkg.Name
+		updates["selectedPackage"] = pkg.Name
+		updates["packagePrice"] = pkg.Price
+	} else if cleanPkg != "" {
+		pkg, err := h.packageService.GetPackageByName(cleanPkg, false)
+		if err != nil {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+				"error": "Paket tidak valid atau tidak ditemukan",
+			})
+		}
+
+		updates["selectedPackageId"] = pkg.ID
+		updates["selectedPackageName"] = pkg.Name
+		updates["selectedPackage"] = pkg.Name
+		updates["packagePrice"] = pkg.Price
 	}
 
 	if normalizedStatus == string(models.PaymentSudahBayar) {
-		updates["paymentDate"] = time.Now()
+		now := time.Now()
+		updates["paymentDate"] = &now
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
-		log.Printf("[ERROR] VerifyPayment: %v", err)
-		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
-			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
-		})
+		return handleCustomerUpdateError(c, "VerifyPayment", err)
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Data paket dan pembayaran diperbarui"})
 }
@@ -418,9 +516,10 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 
 	updates := map[string]interface{}{
 		"status":             models.StatusDijadwalkan,
-		"scheduledDate":      scheduledDate,
+		"scheduledDate":      &scheduledDate,
 		"scheduledTimeSlot":  req.ScheduledTimeSlot,
 		"assignedTechnician": req.AssignedTechnician,
+		"scheduledBy":        getActorLabel(c),
 		"adminNotes":         req.AdminNotes,
 		"needsRevision":      false,
 	}
@@ -474,40 +573,68 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	req.InstallationPhotoUrl = strings.TrimSpace(req.InstallationPhotoUrl)
 
 	if req.ModemSerialNumber == "" || req.OdpPortUsed == "" {
-	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-		"error": "Serial number modem dan port ODP wajib diisi",
-	})
-}
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Serial number modem dan port ODP wajib diisi",
+		})
+	}
 
-if req.OdpPortUsed == "-" || len(req.OdpPortUsed) < 3 || len(req.OdpPortUsed) > 80 {
-	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-		"error": "Port ODP tidak valid. Isi contoh: ODP-MMD-PST-01 / Port 3",
-	})
-}
+	if req.OdpPortUsed == "-" || len(req.OdpPortUsed) < 3 || len(req.OdpPortUsed) > 80 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Port ODP tidak valid. Isi contoh: ODP-MMD-PST-01 / Port 3",
+		})
+	}
 
 	if req.OpticalAttenuationDbm < -25.5 || req.OpticalAttenuationDbm > -14.0 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
 	}
-if req.InstallationPhotoUrl == "" {
-	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-		"error": "Foto instalasi wajib dilampirkan",
-	})
-}
 
-if !strings.HasPrefix(req.InstallationPhotoUrl, "https://") &&
-	!strings.HasPrefix(req.InstallationPhotoUrl, "http://") {
-	return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-		"error": "URL foto instalasi tidak valid. Gunakan URL http atau https",
-	})
-}
+	if req.InstallationPhotoUrl == "" {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Foto instalasi wajib dilampirkan",
+		})
+	}
 
+	isHTTPURL := strings.HasPrefix(req.InstallationPhotoUrl, "https://") ||
+		strings.HasPrefix(req.InstallationPhotoUrl, "http://")
+	isBase64Image := strings.HasPrefix(req.InstallationPhotoUrl, "data:image/jpeg;base64,") ||
+		strings.HasPrefix(req.InstallationPhotoUrl, "data:image/jpg;base64,") ||
+		strings.HasPrefix(req.InstallationPhotoUrl, "data:image/png;base64,") ||
+		strings.HasPrefix(req.InstallationPhotoUrl, "data:image/webp;base64,")
+
+	if !isHTTPURL && !isBase64Image {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Format foto instalasi tidak valid. Gunakan URL http/https atau gambar Base64 yang valid.",
+		})
+	}
+
+	if isBase64Image && len(req.InstallationPhotoUrl) > 900000 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Ukuran foto Base64 terlalu besar untuk disimpan langsung. Gunakan upload file foto.",
+		})
+	}
+
+	existing, err := h.service.GetCustomerById(ctx, id)
+	if err != nil {
+		return handleCustomerUpdateError(c, "SubmitTechnicianReport", err)
+	}
+
+	if existing.NeedsRevision &&
+		existing.PreviousInstallationPhotoUrl != "" &&
+		req.InstallationPhotoUrl == existing.PreviousInstallationPhotoUrl {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"error": "Tugas berstatus revisi: wajib melampirkan foto bukti baru yang berbeda dari foto sebelumnya",
+		})
+	}
+
+	now := time.Now()
 	updates := map[string]interface{}{
 		"status":                models.StatusMenungguVerifikasi,
 		"modemSerialNumber":     req.ModemSerialNumber,
 		"odpPortUsed":           req.OdpPortUsed,
 		"opticalAttenuationDbm": req.OpticalAttenuationDbm,
 		"installationPhotoUrl":  req.InstallationPhotoUrl,
-		"reportSubmittedAt":     time.Now(),
+		"reportSubmittedAt":     &now,
+		"revisionReason":        "",
 		"needsRevision":         false,
 	}
 
@@ -537,11 +664,14 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 		feedback = "Laporan disetujui admin. Layanan aktif."
 	}
 
+	now := time.Now()
 	updates := map[string]interface{}{
-		"status":        models.StatusSelesai,
-		"adminFeedback": feedback,
-		"needsRevision": false,
-		"completedAt":   time.Now(),
+		"status":         models.StatusSelesai,
+		"adminFeedback":  feedback,
+		"revisionReason": "",
+		"needsRevision":  false,
+		"approvedBy":     getActorLabel(c),
+		"completedAt":    &now,
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
@@ -572,16 +702,66 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Alasan revisi wajib diisi"})
 	}
 
+	existing, err := h.service.GetCustomerById(ctx, id)
+	if err != nil {
+		return handleCustomerUpdateError(c, "RequestRevision", err)
+	}
+
+	actor := getActorLabel(c)
+	revisionCount := existing.RevisionCount + 1
+	history := append(existing.RevisionHistory, models.RevisionLog{
+		Reason:           reason,
+		PreviousPhotoUrl: existing.InstallationPhotoUrl,
+		RequestedBy:      actor,
+		RequestedAt:      time.Now(),
+	})
+
 	updates := map[string]interface{}{
-		"status":        models.StatusProgresInstalasi,
-		"adminFeedback": reason,
-		"needsRevision": true,
+		"status":                       models.StatusProgresInstalasi,
+		"adminFeedback":                reason,
+		"revisionReason":               reason,
+		"revisionCount":                revisionCount,
+		"revisionHistory":              history,
+		"revisionRequestedBy":          actor,
+		"previousInstallationPhotoUrl": existing.InstallationPhotoUrl,
+		"needsRevision":                true,
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "RequestRevision", err)
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
+}
+
+// DELETE /api/admin/customers/:id
+func (h *CustomerHandler) DeleteCustomer(c *fiber.Ctx) error {
+	id := strings.TrimSpace(c.Params("id"))
+	if id == "" {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "ID customer tidak valid",
+		})
+	}
+
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
+	now := time.Now()
+	updates := map[string]interface{}{
+		"isDeleted":     true,
+		"deletedAt":     &now,
+		"deletedBy":     getActorLabel(c),
+		"deletedReason": "rejected_or_deleted_by_admin",
+	}
+
+	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
+		return handleCustomerUpdateError(c, "DeleteCustomer", err)
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": "Data pelanggan ditandai sebagai dihapus/ditolak",
+	})
 }
 
 // GET /api/technician/jobs/:technician
@@ -607,38 +787,54 @@ func (h *CustomerHandler) GetJobsForTechnician(c *fiber.Ctx) error {
 			"status": "error", "message": "Gagal mengambil data tugas teknisi.",
 		})
 	}
+
+	for i := range jobs {
+		normalizeCustomerForResponse(&jobs[i])
+	}
+
 	return c.JSON(fiber.Map{"success": true, "data": jobs, "count": len(jobs)})
 }
 
 func formatCustomerResponse(customer *models.Customer) fiber.Map {
+	formatPtrDate := func(t *time.Time) interface{} {
+		if t == nil || t.IsZero() || t.Year() <= 1 {
+			return nil
+		}
+		return t.Format(time.RFC3339)
+	}
 	formatDate := func(t time.Time) interface{} {
-		if t.IsZero() {
+		if t.IsZero() || t.Year() <= 1 {
 			return nil
 		}
 		return t.Format(time.RFC3339)
 	}
 
 	return fiber.Map{
-		"registrationCode":      customer.RegistrationCode,
-		"fullName":              customer.FullName,
-		"address":               customer.Address,
-		"latitude":              customer.Latitude,
-		"longitude":             customer.Longitude,
-		"selectedPackageName":   customer.SelectedPackageName,
-		"packagePrice":          customer.PackagePrice,
-		"status":                customer.Status,
-		"paymentStatus":         customer.PaymentStatus,
-		"assignedTechnician":    customer.AssignedTechnician,
-		"scheduledDate":         formatDate(customer.ScheduledDate),
-		"scheduledTimeSlot":     customer.ScheduledTimeSlot,
-		"odpPortUsed":           customer.OdpPortUsed,
-		"opticalAttenuationDbm": customer.OpticalAttenuationDbm,
-		"adminNotes":            customer.AdminNotes,
-		"adminFeedback":         customer.AdminFeedback,
-		"needsRevision":         customer.NeedsRevision,
-		"completedAt":           formatDate(customer.CompletedAt),
-		"createdAt":             formatDate(customer.CreatedAt),
-		"updatedAt":             formatDate(customer.UpdatedAt),
+		"registrationCode":             customer.RegistrationCode,
+		"fullName":                     customer.FullName,
+		"address":                      customer.Address,
+		"detailAlamat":                 customer.DetailAlamat,
+		"latitude":                     customer.Latitude,
+		"longitude":                    customer.Longitude,
+		"selectedPackageName":          customer.SelectedPackageName,
+		"selectedPackage":              customer.SelectedPackageName,
+		"packagePrice":                 customer.PackagePrice,
+		"status":                       customer.Status,
+		"paymentStatus":                customer.PaymentStatus,
+		"assignedTechnician":           customer.AssignedTechnician,
+		"scheduledDate":                formatPtrDate(customer.ScheduledDate),
+		"scheduledTimeSlot":            customer.ScheduledTimeSlot,
+		"odpPortUsed":                  customer.OdpPortUsed,
+		"opticalAttenuationDbm":        customer.OpticalAttenuationDbm,
+		"previousInstallationPhotoUrl": customer.PreviousInstallationPhotoUrl,
+		"adminNotes":                   customer.AdminNotes,
+		"adminFeedback":                customer.AdminFeedback,
+		"revisionReason":               customer.RevisionReason,
+		"revisionCount":                customer.RevisionCount,
+		"needsRevision":                customer.NeedsRevision,
+		"completedAt":                  formatPtrDate(customer.CompletedAt),
+		"createdAt":                    formatDate(customer.CreatedAt),
+		"updatedAt":                    formatDate(customer.UpdatedAt),
 	}
 }
 
@@ -659,7 +855,6 @@ func parsePaketString(paket string) (name string, speed int, price int) {
 		}
 	}
 
-	// Mendukung "Rp 180.000", "rp180000", "180rb", "180k", "1.5jt" (case-insensitive)
 	rePrice := regexp.MustCompile(`(?i)(?:rp\.?\s*(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta)?|(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta)\b)`)
 	if m := rePrice.FindStringSubmatch(paket); len(m) > 0 {
 		rawNum := m[1]

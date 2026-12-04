@@ -61,6 +61,13 @@ func parsePackageSpeed(raw interface{}) (int, string) {
 	return int(math.Round(val)), fmt.Sprintf("%g Mbps", val)
 }
 
+func resolveRawSpeedInput(req models.CreatePackageRequest) interface{} {
+	if req.Speed != nil && fmt.Sprintf("%v", req.Speed) != "" && fmt.Sprintf("%v", req.Speed) != "0" {
+		return req.Speed
+	}
+	return req.SpeedMbps
+}
+
 type PackageHandler struct {
 	service *services.PackageService
 }
@@ -115,19 +122,19 @@ func (h *PackageHandler) CreatePackage(c *fiber.Ctx) error {
 		})
 	}
 
-	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
-req.Description = sanitizeText(req.Description)
-req.SpeedLabel = sanitizeText(req.SpeedLabel)
-req.Features = sanitizeFeatures(req.Features)
+	req.Description = sanitizeText(req.Description)
+	req.SpeedLabel = sanitizeText(req.SpeedLabel)
+	req.Features = sanitizeFeatures(req.Features)
 
-if len(req.Features) > 10 {
-	return c.Status(400).JSON(fiber.Map{
-		"success": false,
-		"error":   "Features maksimal 10 poin",
-	})
-}
-	speedInt, parsedLabel := parsePackageSpeed(req.Speed)
+	if len(req.Features) > 10 {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "Features maksimal 10 poin",
+		})
+	}
+
+	speedInt, parsedLabel := parsePackageSpeed(resolveRawSpeedInput(req))
 	req.Speed = speedInt
 	if req.SpeedLabel == "" {
 		req.SpeedLabel = parsedLabel
@@ -174,11 +181,19 @@ func (h *PackageHandler) UpdatePackage(c *fiber.Ctx) error {
 		})
 	}
 
-	// Sanitasi & validasi input
 	req.Name = sanitizeText(req.Name)
 	req.Description = sanitizeText(req.Description)
 	req.SpeedLabel = sanitizeText(req.SpeedLabel)
-	speedInt, parsedLabel := parsePackageSpeed(req.Speed)
+	req.Features = sanitizeFeatures(req.Features)
+
+	if len(req.Features) > 10 {
+		return c.Status(400).JSON(fiber.Map{
+			"success": false,
+			"error":   "Features maksimal 10 poin",
+		})
+	}
+
+	speedInt, parsedLabel := parsePackageSpeed(resolveRawSpeedInput(req))
 	req.Speed = speedInt
 	if req.SpeedLabel == "" {
 		req.SpeedLabel = parsedLabel

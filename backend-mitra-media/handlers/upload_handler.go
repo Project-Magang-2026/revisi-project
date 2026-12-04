@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,13 +26,27 @@ func getUploadRoot() string {
 	return root
 }
 
-func getPublicBaseURL() string {
+func resolvePublicBaseURL(c *fiber.Ctx) string {
 	baseURL := strings.TrimSpace(os.Getenv("PUBLIC_BASE_URL"))
-	if baseURL == "" {
-		baseURL = "http://localhost:8080"
+	if baseURL != "" {
+		return strings.TrimRight(baseURL, "/")
 	}
 
-	return strings.TrimRight(baseURL, "/")
+	proto := strings.TrimSpace(c.Get("X-Forwarded-Proto"))
+	if proto == "" {
+		proto = c.Protocol()
+	}
+
+	host := strings.TrimSpace(c.Get("X-Forwarded-Host"))
+	if host == "" {
+		host = c.Hostname()
+	}
+
+	if host != "" {
+		return fmt.Sprintf("%s://%s", proto, host)
+	}
+
+	return "http://localhost:8080"
 }
 
 // POST /api/uploads/installation-photo
@@ -43,24 +59,22 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
-	// Batas ukuran maksimal 3 MB
+	// Batas ukuran file > 0 byte dan maksimal 3 MB
 	maxSize := int64(3 * 1024 * 1024)
-	if fileHeader.Size > maxSize {
+	if fileHeader.Size <= 0 || fileHeader.Size > maxSize {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
-			"error":   "Ukuran foto terlalu besar. Maksimal 3 MB.",
+			"error":   "Ukuran foto tidak valid atau terlalu besar. Maksimal 3 MB.",
 		})
 	}
 
 	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
-
 	allowedExt := map[string]bool{
 		".jpg":  true,
 		".jpeg": true,
 		".png":  true,
 		".webp": true,
 	}
-
 	if !allowedExt[ext] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
@@ -68,9 +82,33 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
+	// Validasi MIME type asli dari 512 byte pertama isi file
+	srcFile, err := fileHeader.Open()
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal membaca file foto yang diunggah.",
+		})
+	}
+	headerBytes := make([]byte, 512)
+	n, _ := io.ReadFull(srcFile, headerBytes)
+	_ = srcFile.Close()
+
+	detectedMIME := http.DetectContentType(headerBytes[:n])
+	allowedMIME := map[string]bool{
+		"image/jpeg": true,
+		"image/png":  true,
+		"image/webp": true,
+	}
+	if !allowedMIME[detectedMIME] {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Isi file bukan gambar yang valid (JPG, PNG, atau WEBP).",
+		})
+	}
+
 	uploadRoot := getUploadRoot()
 	uploadDir := filepath.Join(uploadRoot, "installation")
-
 	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -78,7 +116,7 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
-	// Nama file dibuat unik, jangan pakai nama asli dari client
+	// Nama file dibuat unik di server, tidak memakai nama asli client
 	filename := fmt.Sprintf("%d%s", time.Now().UnixNano(), ext)
 	filePath := filepath.Join(uploadDir, filename)
 
@@ -91,7 +129,7 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 
 	publicURL := fmt.Sprintf(
 		"%s/uploads/installation/%s",
-		getPublicBaseURL(),
+		resolvePublicBaseURL(c),
 		filename,
 	)
 
