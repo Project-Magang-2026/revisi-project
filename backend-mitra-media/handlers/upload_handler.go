@@ -132,7 +132,91 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		resolvePublicBaseURL(c),
 		filename,
 	)
+	return c.JSON(fiber.Map{
+		"success": true,
+		"url":     publicURL,
+	})
+}
 
+// POST /api/uploads/poster
+func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
+	fileHeader, err := c.FormFile("photo")
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "File foto tidak ditemukan. Gunakan field 'photo'.",
+		})
+	}
+
+	// Batas ukuran maksimal 5 MB (poster biasanya lebih besar dari foto instalasi)
+	maxSize := int64(5 * 1024 * 1024)
+	if fileHeader.Size <= 0 || fileHeader.Size > maxSize {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Ukuran poster tidak valid atau terlalu besar. Maksimal 5 MB.",
+		})
+	}
+
+	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
+	allowedExt := map[string]bool{
+		".jpg":  true,
+		".jpeg": true,
+		".png":  true,
+		".webp": true,
+	}
+	if !allowedExt[ext] {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Format poster tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP.",
+		})
+	}
+
+	srcFile, err := fileHeader.Open()
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal membaca file poster yang diunggah.",
+		})
+	}
+	headerBytes := make([]byte, 512)
+	n, _ := io.ReadFull(srcFile, headerBytes)
+	_ = srcFile.Close()
+	detectedMIME := http.DetectContentType(headerBytes[:n])
+	allowedMIME := map[string]bool{
+		"image/jpeg": true,
+		"image/png":  true,
+		"image/webp": true,
+	}
+	if !allowedMIME[detectedMIME] {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Isi file bukan gambar yang valid (JPG, PNG, atau WEBP).",
+		})
+	}
+
+	uploadRoot := getUploadRoot()
+	uploadDir := filepath.Join(uploadRoot, "poster")
+	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal menyiapkan folder upload poster.",
+		})
+	}
+
+	filename := fmt.Sprintf("%d%s", time.Now().UnixNano(), ext)
+	filePath := filepath.Join(uploadDir, filename)
+	if err := c.SaveFile(fileHeader, filePath); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal menyimpan file poster.",
+		})
+	}
+
+	publicURL := fmt.Sprintf(
+		"%s/uploads/poster/%s",
+		resolvePublicBaseURL(c),
+		filename,
+	)
 	return c.JSON(fiber.Map{
 		"success": true,
 		"url":     publicURL,

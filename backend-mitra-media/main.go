@@ -125,7 +125,7 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:     "PT Mitra Media Data API",
 		ProxyHeader: fiber.HeaderXForwardedFor,
-		BodyLimit:   6 * 1024 * 1024, // 6 MB untuk mengakomodasi upload foto maksimal 3 MB + metadata
+		BodyLimit:   8 * 1024 * 1024, // 8 MB untuk mengakomodasi upload poster maksimal 5 MB + metadata
 	})
 
 	app.Use(logger.New())
@@ -177,6 +177,7 @@ func main() {
 	packageHandler := handlers.NewPackageHandler()
 	customerHandler := handlers.NewCustomerHandler()
 	uploadHandler := handlers.NewUploadHandler()
+	posterHandler := handlers.NewPosterHandler()
 
 	// Pastikan folder upload tersedia dan dapat diakses publik
 	uploadDir := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
@@ -288,9 +289,16 @@ func main() {
 
 	// Technician & Upload routes
 	app.Post("/api/uploads/installation-photo", authenticated, techOrSupervisor, uploadHandler.UploadInstallationPhoto)
+	app.Post("/api/uploads/poster", authenticated, onlyAdmin, uploadHandler.UploadPoster)
 	app.Get("/api/technician/jobs/:technician", authenticated, techOrSupervisor, customerHandler.GetJobsForTechnician)
 	app.Put("/api/technician/jobs/:id/start", authenticated, techOrSupervisor, customerHandler.StartInstallation)
 	app.Put("/api/technician/jobs/:id/submit-report", authenticated, techOrSupervisor, customerHandler.SubmitTechnicianReport)
+
+	// Poster / Brosur routes
+	app.Get("/api/poster", posterHandler.GetPublicPoster)                                // Publik (untuk website)
+	app.Get("/api/admin/poster", authenticated, onlyAdmin, posterHandler.GetAdminPoster) // Admin (Flutter)
+	app.Put("/api/admin/poster", authenticated, onlyAdmin, posterHandler.SavePoster)
+	app.Delete("/api/admin/poster", authenticated, onlyAdmin, posterHandler.DeletePoster)
 
 	port := os.Getenv("PORT")
 	if port == "" {
