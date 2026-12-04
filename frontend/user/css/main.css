@@ -94,7 +94,6 @@ h4 {
     transition: box-shadow 0.3s ease;
 }
 
-/* Kartu Utama yang Menyambung Langsung ke Footer di Bawahnya */
 .card.has-footer {
     border-radius: 24px 24px 0 0;
     margin-bottom: 0;
@@ -436,4 +435,407 @@ h4 {
     .nav-links a {
         font-size: 0.82rem;
     }
+}
+
+/* =========================================================
+   DAY / NIGHT MODE PILL SWITCH (COMPACT + ANIMASI MATAHARI & BULAN)
+   ========================================================= */
+.theme-pill-switch {
+    --pill-w: 68px;
+    --pill-h: 36px;
+    --knob-size: 28px;
+    --pill-pad: 3px;
+
+    position: relative;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    width: var(--pill-w);
+    height: var(--pill-h);
+    padding: var(--pill-pad);
+    border-radius: 9999px;
+    border: 1px solid #cbd5e1;
+    background: linear-gradient(135deg, #dbeafe 0%, #f1f5f9 100%);
+    cursor: pointer;
+    flex-shrink: 0;
+    user-select: none;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.06);
+    transition: background 0.45s ease, border-color 0.4s ease, box-shadow 0.4s ease, transform 0.2s ease;
+}
+
+.theme-pill-switch:hover {
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 16px rgba(30, 34, 122, 0.14);
+}
+
+.theme-pill-switch:active {
+    transform: scale(0.95);
+}
+
+/* Sembunyikan teks agar kapsul ringkas */
+.theme-label {
+    display: none !important;
+}
+
+/* Ornamen bintang kecil (muncul di sisi kanan saat Dark Mode) */
+.theme-pill-switch::before,
+.theme-pill-switch::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.theme-pill-switch::before {
+    width: 3px;
+    height: 3px;
+    right: 12px;
+    top: 10px;
+    background-color: #e2e8f0;
+    box-shadow: -6px 7px 0 0 rgba(226, 232, 240, 0.75), -2px 13px 0 0 rgba(147, 197, 253, 0.85);
+    opacity: 0;
+    transform: translateY(6px) scale(0.4);
+}
+
+.theme-pill-switch::after {
+    width: 10px;
+    height: 5px;
+    left: 10px;
+    bottom: 9px;
+    border-radius: 99px;
+    background-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 4px -3px 0 1px rgba(255, 255, 255, 0.7);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* Knob Lingkaran Bergerak */
+.theme-knob {
+    position: relative;
+    z-index: 2;
+    width: var(--knob-size);
+    height: var(--knob-size);
+    border-radius: 50%;
+    background-color: #ffffff;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.28);
+    transform: translateX(calc(var(--pill-w) - var(--knob-size) - (var(--pill-pad) * 2) - 2px));
+    transition: transform 0.48s cubic-bezier(0.34, 1.45, 0.64, 1),
+        background-color 0.35s ease,
+        border-color 0.35s ease,
+        box-shadow 0.4s ease;
+}
+
+/* Animasi Pergantian Ikon Matahari <-> Bulan */
+.theme-svg {
+    position: absolute;
+    width: 17px;
+    height: 17px;
+    transition: opacity 0.32s ease,
+        transform 0.52s cubic-bezier(0.34, 1.45, 0.64, 1),
+        color 0.35s ease;
+}
+
+.theme-svg-sun {
+    color: #f59e0b;
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+.theme-svg-moon {
+    color: #1e227a;
+    opacity: 0;
+    transform: rotate(-140deg) scale(0.2);
+}
+
+/* State Dark Mode (Night) */
+html[data-theme="dark"] .theme-pill-switch {
+    background: linear-gradient(135deg, #090d16 0%, #172038 100%);
+    border-color: #293548;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .theme-pill-switch::before {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+html[data-theme="dark"] .theme-pill-switch::after {
+    opacity: 0;
+    transform: translateY(6px) scale(0.4);
+}
+
+html[data-theme="dark"] .theme-knob {
+    transform: translateX(0);
+    background-color: #f8fafc;
+    border-color: #93c5fd;
+    box-shadow: 0 0 10px rgba(147, 197, 253, 0.45);
+}
+
+html[data-theme="dark"] .theme-svg-sun {
+    opacity: 0;
+    transform: rotate(180deg) scale(0.2);
+}
+
+html[data-theme="dark"] .theme-svg-moon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+@media (min-width: 640px) {
+    .theme-pill-switch {
+        --pill-w: 74px;
+        --pill-h: 38px;
+        --knob-size: 30px;
+    }
+
+    .theme-svg {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+@media (min-width: 640px) {
+    .theme-pill-switch {
+        --pill-w: 148px;
+        --pill-h: 40px;
+        --knob-size: 34px;
+    }
+
+    .theme-label {
+        font-size: 0.68rem;
+    }
+
+    .theme-svg {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* =========================================================
+   DARK MODE GLOBAL (HOME, PAKET, REGISTRASI, CEK STATUS)
+   ========================================================= */
+html[data-theme="dark"] {
+    --text-dark: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border-soft: #1e293b;
+    --focus-ring: rgba(99, 102, 241, 0.28);
+    color-scheme: dark;
+}
+
+html[data-theme="dark"] body {
+    background: #080c14 !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: #0b1120;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: #334155;
+}
+
+/* Logo & Navbar */
+html[data-theme="dark"] .brand-logo img {
+    background-color: rgba(255, 255, 255, 0.94);
+    padding: 4px 10px;
+    border-radius: 12px;
+}
+
+html[data-theme="dark"] #floating-nav-pill {
+    background-color: rgba(15, 23, 42, 0.92) !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] #floating-nav-pill a:not(.bg-\[\#1e227a\]) {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] #floating-nav-pill a:not(.bg-\[\#1e227a\]):hover {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+}
+
+/* Kontainer Utama Semua Halaman */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .card.status-card-shell,
+html[data-theme="dark"] .landing-main,
+html[data-theme="dark"] .hero-section,
+html[data-theme="dark"] .landing-section {
+    background: #0f172a !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-theme="dark"] .blob {
+    opacity: 0.12 !important;
+}
+
+/* Heading & Teks Umum */
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] strong,
+html[data-theme="dark"] .form-group label {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .section-head p,
+html[data-theme="dark"] .hero-desc,
+html[data-theme="dark"] .showcase-sub,
+html[data-theme="dark"] .sc-text span,
+html[data-theme="dark"] .fitur-box p,
+html[data-theme="dark"] .hero-trust-row span {
+    color: #94a3b8 !important;
+}
+
+/* Halaman Home (index.html) */
+html[data-theme="dark"] .hero-showcase-card,
+html[data-theme="dark"] .fitur-box {
+    background: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .sc-step {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .btn-cta-secondary {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .showcase-footer {
+    border-top-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .service-pill,
+html[data-theme="dark"] .showcase-badge {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #93c5fd !important;
+}
+
+/* Halaman Paket & Registrasi */
+html[data-theme="dark"] .paket-card,
+html[data-theme="dark"] .paket-card-item,
+html[data-theme="dark"] .paket-info-bar,
+html[data-theme="dark"] .selected-paket-box,
+html[data-theme="dark"] .coord-box,
+html[data-theme="dark"] .summary-box,
+html[data-theme="dark"] .regis-panel,
+html[data-theme="dark"] .form-section {
+    background: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .paket-card.selected,
+html[data-theme="dark"] .paket-card-item.popular {
+    background: #182342 !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .btn-paket-select:not(.primary),
+html[data-theme="dark"] .btn-secondary,
+html[data-theme="dark"] .btn-outline {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background-color: #0b1220 !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+    color: #64748b !important;
+}
+
+/* Halaman Cek Status (status.html) */
+html[data-theme="dark"] .status-search-box,
+html[data-theme="dark"] .status-search-panel,
+html[data-theme="dark"] .timeline.tasklist-timeline,
+html[data-theme="dark"] .detail-grid {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .timeline.tasklist-timeline .timeline-step,
+html[data-theme="dark"] .detail-item,
+html[data-theme="dark"] .schedule-item,
+html[data-theme="dark"] .tech-pill,
+html[data-theme="dark"] .schedule-note {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .timeline.tasklist-timeline .timeline-step.active {
+    background-color: #17213b !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .timeline.tasklist-timeline .timeline-step.completed {
+    background-color: #0d231d !important;
+    border-color: #14532d !important;
+}
+
+html[data-theme="dark"] .schedule-box {
+    background-color: #102033 !important;
+    border-color: #1e3a5f !important;
+}
+
+html[data-theme="dark"] .schedule-title {
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .step-dot,
+html[data-theme="dark"] .task-state-pill,
+html[data-theme="dark"] .pk-badge,
+html[data-theme="dark"] .code-sample {
+    background-color: #1e293b !important;
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .task-checkbox {
+    background-color: #0b1220 !important;
+    border-color: #475569 !important;
+}
+
+/* Tambahan Komponen Halaman Registrasi */
+html[data-theme="dark"] .panel-box,
+html[data-theme="dark"] .reg-trust-badge,
+html[data-theme="dark"] .reg-id-box {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .map-box,
+html[data-theme="dark"] .map-footer,
+html[data-theme="dark"] .form-footer-bar {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .btn-gps {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #93c5fd !important;
 }

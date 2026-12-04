@@ -551,3 +551,112 @@ span.footer-note i {
         font-size: 0.92rem;
     }
 }
+
+/* =========================================================
+   DARK MODE OVERRIDE - HALAMAN REGISTRASI (form.css)
+   ========================================================= */
+html[data-theme="dark"] .reg-header h2,
+html[data-theme="dark"] .success-card h2 {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .reg-header p,
+html[data-theme="dark"] .reg-trust-badge span,
+html[data-theme="dark"] .success-card p {
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .reg-trust-badge,
+html[data-theme="dark"] .panel-box,
+html[data-theme="dark"] .reg-id-box {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .panel-box:hover {
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .reg-trust-badge strong,
+html[data-theme="dark"] .panel-title h3,
+html[data-theme="dark"] .paket-speed {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .step-num {
+    background-color: #4f46e5 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"] .paket-card {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .paket-card:hover {
+    background-color: #162038 !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .paket-card.selected,
+html[data-theme="dark"] .paket-card.popular {
+    background-color: #182342 !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .check-icon {
+    color: #475569 !important;
+}
+
+html[data-theme="dark"] .paket-card.selected .check-icon {
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .paket-price,
+html[data-theme="dark"] .reg-id-box strong,
+html[data-theme="dark"] .btn-open-gmaps {
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .paket-price span,
+html[data-theme="dark"] .paket-desc,
+html[data-theme="dark"] .reg-id-box span {
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .btn-gps {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .btn-gps:hover {
+    background-color: #273549 !important;
+    border-color: #6366f1 !important;
+}
+
+html[data-theme="dark"] .map-box,
+html[data-theme="dark"] .map-footer {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .form-footer-bar {
+    background-color: transparent !important;
+    border-top-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .form-footer-bar span.footer-note,
+html[data-theme="dark"] span.footer-note,
+html[data-theme="dark"] .footer-note {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .form-footer-bar span.footer-note i,
+html[data-theme="dark"] span.footer-note i,
+html[data-theme="dark"] .footer-note i {
+    color: #93c5fd !important;
+}
