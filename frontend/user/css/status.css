@@ -646,3 +646,45 @@ html {
         grid-column: auto;
     }
 }
+
+/* =========================================================
+   DARK MODE OVERRIDE - HALAMAN CEK STATUS
+   ========================================================= */
+html[data-theme="dark"] .status-search-box,
+html[data-theme="dark"] .timeline-step,
+html[data-theme="dark"] .detail-item,
+html[data-theme="dark"] .schedule-box,
+html[data-theme="dark"] .schedule-item {
+    background-color: #131c31;
+    border-color: #1e293b;
+}
+
+html[data-theme="dark"] .section-head p,
+html[data-theme="dark"] .step-info span,
+html[data-theme="dark"] .detail-item span,
+html[data-theme="dark"] .schedule-item span,
+html[data-theme="dark"] .schedule-note span {
+    color: #94a3b8;
+}
+
+html[data-theme="dark"] .step-info strong,
+html[data-theme="dark"] .detail-item strong,
+html[data-theme="dark"] .schedule-item strong,
+html[data-theme="dark"] .schedule-title,
+html[data-theme="dark"] .schedule-note p {
+    color: #f8fafc;
+}
+
+html[data-theme="dark"] .code-sample {
+    background-color: #1e293b;
+    color: #93c5fd;
+}
+
+html[data-theme="dark"] .btn-open-gmaps {
+    color: #93c5fd;
+}
+
+html[data-theme="dark"] .schedule-note {
+    background-color: #0f172a;
+    border-color: #1e293b;
+}
