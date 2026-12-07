@@ -72,53 +72,112 @@
     }
 
     // Pindai otomatis folder assets/ untuk promo-1.png, promo-2.png, dst.
-    async function discoverPromoAssets() {
-        const cacheBuster = Date.now();
-        const candidateBases = ["/assets/", "../assets/", "./assets/"];
-        const candidateExts = ["png", "jpg", "jpeg", "webp"];
-
-        let activeBase = null;
-        let activeExt = null;
-        let firstImage = null;
-
-        for (const base of candidateBases) {
-            for (const ext of candidateExts) {
-                const found = await probeImageUrl(`${base}promo-1.${ext}?v=${cacheBuster}`);
-                if (found) {
-                    activeBase = base;
-                    activeExt = ext;
-                    firstImage = found;
-                    break;
-                }
+// Fetch poster dari Backend API
+async function fetchPosterFromAPI() {
+    try {
+        const baseUrl = (typeof API_BASE_URL !== "undefined" 
+            ? API_BASE_URL 
+            : "https://revisi-project.onrender.com").replace(/\/$/, "");
+        
+        const response = await fetch(`${baseUrl}/api/poster`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
             }
-            if (firstImage) break;
+        });
+        
+        if (!response.ok) {
+            console.warn(`[PromoPopup] API response: ${response.status}`);
+            return [];
         }
-
-        if (!activeBase || !activeExt || !firstImage) return [];
-
-        const foundSlides = [
-            {
-                index: 1,
-                image: firstImage,
-                alt: "Promo Paket Internet Mi-Media 1",
-                ctaLink: getSlideLink(0)
-            }
-        ];
-
-        for (let i = 2; i <= MAX_PROMO_SCAN; i++) {
-            const imgUrl = await probeImageUrl(`${activeBase}promo-${i}.${activeExt}?v=${cacheBuster}`);
-            if (!imgUrl) break;
-
-            foundSlides.push({
-                index: i,
-                image: imgUrl,
-                alt: `Promo Paket Internet Mi-Media ${i}`,
-                ctaLink: getSlideLink(i - 1)
-            });
+        
+        const data = await response.json();
+        
+        if (!data.success || !data.data) {
+            return [];
         }
-
-        return foundSlides;
+        
+        const poster = data.data;
+        
+        // Cek apakah poster aktif dan punya gambar
+        if (!poster.isActive || !poster.imageUrl || poster.imageUrl.trim() === '') {
+            return [];
+        }
+        
+        // Test apakah URL gambar bisa diakses
+        const isAccessible = await probeImageUrl(poster.imageUrl);
+        if (!isAccessible) {
+            console.warn('[PromoPopup] Gambar poster tidak dapat diakses:', poster.imageUrl);
+            return [];
+        }
+        
+        return [{
+            index: 1,
+            image: poster.imageUrl,
+            alt: poster.title || "Promo Mi-Media",
+            ctaLink: getSlideLink(0)
+        }];
+    } catch (error) {
+        console.warn('[PromoPopup] Gagal fetch dari API:', error);
+        return [];
     }
+}
+
+// Pindai otomatis folder assets/ untuk promo-1.png, promo-2.png, dst. (Fallback)
+async function discoverPromoAssets() {
+    // 1. Coba fetch dari Backend API terlebih dahulu
+    const apiPosters = await fetchPosterFromAPI();
+    if (apiPosters.length > 0) {
+        console.log('[PromoPopup] Poster dimuat dari Backend API');
+        return apiPosters;
+    }
+    
+    // 2. Fallback: scan file lokal di folder assets/
+    console.log('[PromoPopup] Fallback: scan file lokal di folder assets/');
+    const cacheBuster = Date.now();
+    const candidateBases = ["/assets/", "../assets/", "./assets/"];
+    const candidateExts = ["png", "jpg", "jpeg", "webp"];
+    let activeBase = null;
+    let activeExt = null;
+    let firstImage = null;
+
+    for (const base of candidateBases) {
+        for (const ext of candidateExts) {
+            const found = await probeImageUrl(`${base}promo-1.${ext}?v=${cacheBuster}`);
+            if (found) {
+                activeBase = base;
+                activeExt = ext;
+                firstImage = found;
+                break;
+            }
+        }
+        if (firstImage) break;
+    }
+
+    if (!activeBase || !activeExt || !firstImage) return [];
+
+    const foundSlides = [
+        {
+            index: 1,
+            image: firstImage,
+            alt: "Promo Paket Internet Mi-Media 1",
+            ctaLink: getSlideLink(0)
+        }
+    ];
+
+    for (let i = 2; i <= MAX_PROMO_SCAN; i++) {
+        const imgUrl = await probeImageUrl(`${activeBase}promo-${i}.${activeExt}?v=${cacheBuster}`);
+        if (!imgUrl) break;
+        foundSlides.push({
+            index: i,
+            image: imgUrl,
+            alt: `Promo Paket Internet Mi-Media ${i}`,
+            ctaLink: getSlideLink(i - 1)
+        });
+    }
+
+    return foundSlides;
+}
 
     function injectFontsAndStyles() {
         if (!document.getElementById("mimedia-promo-fonts")) {
