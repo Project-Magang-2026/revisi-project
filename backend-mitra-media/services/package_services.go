@@ -107,27 +107,63 @@ func (s *PackageService) GetPackageByName(name string, activeOnly bool) (*models
 	if cleanName == "" {
 		return nil, fmt.Errorf("nama paket kosong")
 	}
-
 	var pkgs []models.Package
 	var err error
-
 	if activeOnly {
 		pkgs, err = s.GetActivePackages()
 	} else {
 		pkgs, err = s.GetAllPackages()
 	}
-
 	if err != nil {
 		return nil, err
 	}
 
+	// ✅ LEVEL 1: Exact match (prioritas tertinggi)
 	for _, pkg := range pkgs {
 		if strings.EqualFold(pkg.ID, cleanName) || strings.EqualFold(pkg.Name, cleanName) {
 			return &pkg, nil
 		}
 	}
 
+	// ✅ LEVEL 2: Parse format frontend "Nama Paket (Speed) - Rp Harga/bln"
+	//    Contoh: "Mi-Home 50 (50 Mbps) - Rp 250.000/bln" → "Mi-Home 50"
+	parsedName := extractPackageName(cleanName)
+	if parsedName != "" && parsedName != cleanName {
+		for _, pkg := range pkgs {
+			if strings.EqualFold(pkg.Name, parsedName) {
+				return &pkg, nil
+			}
+		}
+	}
+
+	// ✅ LEVEL 3: Contains match (fallback terakhir)
+	lowerInput := strings.ToLower(cleanName)
+	for _, pkg := range pkgs {
+		lowerPkgName := strings.ToLower(pkg.Name)
+		if strings.Contains(lowerInput, lowerPkgName) ||
+			strings.Contains(lowerPkgName, lowerInput) {
+			return &pkg, nil
+		}
+	}
+
 	return nil, fmt.Errorf("paket tidak ditemukan")
+}
+
+func extractPackageName(raw string) string {
+	// Pola 1: "Nama (Speed) - Rp ..."
+	if idx := strings.Index(raw, " ("); idx > 0 {
+		return strings.TrimSpace(raw[:idx])
+	}
+	// Pola 2: "Nama - Rp ..."
+	lower := strings.ToLower(raw)
+	if idx := strings.Index(lower, " - rp"); idx > 0 {
+		return strings.TrimSpace(raw[:idx])
+	}
+	// Pola 3: "Nama（Speed）..." (kurung siku full-width)
+	if idx := strings.Index(raw, "（"); idx > 0 {
+		return strings.TrimSpace(raw[:idx])
+	}
+	return ""
 }
 
 func formatDefaultSpeedLabel(speedMbps int) string {
