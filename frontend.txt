@@ -10,7 +10,9 @@
 - frontend/user/css/status.css
 - frontend/user/js/config.js
 - frontend/user/js/form-pelanggan.js
+- frontend/user/js/promo-popup.js
 - frontend/user/js/status.js
+- frontend/user/js/theme.js
 
 ================================================================================
 FILE: frontend/index.html
@@ -30,6 +32,40 @@ FILE: frontend/index.html
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
 
+    <!-- Script Tema Global (Anti-Kedip & Berlaku Semua Halaman) -->
+    <script>
+        (function () {
+            const STORAGE_KEY = "mimedia-theme";
+            function getTheme() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved === "dark" || saved === "light") return saved;
+                } catch (e) { }
+                return "light";
+            }
+            function syncBtn(theme) {
+                const btn = document.getElementById("theme-toggle-btn");
+                if (!btn) return;
+                btn.setAttribute("aria-checked", String(theme === "dark"));
+            }
+            function applyTheme(theme) {
+                document.documentElement.setAttribute("data-theme", theme);
+                try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) { }
+                syncBtn(theme);
+            }
+            applyTheme(getTheme());
+            document.addEventListener("DOMContentLoaded", function () {
+                syncBtn(getTheme());
+            });
+            document.addEventListener("click", function (e) {
+                const btn = e.target.closest("#theme-toggle-btn");
+                if (!btn) return;
+                const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                applyTheme(next);
+            });
+        })();
+    </script>
+    <script src="user/js/promo-popup.js"></script>
     <link rel="stylesheet" href="./user/css/main.css">
     <link rel="stylesheet" href="./user/css/home.css">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -46,7 +82,7 @@ FILE: frontend/index.html
     <div class="page-wrapper">
         <!-- Navbar Sticky -->
         <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="flex flex-wrap items-center justify-between w-full min-h-[42px]">
+            <div class="flex flex-wrap items-center justify-between w-full gap-2 min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -56,8 +92,37 @@ FILE: frontend/index.html
                     </a>
                 </div>
 
+                <!-- Tombol Toggle Day / Night Mode -->
+                <button type="button" id="theme-toggle-btn" role="switch" aria-checked="false"
+                    aria-label="Ganti Mode Siang atau Malam" class="theme-pill-switch ml-auto sm:ml-2 sm:order-3">
+                    <span class="theme-label theme-label-day"></span>
+                    <span class="theme-label theme-label-night"></span>
+                    <span class="theme-knob" aria-hidden="true">
+                        <svg class="theme-svg theme-svg-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.85" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="4.2" />
+                            <line x1="12" y1="2.6" x2="12" y2="5.2" />
+                            <line x1="12" y1="18.8" x2="12" y2="21.4" />
+                            <line x1="2.6" y1="12" x2="5.2" y2="12" />
+                            <line x1="18.8" y1="12" x2="21.4" y2="12" />
+                            <line x1="5.35" y1="5.35" x2="7.2" y2="7.2" />
+                            <line x1="16.8" y1="16.8" x2="18.65" y2="18.65" />
+                            <line x1="16.8" y1="7.2" x2="18.65" y2="5.35" />
+                            <line x1="5.35" y1="18.65" x2="7.2" y2="16.8" />
+                        </svg>
+                        <svg class="theme-svg theme-svg-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11.5 5.8A7 7 0 1 0 17.8 15.6A5.6 5.6 0 0 1 11.5 5.8Z" />
+                            <path
+                                d="M14.8 7.9L15.45 9.55L17.1 10.2L15.45 10.85L14.8 12.5L14.15 10.85L12.5 10.2L14.15 9.55Z" />
+                            <path
+                                d="M18.0 5.0L18.45 6.25L19.7 6.7L18.45 7.15L18.0 8.4L17.55 7.15L16.3 6.7L17.55 6.25Z" />
+                        </svg>
+                    </span>
+                </button>
+
                 <div id="mobile-nav-collapse"
-                    class="w-full grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
+                    class="w-full sm:order-2 grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
                     <div class="overflow-hidden min-h-0 sm:overflow-visible">
                         <nav id="floating-nav-pill"
                             class="w-full mb-1 sm:mb-0 grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-sm sm:w-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md">
@@ -85,7 +150,7 @@ FILE: frontend/index.html
 
         <!-- Kontainer Utama Home -->
         <main class="landing-main anim-enter anim-d1">
-            <!-- 1. HERO SECTION (1 Layar Penuh Awal) -->
+            <!-- 1. HERO SECTION -->
             <section id="home" class="hero-section relative overflow-hidden">
                 <div class="blob blob-top-left"></div>
                 <div class="blob blob-accent-pill"></div>
@@ -175,7 +240,7 @@ FILE: frontend/index.html
                 </div>
             </section>
 
-            <!-- 2. SECTION FITUR & KEUNGGULAN (Muncul saat di-scroll) -->
+            <!-- 2. SECTION FITUR & KEUNGGULAN -->
             <section id="fitur" class="landing-section">
                 <div class="section-center-head">
                     <span class="service-pill">
@@ -232,7 +297,7 @@ FILE: frontend/index.html
             </section>
         </main>
 
-        <!-- 3. KONTAK FOOTER (Khusus di Halaman Home) -->
+        <!-- 3. KONTAK FOOTER -->
         <footer id="kontak"
             class="site-footer-connected relative z-10 w-full px-6 sm:px-10 lg:px-12 py-10 sm:py-12 rounded-t-none rounded-b-[26px] anim-enter anim-d2"
             style="margin-top: 0; background-color: #1c2638; color: #cbd5e1; border-top: 1px solid rgba(255, 255, 255, 0.14);">
@@ -375,6 +440,41 @@ FILE: frontend/user/paket.html
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
 
+    <!-- Script Tema Global -->
+    <script>
+        (function () {
+            const STORAGE_KEY = "mimedia-theme";
+            function getTheme() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved === "dark" || saved === "light") return saved;
+                } catch (e) { }
+                return "light";
+            }
+            function syncBtn(theme) {
+                const btn = document.getElementById("theme-toggle-btn");
+                if (!btn) return;
+                btn.setAttribute("aria-checked", String(theme === "dark"));
+            }
+            function applyTheme(theme) {
+                document.documentElement.setAttribute("data-theme", theme);
+                try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) { }
+                syncBtn(theme);
+            }
+            applyTheme(getTheme());
+            document.addEventListener("DOMContentLoaded", function () {
+                syncBtn(getTheme());
+            });
+            document.addEventListener("click", function (e) {
+                const btn = e.target.closest("#theme-toggle-btn");
+                if (!btn) return;
+                const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                applyTheme(next);
+            });
+        })();
+    </script>
+    <script src="js/promo-popup.js"></script>
+
     <link rel="stylesheet" href="./css/main.css">
     <link rel="stylesheet" href="./css/paket.css">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -391,7 +491,7 @@ FILE: frontend/user/paket.html
     <div class="page-wrapper">
         <!-- Navbar Sticky -->
         <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="flex flex-wrap items-center justify-between w-full min-h-[42px]">
+            <div class="flex flex-wrap items-center justify-between w-full gap-2 min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -401,8 +501,37 @@ FILE: frontend/user/paket.html
                     </a>
                 </div>
 
+                <!-- Tombol Toggle Day / Night Mode -->
+                <button type="button" id="theme-toggle-btn" role="switch" aria-checked="false"
+                    aria-label="Ganti Mode Siang atau Malam" class="theme-pill-switch ml-auto sm:ml-2 sm:order-3">
+                    <span class="theme-label theme-label-day"></span>
+                    <span class="theme-label theme-label-night"></span>
+                    <span class="theme-knob" aria-hidden="true">
+                        <svg class="theme-svg theme-svg-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.85" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="4.2" />
+                            <line x1="12" y1="2.6" x2="12" y2="5.2" />
+                            <line x1="12" y1="18.8" x2="12" y2="21.4" />
+                            <line x1="2.6" y1="12" x2="5.2" y2="12" />
+                            <line x1="18.8" y1="12" x2="21.4" y2="12" />
+                            <line x1="5.35" y1="5.35" x2="7.2" y2="7.2" />
+                            <line x1="16.8" y1="16.8" x2="18.65" y2="18.65" />
+                            <line x1="16.8" y1="7.2" x2="18.65" y2="5.35" />
+                            <line x1="5.35" y1="18.65" x2="7.2" y2="16.8" />
+                        </svg>
+                        <svg class="theme-svg theme-svg-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11.5 5.8A7 7 0 1 0 17.8 15.6A5.6 5.6 0 0 1 11.5 5.8Z" />
+                            <path
+                                d="M14.8 7.9L15.45 9.55L17.1 10.2L15.45 10.85L14.8 12.5L14.15 10.85L12.5 10.2L14.15 9.55Z" />
+                            <path
+                                d="M18.0 5.0L18.45 6.25L19.7 6.7L18.45 7.15L18.0 8.4L17.55 7.15L16.3 6.7L17.55 6.25Z" />
+                        </svg>
+                    </span>
+                </button>
+
                 <div id="mobile-nav-collapse"
-                    class="w-full grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
+                    class="w-full sm:order-2 grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
                     <div class="overflow-hidden min-h-0 sm:overflow-visible">
                         <nav id="floating-nav-pill"
                             class="w-full mb-1 sm:mb-0 grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-sm sm:w-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md">
@@ -569,6 +698,22 @@ FILE: frontend/user/paket.html
                     );
                     const paramTarget = encodeURIComponent(pkg.id || pkg.speedLabel || pkg.speed || pkg.name || "");
 
+                    const rawFeatures = Array.isArray(pkg.features)
+                        ? pkg.features.map((f) => String(f ?? "").trim()).filter(Boolean)
+                        : [];
+
+                    const featureItems = rawFeatures.length > 0
+                        ? rawFeatures
+                        : [
+                            "Kuota Unlimited tanpa FUP",
+                            "100% Kabel Fiber Optic",
+                            "Gratis penjadwalan survei"
+                        ];
+
+                    const featuresHtml = featureItems
+                        .map((item) => `<li><i class="ri-check-line"></i> ${escapeHtmlPaket(item)}</li>`)
+                        .join("");
+
                     return `
                         <div class="paket-card-item${isPopular ? " popular" : ""}">
                             ${isPopular ? '<span class="tag-popular">Paling Favorit</span>' : ""}
@@ -581,9 +726,7 @@ FILE: frontend/user/paket.html
                                 <div class="pk-price">Rp ${priceFormatted}<span>/bln</span></div>
                                 <p class="pk-tagline">${descText}</p>
                                 <ul class="pk-features">
-                                    <li><i class="ri-check-line"></i> Kuota Unlimited tanpa FUP</li>
-                                    <li><i class="ri-check-line"></i> 100% Kabel Fiber Optic</li>
-                                    <li><i class="ri-check-line"></i> Gratis penjadwalan survei</li>
+                                    ${featuresHtml}
                                 </ul>
                             </div>
                             <a href="registrasi.html?paket=${paramTarget}" class="btn-paket-select${isPopular ? " primary" : ""}">
@@ -608,7 +751,6 @@ FILE: frontend/user/paket.html
 
 </html>
 
-
 ================================================================================
 FILE: frontend/user/registrasi.html
 ================================================================================
@@ -628,6 +770,40 @@ FILE: frontend/user/registrasi.html
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
+    <!-- Script Tema Global -->
+    <script>
+        (function () {
+            const STORAGE_KEY = "mimedia-theme";
+            function getTheme() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved === "dark" || saved === "light") return saved;
+                } catch (e) { }
+                return "light";
+            }
+            function syncBtn(theme) {
+                const btn = document.getElementById("theme-toggle-btn");
+                if (!btn) return;
+                btn.setAttribute("aria-checked", String(theme === "dark"));
+            }
+            function applyTheme(theme) {
+                document.documentElement.setAttribute("data-theme", theme);
+                try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) { }
+                syncBtn(theme);
+            }
+            applyTheme(getTheme());
+            document.addEventListener("DOMContentLoaded", function () {
+                syncBtn(getTheme());
+            });
+            document.addEventListener("click", function (e) {
+                const btn = e.target.closest("#theme-toggle-btn");
+                if (!btn) return;
+                const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                applyTheme(next);
+            });
+        })();
+    </script>
+
     <link rel="stylesheet" href="./css/main.css">
     <link rel="stylesheet" href="./css/form.css">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -644,7 +820,7 @@ FILE: frontend/user/registrasi.html
     <div class="page-wrapper">
         <!-- Navbar Sticky -->
         <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="flex flex-wrap items-center justify-between w-full min-h-[42px]">
+            <div class="flex flex-wrap items-center justify-between w-full gap-2 min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -654,8 +830,37 @@ FILE: frontend/user/registrasi.html
                     </a>
                 </div>
 
+                <!-- Tombol Toggle Day / Night Mode -->
+                <button type="button" id="theme-toggle-btn" role="switch" aria-checked="false"
+                    aria-label="Ganti Mode Siang atau Malam" class="theme-pill-switch ml-auto sm:ml-2 sm:order-3">
+                    <span class="theme-label theme-label-day"></span>
+                    <span class="theme-label theme-label-night"></span>
+                    <span class="theme-knob" aria-hidden="true">
+                        <svg class="theme-svg theme-svg-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.85" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="4.2" />
+                            <line x1="12" y1="2.6" x2="12" y2="5.2" />
+                            <line x1="12" y1="18.8" x2="12" y2="21.4" />
+                            <line x1="2.6" y1="12" x2="5.2" y2="12" />
+                            <line x1="18.8" y1="12" x2="21.4" y2="12" />
+                            <line x1="5.35" y1="5.35" x2="7.2" y2="7.2" />
+                            <line x1="16.8" y1="16.8" x2="18.65" y2="18.65" />
+                            <line x1="16.8" y1="7.2" x2="18.65" y2="5.35" />
+                            <line x1="5.35" y1="18.65" x2="7.2" y2="16.8" />
+                        </svg>
+                        <svg class="theme-svg theme-svg-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11.5 5.8A7 7 0 1 0 17.8 15.6A5.6 5.6 0 0 1 11.5 5.8Z" />
+                            <path
+                                d="M14.8 7.9L15.45 9.55L17.1 10.2L15.45 10.85L14.8 12.5L14.15 10.85L12.5 10.2L14.15 9.55Z" />
+                            <path
+                                d="M18.0 5.0L18.45 6.25L19.7 6.7L18.45 7.15L18.0 8.4L17.55 7.15L16.3 6.7L17.55 6.25Z" />
+                        </svg>
+                    </span>
+                </button>
+
                 <div id="mobile-nav-collapse"
-                    class="w-full grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
+                    class="w-full sm:order-2 grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
                     <div class="overflow-hidden min-h-0 sm:overflow-visible">
                         <nav id="floating-nav-pill"
                             class="w-full mb-1 sm:mb-0 grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-sm sm:w-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md">
@@ -1040,7 +1245,6 @@ FILE: frontend/user/registrasi.html
 
 </html>
 
-
 ================================================================================
 FILE: frontend/user/status.html
 ================================================================================
@@ -1059,6 +1263,40 @@ FILE: frontend/user/status.html
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
 
+    <!-- Script Tema Global -->
+    <script>
+        (function () {
+            const STORAGE_KEY = "mimedia-theme";
+            function getTheme() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved === "dark" || saved === "light") return saved;
+                } catch (e) { }
+                return "light";
+            }
+            function syncBtn(theme) {
+                const btn = document.getElementById("theme-toggle-btn");
+                if (!btn) return;
+                btn.setAttribute("aria-checked", String(theme === "dark"));
+            }
+            function applyTheme(theme) {
+                document.documentElement.setAttribute("data-theme", theme);
+                try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) { }
+                syncBtn(theme);
+            }
+            applyTheme(getTheme());
+            document.addEventListener("DOMContentLoaded", function () {
+                syncBtn(getTheme());
+            });
+            document.addEventListener("click", function (e) {
+                const btn = e.target.closest("#theme-toggle-btn");
+                if (!btn) return;
+                const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                applyTheme(next);
+            });
+        })();
+    </script>
+
     <link rel="stylesheet" href="./css/main.css">
     <link rel="stylesheet" href="./css/status.css">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1075,7 +1313,7 @@ FILE: frontend/user/status.html
     <div class="page-wrapper">
         <!-- Navbar Sticky -->
         <header id="main-header" class="sticky top-2 z-50 w-full mb-2 px-0 anim-enter">
-            <div class="flex flex-wrap items-center justify-between w-full min-h-[42px]">
+            <div class="flex flex-wrap items-center justify-between w-full gap-2 min-h-[42px]">
                 <div class="relative z-20 flex items-center justify-start shrink-0">
                     <a href="../index.html" id="brand-logo-trigger" aria-label="Menu Mi-Media"
                         class="brand-logo inline-flex items-center no-underline transition-transform duration-200 hover:scale-[1.02] active:scale-95">
@@ -1085,8 +1323,37 @@ FILE: frontend/user/status.html
                     </a>
                 </div>
 
+                <!-- Tombol Toggle Day / Night Mode -->
+                <button type="button" id="theme-toggle-btn" role="switch" aria-checked="false"
+                    aria-label="Ganti Mode Siang atau Malam" class="theme-pill-switch ml-auto sm:ml-2 sm:order-3">
+                    <span class="theme-label theme-label-day"></span>
+                    <span class="theme-label theme-label-night"></span>
+                    <span class="theme-knob" aria-hidden="true">
+                        <svg class="theme-svg theme-svg-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.85" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="4.2" />
+                            <line x1="12" y1="2.6" x2="12" y2="5.2" />
+                            <line x1="12" y1="18.8" x2="12" y2="21.4" />
+                            <line x1="2.6" y1="12" x2="5.2" y2="12" />
+                            <line x1="18.8" y1="12" x2="21.4" y2="12" />
+                            <line x1="5.35" y1="5.35" x2="7.2" y2="7.2" />
+                            <line x1="16.8" y1="16.8" x2="18.65" y2="18.65" />
+                            <line x1="16.8" y1="7.2" x2="18.65" y2="5.35" />
+                            <line x1="5.35" y1="18.65" x2="7.2" y2="16.8" />
+                        </svg>
+                        <svg class="theme-svg theme-svg-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11.5 5.8A7 7 0 1 0 17.8 15.6A5.6 5.6 0 0 1 11.5 5.8Z" />
+                            <path
+                                d="M14.8 7.9L15.45 9.55L17.1 10.2L15.45 10.85L14.8 12.5L14.15 10.85L12.5 10.2L14.15 9.55Z" />
+                            <path
+                                d="M18.0 5.0L18.45 6.25L19.7 6.7L18.45 7.15L18.0 8.4L17.55 7.15L16.3 6.7L17.55 6.25Z" />
+                        </svg>
+                    </span>
+                </button>
+
                 <div id="mobile-nav-collapse"
-                    class="w-full grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
+                    class="w-full sm:order-2 grid grid-rows-[0fr] opacity-0 pointer-events-none transition-all duration-300 ease-out sm:w-auto sm:ml-auto sm:block sm:opacity-100 sm:pointer-events-auto">
                     <div class="overflow-hidden min-h-0 sm:overflow-visible">
                         <nav id="floating-nav-pill"
                             class="w-full mb-1 sm:mb-0 grid grid-cols-4 items-center gap-1 p-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-sm sm:w-auto sm:flex sm:gap-2 lg:gap-3 sm:px-3 lg:px-4 sm:py-1.5 sm:shadow-md">
@@ -1906,6 +2173,115 @@ span.footer-note i {
     }
 }
 
+/* =========================================================
+   DARK MODE OVERRIDE - HALAMAN REGISTRASI (form.css)
+   ========================================================= */
+html[data-theme="dark"] .reg-header h2,
+html[data-theme="dark"] .success-card h2 {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .reg-header p,
+html[data-theme="dark"] .reg-trust-badge span,
+html[data-theme="dark"] .success-card p {
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .reg-trust-badge,
+html[data-theme="dark"] .panel-box,
+html[data-theme="dark"] .reg-id-box {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .panel-box:hover {
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .reg-trust-badge strong,
+html[data-theme="dark"] .panel-title h3,
+html[data-theme="dark"] .paket-speed {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .step-num {
+    background-color: #4f46e5 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"] .paket-card {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .paket-card:hover {
+    background-color: #162038 !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .paket-card.selected,
+html[data-theme="dark"] .paket-card.popular {
+    background-color: #182342 !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .check-icon {
+    color: #475569 !important;
+}
+
+html[data-theme="dark"] .paket-card.selected .check-icon {
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .paket-price,
+html[data-theme="dark"] .reg-id-box strong,
+html[data-theme="dark"] .btn-open-gmaps {
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .paket-price span,
+html[data-theme="dark"] .paket-desc,
+html[data-theme="dark"] .reg-id-box span {
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .btn-gps {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .btn-gps:hover {
+    background-color: #273549 !important;
+    border-color: #6366f1 !important;
+}
+
+html[data-theme="dark"] .map-box,
+html[data-theme="dark"] .map-footer {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .form-footer-bar {
+    background-color: transparent !important;
+    border-top-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .form-footer-bar span.footer-note,
+html[data-theme="dark"] span.footer-note,
+html[data-theme="dark"] .footer-note {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .form-footer-bar span.footer-note i,
+html[data-theme="dark"] span.footer-note i,
+html[data-theme="dark"] .footer-note i {
+    color: #93c5fd !important;
+}
+
 ================================================================================
 FILE: frontend/user/css/home.css
 ================================================================================
@@ -2721,7 +3097,6 @@ h4 {
     transition: box-shadow 0.3s ease;
 }
 
-/* Kartu Utama yang Menyambung Langsung ke Footer di Bawahnya */
 .card.has-footer {
     border-radius: 24px 24px 0 0;
     margin-bottom: 0;
@@ -3065,6 +3440,409 @@ h4 {
     }
 }
 
+/* =========================================================
+   DAY / NIGHT MODE PILL SWITCH (COMPACT + ANIMASI MATAHARI & BULAN)
+   ========================================================= */
+.theme-pill-switch {
+    --pill-w: 68px;
+    --pill-h: 36px;
+    --knob-size: 28px;
+    --pill-pad: 3px;
+
+    position: relative;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    width: var(--pill-w);
+    height: var(--pill-h);
+    padding: var(--pill-pad);
+    border-radius: 9999px;
+    border: 1px solid #cbd5e1;
+    background: linear-gradient(135deg, #dbeafe 0%, #f1f5f9 100%);
+    cursor: pointer;
+    flex-shrink: 0;
+    user-select: none;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.06);
+    transition: background 0.45s ease, border-color 0.4s ease, box-shadow 0.4s ease, transform 0.2s ease;
+}
+
+.theme-pill-switch:hover {
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 16px rgba(30, 34, 122, 0.14);
+}
+
+.theme-pill-switch:active {
+    transform: scale(0.95);
+}
+
+/* Sembunyikan teks agar kapsul ringkas */
+.theme-label {
+    display: none !important;
+}
+
+/* Ornamen bintang kecil (muncul di sisi kanan saat Dark Mode) */
+.theme-pill-switch::before,
+.theme-pill-switch::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.theme-pill-switch::before {
+    width: 3px;
+    height: 3px;
+    right: 12px;
+    top: 10px;
+    background-color: #e2e8f0;
+    box-shadow: -6px 7px 0 0 rgba(226, 232, 240, 0.75), -2px 13px 0 0 rgba(147, 197, 253, 0.85);
+    opacity: 0;
+    transform: translateY(6px) scale(0.4);
+}
+
+.theme-pill-switch::after {
+    width: 10px;
+    height: 5px;
+    left: 10px;
+    bottom: 9px;
+    border-radius: 99px;
+    background-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 4px -3px 0 1px rgba(255, 255, 255, 0.7);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* Knob Lingkaran Bergerak */
+.theme-knob {
+    position: relative;
+    z-index: 2;
+    width: var(--knob-size);
+    height: var(--knob-size);
+    border-radius: 50%;
+    background-color: #ffffff;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.28);
+    transform: translateX(calc(var(--pill-w) - var(--knob-size) - (var(--pill-pad) * 2) - 2px));
+    transition: transform 0.48s cubic-bezier(0.34, 1.45, 0.64, 1),
+        background-color 0.35s ease,
+        border-color 0.35s ease,
+        box-shadow 0.4s ease;
+}
+
+/* Animasi Pergantian Ikon Matahari <-> Bulan */
+.theme-svg {
+    position: absolute;
+    width: 17px;
+    height: 17px;
+    transition: opacity 0.32s ease,
+        transform 0.52s cubic-bezier(0.34, 1.45, 0.64, 1),
+        color 0.35s ease;
+}
+
+.theme-svg-sun {
+    color: #f59e0b;
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+.theme-svg-moon {
+    color: #1e227a;
+    opacity: 0;
+    transform: rotate(-140deg) scale(0.2);
+}
+
+/* State Dark Mode (Night) */
+html[data-theme="dark"] .theme-pill-switch {
+    background: linear-gradient(135deg, #090d16 0%, #172038 100%);
+    border-color: #293548;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .theme-pill-switch::before {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+html[data-theme="dark"] .theme-pill-switch::after {
+    opacity: 0;
+    transform: translateY(6px) scale(0.4);
+}
+
+html[data-theme="dark"] .theme-knob {
+    transform: translateX(0);
+    background-color: #f8fafc;
+    border-color: #93c5fd;
+    box-shadow: 0 0 10px rgba(147, 197, 253, 0.45);
+}
+
+html[data-theme="dark"] .theme-svg-sun {
+    opacity: 0;
+    transform: rotate(180deg) scale(0.2);
+}
+
+html[data-theme="dark"] .theme-svg-moon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+@media (min-width: 640px) {
+    .theme-pill-switch {
+        --pill-w: 74px;
+        --pill-h: 38px;
+        --knob-size: 30px;
+    }
+
+    .theme-svg {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+@media (min-width: 640px) {
+    .theme-pill-switch {
+        --pill-w: 148px;
+        --pill-h: 40px;
+        --knob-size: 34px;
+    }
+
+    .theme-label {
+        font-size: 0.68rem;
+    }
+
+    .theme-svg {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* =========================================================
+   DARK MODE GLOBAL (HOME, PAKET, REGISTRASI, CEK STATUS)
+   ========================================================= */
+html[data-theme="dark"] {
+    --text-dark: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border-soft: #1e293b;
+    --focus-ring: rgba(99, 102, 241, 0.28);
+    color-scheme: dark;
+}
+
+html[data-theme="dark"] body {
+    background: #080c14 !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: #0b1120;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: #334155;
+}
+
+/* Logo & Navbar */
+html[data-theme="dark"] .brand-logo img {
+    background-color: rgba(255, 255, 255, 0.94);
+    padding: 4px 10px;
+    border-radius: 12px;
+}
+
+html[data-theme="dark"] #floating-nav-pill {
+    background-color: rgba(15, 23, 42, 0.92) !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] #floating-nav-pill a:not(.bg-\[\#1e227a\]) {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] #floating-nav-pill a:not(.bg-\[\#1e227a\]):hover {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+}
+
+/* Kontainer Utama Semua Halaman */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .card.status-card-shell,
+html[data-theme="dark"] .landing-main,
+html[data-theme="dark"] .hero-section,
+html[data-theme="dark"] .landing-section {
+    background: #0f172a !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-theme="dark"] .blob {
+    opacity: 0.12 !important;
+}
+
+/* Heading & Teks Umum */
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,
+html[data-theme="dark"] strong,
+html[data-theme="dark"] .form-group label {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .section-head p,
+html[data-theme="dark"] .hero-desc,
+html[data-theme="dark"] .showcase-sub,
+html[data-theme="dark"] .sc-text span,
+html[data-theme="dark"] .fitur-box p,
+html[data-theme="dark"] .hero-trust-row span {
+    color: #94a3b8 !important;
+}
+
+/* Halaman Home (index.html) */
+html[data-theme="dark"] .hero-showcase-card,
+html[data-theme="dark"] .fitur-box {
+    background: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .sc-step {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .btn-cta-secondary {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .showcase-footer {
+    border-top-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .service-pill,
+html[data-theme="dark"] .showcase-badge {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #93c5fd !important;
+}
+
+/* Halaman Paket & Registrasi */
+html[data-theme="dark"] .paket-card,
+html[data-theme="dark"] .paket-card-item,
+html[data-theme="dark"] .paket-info-bar,
+html[data-theme="dark"] .selected-paket-box,
+html[data-theme="dark"] .coord-box,
+html[data-theme="dark"] .summary-box,
+html[data-theme="dark"] .regis-panel,
+html[data-theme="dark"] .form-section {
+    background: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .paket-card.selected,
+html[data-theme="dark"] .paket-card-item.popular {
+    background: #182342 !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .btn-paket-select:not(.primary),
+html[data-theme="dark"] .btn-secondary,
+html[data-theme="dark"] .btn-outline {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background-color: #0b1220 !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+    color: #64748b !important;
+}
+
+/* Halaman Cek Status (status.html) */
+html[data-theme="dark"] .status-search-box,
+html[data-theme="dark"] .status-search-panel,
+html[data-theme="dark"] .timeline.tasklist-timeline,
+html[data-theme="dark"] .detail-grid {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .timeline.tasklist-timeline .timeline-step,
+html[data-theme="dark"] .detail-item,
+html[data-theme="dark"] .schedule-item,
+html[data-theme="dark"] .tech-pill,
+html[data-theme="dark"] .schedule-note {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .timeline.tasklist-timeline .timeline-step.active {
+    background-color: #17213b !important;
+    border-color: #4f46e5 !important;
+}
+
+html[data-theme="dark"] .timeline.tasklist-timeline .timeline-step.completed {
+    background-color: #0d231d !important;
+    border-color: #14532d !important;
+}
+
+html[data-theme="dark"] .schedule-box {
+    background-color: #102033 !important;
+    border-color: #1e3a5f !important;
+}
+
+html[data-theme="dark"] .schedule-title {
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .step-dot,
+html[data-theme="dark"] .task-state-pill,
+html[data-theme="dark"] .pk-badge,
+html[data-theme="dark"] .code-sample {
+    background-color: #1e293b !important;
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .task-checkbox {
+    background-color: #0b1220 !important;
+    border-color: #475569 !important;
+}
+
+/* Tambahan Komponen Halaman Registrasi */
+html[data-theme="dark"] .panel-box,
+html[data-theme="dark"] .reg-trust-badge,
+html[data-theme="dark"] .reg-id-box {
+    background-color: #131c31 !important;
+    border-color: #1e293b !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .map-box,
+html[data-theme="dark"] .map-footer,
+html[data-theme="dark"] .form-footer-bar {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .btn-gps {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #93c5fd !important;
+}
+
 ================================================================================
 FILE: frontend/user/css/paket.css
 ================================================================================
@@ -3327,6 +4105,82 @@ FILE: frontend/user/css/paket.css
         flex-direction: column;
         align-items: flex-start;
     }
+}
+
+/* =========================================================
+   DARK MODE OVERRIDE - HALAMAN PAKET
+   ========================================================= */
+html[data-theme="dark"] .paket-card-item {
+    background-color: #131c31;
+    border-color: #1e293b;
+}
+
+html[data-theme="dark"] .paket-card-item:hover {
+    background-color: #182342;
+    border-color: #4f46e5;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .paket-card-item.popular {
+    background-color: #182342;
+    border-color: #4f46e5;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] .pk-badge {
+    background-color: #1e293b;
+    color: #cbd5e1;
+}
+
+html[data-theme="dark"] .pk-badge.navy {
+    background-color: rgba(99, 102, 241, 0.22);
+    color: #a5b4fc;
+}
+
+html[data-theme="dark"] .pk-survei {
+    color: #34d399;
+}
+
+html[data-theme="dark"] .pk-speed,
+html[data-theme="dark"] .pk-features li {
+    color: #f1f5f9;
+}
+
+html[data-theme="dark"] .pk-price {
+    color: #93c5fd;
+}
+
+html[data-theme="dark"] .pk-price span,
+html[data-theme="dark"] .pk-tagline {
+    color: #94a3b8;
+    border-bottom-color: #1e293b;
+}
+
+html[data-theme="dark"] .btn-paket-select {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+html[data-theme="dark"] .btn-paket-select:hover,
+html[data-theme="dark"] .btn-paket-select.primary {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .btn-paket-select.primary:hover {
+    background-color: #4338ca;
+}
+
+html[data-theme="dark"] .paket-info-bar {
+    background-color: #131c31;
+    border-color: #1e293b;
+    color: #94a3b8;
+}
+
+html[data-theme="dark"] .paket-info-bar a {
+    color: #93c5fd;
 }
 
 ================================================================================
@@ -3981,6 +4835,48 @@ html {
     }
 }
 
+/* =========================================================
+   DARK MODE OVERRIDE - HALAMAN CEK STATUS
+   ========================================================= */
+html[data-theme="dark"] .status-search-box,
+html[data-theme="dark"] .timeline-step,
+html[data-theme="dark"] .detail-item,
+html[data-theme="dark"] .schedule-box,
+html[data-theme="dark"] .schedule-item {
+    background-color: #131c31;
+    border-color: #1e293b;
+}
+
+html[data-theme="dark"] .section-head p,
+html[data-theme="dark"] .step-info span,
+html[data-theme="dark"] .detail-item span,
+html[data-theme="dark"] .schedule-item span,
+html[data-theme="dark"] .schedule-note span {
+    color: #94a3b8;
+}
+
+html[data-theme="dark"] .step-info strong,
+html[data-theme="dark"] .detail-item strong,
+html[data-theme="dark"] .schedule-item strong,
+html[data-theme="dark"] .schedule-title,
+html[data-theme="dark"] .schedule-note p {
+    color: #f8fafc;
+}
+
+html[data-theme="dark"] .code-sample {
+    background-color: #1e293b;
+    color: #93c5fd;
+}
+
+html[data-theme="dark"] .btn-open-gmaps {
+    color: #93c5fd;
+}
+
+html[data-theme="dark"] .schedule-note {
+    background-color: #0f172a;
+    border-color: #1e293b;
+}
+
 ================================================================================
 FILE: frontend/user/js/config.js
 ================================================================================
@@ -4156,6 +5052,606 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 });
+
+================================================================================
+FILE: frontend/user/js/promo-popup.js
+================================================================================
+/* =========================================================
+   POP-UP PROMO MI-MEDIA (UKURAN FLEKSIBEL + SESSION COOLDOWN 30 MENIT)
+   - Langsung muncul setiap membuka tab baru di browser nyata
+   - Hilang dan tidak muncul lagi saat halaman di-refresh (F5 / Ctrl+R)
+   - Otomatis muncul kembali 30 menit kemudian jika masih di dalam website
+   - Ukuran modal fleksibel mengikuti proporsi asli setiap foto (tanpa terpotong)
+   - Tanpa loading bar & tanpa looping (tayang 1x berurutan 3 detik/gambar lalu tutup)
+   - Animasi bounce lambat muncul dari tengah layar (0.95s)
+   ========================================================= */
+(function () {
+    const isRealBrowser =
+        typeof window !== "undefined" &&
+        typeof document !== "undefined" &&
+        typeof navigator !== "undefined" &&
+        !navigator.webdriver &&
+        !/HeadlessChrome|PhantomJS|bot|crawler|spider/i.test(navigator.userAgent || "");
+
+    if (!isRealBrowser) return;
+
+    const SESSION_KEY = "mimedia_promo_session_shown";
+    const COOLDOWN_MS = 30 * 60 * 1000; // 30 menit
+    const SLIDE_DURATION_MS = 3000;     // 3 detik per gambar
+    const MAX_PROMO_SCAN = 10;
+
+    let reappearTimerId = null;
+
+    function getLastShownTimestamp() {
+        try {
+            const ts = Number(window.sessionStorage.getItem(SESSION_KEY));
+            return Number.isFinite(ts) && ts > 0 ? ts : 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    function saveLastShownTimestamp(ts = Date.now()) {
+        try {
+            window.sessionStorage.setItem(SESSION_KEY, String(ts));
+        } catch (e) {
+            // Abaikan jika sessionStorage dibatasi
+        }
+    }
+
+    function getRemainingCooldownMs() {
+        const lastShown = getLastShownTimestamp();
+        if (!lastShown) return 0;
+        const elapsed = Date.now() - lastShown;
+        return elapsed >= COOLDOWN_MS ? 0 : COOLDOWN_MS - elapsed;
+    }
+
+    const isInUserFolder = /\/user(\/|$)/i.test(window.location.pathname);
+    const paketPageUrl = isInUserFolder ? "paket.html" : "user/paket.html";
+    const regPageUrl = isInUserFolder ? "registrasi.html" : "user/registrasi.html";
+
+    function getSlideLink(index) {
+        return index === 1 ? regPageUrl : paketPageUrl;
+    }
+
+    function probeImageUrl(url) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    resolve(url);
+                } else {
+                    resolve(null);
+                }
+            };
+            img.onerror = () => resolve(null);
+            img.src = url;
+        });
+    }
+
+    // Pindai otomatis folder assets/ untuk promo-1.png, promo-2.png, dst.
+// Fetch poster dari Backend API
+async function fetchPosterFromAPI() {
+    try {
+        const baseUrl = (typeof API_BASE_URL !== "undefined" 
+            ? API_BASE_URL 
+            : "https://revisi-project.onrender.com").replace(/\/$/, "");
+        
+        const response = await fetch(`${baseUrl}/api/poster`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+            }
+        });
+        
+        if (!response.ok) {
+            console.warn(`[PromoPopup] API response: ${response.status}`);
+            return [];
+        }
+        
+        const data = await response.json();
+        
+        if (!data.success || !data.data) {
+            return [];
+        }
+        
+        const poster = data.data;
+        
+        // Cek apakah poster aktif dan punya gambar
+        if (!poster.isActive || !poster.imageUrl || poster.imageUrl.trim() === '') {
+            return [];
+        }
+        
+        // Test apakah URL gambar bisa diakses
+        const isAccessible = await probeImageUrl(poster.imageUrl);
+        if (!isAccessible) {
+            console.warn('[PromoPopup] Gambar poster tidak dapat diakses:', poster.imageUrl);
+            return [];
+        }
+        
+        return [{
+            index: 1,
+            image: poster.imageUrl,
+            alt: poster.title || "Promo Mi-Media",
+            ctaLink: getSlideLink(0)
+        }];
+    } catch (error) {
+        console.warn('[PromoPopup] Gagal fetch dari API:', error);
+        return [];
+    }
+}
+
+// Pindai otomatis folder assets/ untuk promo-1.png, promo-2.png, dst. (Fallback)
+async function discoverPromoAssets() {
+    // 1. Coba fetch dari Backend API terlebih dahulu
+    const apiPosters = await fetchPosterFromAPI();
+    if (apiPosters.length > 0) {
+        console.log('[PromoPopup] Poster dimuat dari Backend API');
+        return apiPosters;
+    }
+    
+    // 2. Fallback: scan file lokal di folder assets/
+    console.log('[PromoPopup] Fallback: scan file lokal di folder assets/');
+    const cacheBuster = Date.now();
+    const candidateBases = ["/assets/", "../assets/", "./assets/"];
+    const candidateExts = ["png", "jpg", "jpeg", "webp"];
+    let activeBase = null;
+    let activeExt = null;
+    let firstImage = null;
+
+    for (const base of candidateBases) {
+        for (const ext of candidateExts) {
+            const found = await probeImageUrl(`${base}promo-1.${ext}?v=${cacheBuster}`);
+            if (found) {
+                activeBase = base;
+                activeExt = ext;
+                firstImage = found;
+                break;
+            }
+        }
+        if (firstImage) break;
+    }
+
+    if (!activeBase || !activeExt || !firstImage) return [];
+
+    const foundSlides = [
+        {
+            index: 1,
+            image: firstImage,
+            alt: "Promo Paket Internet Mi-Media 1",
+            ctaLink: getSlideLink(0)
+        }
+    ];
+
+    for (let i = 2; i <= MAX_PROMO_SCAN; i++) {
+        const imgUrl = await probeImageUrl(`${activeBase}promo-${i}.${activeExt}?v=${cacheBuster}`);
+        if (!imgUrl) break;
+        foundSlides.push({
+            index: i,
+            image: imgUrl,
+            alt: `Promo Paket Internet Mi-Media ${i}`,
+            ctaLink: getSlideLink(i - 1)
+        });
+    }
+
+    return foundSlides;
+}
+
+    function injectFontsAndStyles() {
+        if (!document.getElementById("mimedia-promo-fonts")) {
+            const fontLink = document.createElement("link");
+            fontLink.id = "mimedia-promo-fonts";
+            fontLink.rel = "stylesheet";
+            fontLink.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap";
+            document.head.appendChild(fontLink);
+        }
+
+        if (!document.querySelector('link[href*="remixicon"]')) {
+            const riLink = document.createElement("link");
+            riLink.rel = "stylesheet";
+            riLink.href = "https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css";
+            document.head.appendChild(riLink);
+        }
+
+        if (document.getElementById("mimedia-promo-popup-style")) return;
+
+        const style = document.createElement("style");
+        style.id = "mimedia-promo-popup-style";
+        style.textContent = `
+            .mm-promo-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 99999;
+                background: rgba(15, 23, 42, 0.62);
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                opacity: 0;
+                transition: opacity 0.45s ease;
+            }
+            .mm-promo-backdrop.is-open {
+                opacity: 1;
+            }
+            .mm-promo-backdrop.is-closing {
+                opacity: 0;
+                transition: opacity 0.28s ease;
+            }
+
+            @keyframes mmCenterBounceSlow {
+                0% {
+                    opacity: 0;
+                    transform: scale(0.18);
+                }
+                42% {
+                    opacity: 1;
+                    transform: scale(1.07);
+                }
+                66% {
+                    opacity: 1;
+                    transform: scale(0.95);
+                }
+                84% {
+                    opacity: 1;
+                    transform: scale(1.02);
+                }
+                100% {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+
+            /* Modal Fleksibel Mengikuti Ukuran Asli Gambar */
+            .mm-promo-modal {
+                position: relative;
+                width: fit-content;
+                max-width: min(560px, 92vw);
+                background: transparent;
+                border-radius: 10px;
+                overflow: hidden;
+                box-shadow: 0 28px 64px rgba(2, 6, 23, 0.48);
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                transform-origin: center center;
+                transform: scale(0.18);
+                opacity: 0;
+            }
+            .mm-promo-backdrop.is-open .mm-promo-modal {
+                animation: mmCenterBounceSlow 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+            .mm-promo-backdrop.is-closing .mm-promo-modal {
+                animation: none;
+                transform: scale(0.86);
+                opacity: 0;
+                transition: transform 0.24s ease, opacity 0.24s ease;
+            }
+
+            /* Gambar Tampil Utuh Sesuai Proporsi Aslinya */
+            .mm-poster-link {
+                display: block;
+                line-height: 0;
+                transition: opacity 0.28s ease;
+            }
+            .mm-poster-link.is-switching {
+                opacity: 0.25;
+            }
+            .mm-poster-img {
+                display: block;
+                width: auto;
+                height: auto;
+                max-width: min(560px, 92vw);
+                max-height: 84vh;
+                max-height: 84dvh;
+                object-fit: contain;
+            }
+
+            /* Tombol Close (X) Semi-Transparan */
+            .mm-promo-close {
+                position: absolute;
+                top: 12px;
+                right: 12px;
+                z-index: 4;
+                width: 34px;
+                height: 34px;
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                border-radius: 50%;
+                background: rgba(15, 23, 42, 0.34);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+                color: rgba(255, 255, 255, 0.92);
+                font-size: 1.2rem;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: background 0.22s ease, border-color 0.22s ease, transform 0.25s ease;
+            }
+            .mm-promo-close:hover {
+                background: rgba(15, 23, 42, 0.65);
+                border-color: rgba(255, 255, 255, 0.6);
+                transform: rotate(90deg);
+            }
+
+            /* Kontrol Bawah Semi-Transparan */
+            .mm-promo-overlay-bottom {
+                position: absolute;
+                left: 14px;
+                right: 14px;
+                bottom: 12px;
+                z-index: 4;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                pointer-events: none;
+            }
+            .mm-clean-dots,
+            .mm-promo-skip {
+                pointer-events: auto;
+            }
+            .mm-clean-dots {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 10px;
+                border-radius: 999px;
+                background: rgba(15, 23, 42, 0.34);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+            }
+            .mm-clean-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 999px;
+                border: none;
+                padding: 0;
+                background: rgba(255, 255, 255, 0.45);
+                cursor: pointer;
+                transition: width 0.24s ease, background 0.24s ease;
+            }
+            .mm-clean-dot.active {
+                width: 18px;
+                background: #ffffff;
+            }
+
+            .mm-promo-skip {
+                margin-left: auto;
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                border-radius: 999px;
+                background: rgba(15, 23, 42, 0.34);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+                padding: 6px 14px;
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                font-size: 0.76rem;
+                font-weight: 600;
+                color: rgba(255, 255, 255, 0.92);
+                cursor: pointer;
+                transition: background 0.2s ease, border-color 0.2s ease;
+            }
+            .mm-promo-skip:hover {
+                background: rgba(15, 23, 42, 0.65);
+                border-color: rgba(255, 255, 255, 0.6);
+                color: #ffffff;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function scheduleNextPopup(delayMs) {
+        if (reappearTimerId) {
+            clearTimeout(reappearTimerId);
+            reappearTimerId = null;
+        }
+        reappearTimerId = window.setTimeout(() => {
+            if (document.visibilityState === "visible") {
+                initPromoPopup();
+            } else {
+                document.addEventListener("visibilitychange", function onTabBack() {
+                    if (document.visibilityState === "visible") {
+                        document.removeEventListener("visibilitychange", onTabBack);
+                        initPromoPopup();
+                    }
+                });
+            }
+        }, Math.max(0, delayMs));
+    }
+
+    async function initPromoPopup() {
+        if (document.getElementById("mm-promo-modal")) return;
+
+        const remainingMs = getRemainingCooldownMs();
+        if (remainingMs > 0) {
+            scheduleNextPopup(remainingMs);
+            return;
+        }
+
+        const promoSlides = await discoverPromoAssets();
+        if (!promoSlides.length) return;
+
+        saveLastShownTimestamp(Date.now());
+        injectFontsAndStyles();
+
+        const totalDurationMs = SLIDE_DURATION_MS * promoSlides.length;
+        const firstSlide = promoSlides[0];
+
+        let currentIndex = 0;
+        let totalElapsedMs = 0;
+        let lastFrameTime = null;
+        let rafId = null;
+        let isPaused = false;
+        let isClosed = false;
+
+        const backdrop = document.createElement("div");
+        backdrop.className = "mm-promo-backdrop";
+        backdrop.setAttribute("role", "dialog");
+        backdrop.setAttribute("aria-modal", "true");
+        backdrop.setAttribute("aria-label", "Promo Paket Internet Mi-Media");
+
+        const dotsHtml = promoSlides.length > 1
+            ? `<div class="mm-clean-dots" id="mm-clean-dots">
+                   ${promoSlides.map((_, idx) => `
+                       <button type="button" class="mm-clean-dot ${idx === 0 ? "active" : ""}"
+                           data-slide="${idx}" aria-label="Poster ${idx + 1}"></button>
+                   `).join("")}
+               </div>`
+            : `<div></div>`;
+
+        backdrop.innerHTML = `
+            <div class="mm-promo-modal" id="mm-promo-modal">
+                <button type="button" class="mm-promo-close" id="mm-promo-close" aria-label="Tutup Promo">
+                    <i class="ri-close-line"></i>
+                </button>
+
+                <a href="${firstSlide.ctaLink}" class="mm-poster-link" id="mm-poster-link">
+                    <img src="${firstSlide.image}" alt="${firstSlide.alt}" class="mm-poster-img" id="mm-poster-img">
+                </a>
+
+                <div class="mm-promo-overlay-bottom">
+                    ${dotsHtml}
+                    <button type="button" class="mm-promo-skip" id="mm-promo-skip">Lewati</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(backdrop);
+
+        const modalEl = document.getElementById("mm-promo-modal");
+        const linkEl = document.getElementById("mm-poster-link");
+        const imgEl = document.getElementById("mm-poster-img");
+        const dotsEl = document.getElementById("mm-clean-dots");
+
+        function renderSlide(index, smooth = true) {
+            const slide = promoSlides[index];
+            if (!slide) return;
+
+            const applyContent = () => {
+                linkEl.href = slide.ctaLink;
+                imgEl.alt = slide.alt;
+                imgEl.src = slide.image;
+
+                if (dotsEl) {
+                    dotsEl.querySelectorAll(".mm-clean-dot").forEach((dot, idx) => {
+                        dot.classList.toggle("active", idx === index);
+                    });
+                }
+            };
+
+            if (smooth) {
+                linkEl.classList.add("is-switching");
+                setTimeout(() => {
+                    if (isClosed) return;
+                    applyContent();
+                    linkEl.classList.remove("is-switching");
+                }, 160);
+            } else {
+                applyContent();
+            }
+        }
+
+        function closePopup() {
+            if (isClosed) return;
+            isClosed = true;
+            if (rafId) cancelAnimationFrame(rafId);
+            document.removeEventListener("keydown", onKeyDown);
+
+            saveLastShownTimestamp(Date.now());
+            scheduleNextPopup(COOLDOWN_MS);
+
+            backdrop.classList.remove("is-open");
+            backdrop.classList.add("is-closing");
+            setTimeout(() => backdrop.remove(), 260);
+        }
+
+        function tick(now) {
+            if (isClosed) return;
+            if (!lastFrameTime) lastFrameTime = now;
+            const delta = now - lastFrameTime;
+            lastFrameTime = now;
+
+            if (!isPaused && document.visibilityState === "visible") {
+                totalElapsedMs += delta;
+
+                if (totalElapsedMs >= totalDurationMs) {
+                    closePopup();
+                    return;
+                }
+
+                const nextIndex = Math.min(
+                    promoSlides.length - 1,
+                    Math.floor(totalElapsedMs / SLIDE_DURATION_MS)
+                );
+
+                if (nextIndex !== currentIndex) {
+                    currentIndex = nextIndex;
+                    renderSlide(currentIndex, true);
+                }
+            }
+
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function onKeyDown(e) {
+            if (e.key === "Escape") {
+                closePopup();
+            }
+        }
+
+        renderSlide(0, false);
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => backdrop.classList.add("is-open"));
+        });
+        rafId = requestAnimationFrame(tick);
+
+        modalEl.addEventListener("mouseenter", () => { isPaused = true; });
+        modalEl.addEventListener("mouseleave", () => {
+            isPaused = false;
+            lastFrameTime = performance.now();
+        });
+
+        if (dotsEl) {
+            dotsEl.addEventListener("click", (e) => {
+                const dot = e.target.closest(".mm-clean-dot");
+                if (!dot) return;
+                const targetIdx = Number(dot.getAttribute("data-slide"));
+                if (!isNaN(targetIdx) && targetIdx !== currentIndex) {
+                    currentIndex = targetIdx;
+                    totalElapsedMs = targetIdx * SLIDE_DURATION_MS;
+                    renderSlide(currentIndex, true);
+                }
+            });
+        }
+
+        document.getElementById("mm-promo-close").addEventListener("click", closePopup);
+        document.getElementById("mm-promo-skip").addEventListener("click", closePopup);
+
+        backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) closePopup();
+        });
+
+        document.addEventListener("keydown", onKeyDown);
+    }
+
+    function startWhenBrowserVisible() {
+        if (document.visibilityState === "visible") {
+            initPromoPopup();
+        } else {
+            document.addEventListener("visibilitychange", function onVisible() {
+                if (document.visibilityState === "visible") {
+                    document.removeEventListener("visibilitychange", onVisible);
+                    initPromoPopup();
+                }
+            });
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startWhenBrowserVisible);
+    } else {
+        startWhenBrowserVisible();
+    }
+})();
 
 ================================================================================
 FILE: frontend/user/js/status.js
@@ -4542,4 +6038,51 @@ function hideResult() {
     resultBox.classList.remove("reveal-anim");
   }
 }
+
+================================================================================
+FILE: frontend/user/js/theme.js
+================================================================================
+(function () {
+    const STORAGE_KEY = "mimedia-theme";
+
+    function getSavedTheme() {
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved === "dark" || saved === "light") return saved;
+        } catch (e) { }
+        return "light";
+    }
+
+    function syncButtonState(theme) {
+        const btn = document.getElementById("theme-toggle-btn");
+        if (!btn) return;
+        const isDark = theme === "dark";
+        btn.setAttribute("aria-checked", String(isDark));
+        btn.setAttribute("title", isDark ? "Night Mode Aktif" : "Day Mode Aktif");
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        try {
+            localStorage.setItem(STORAGE_KEY, theme);
+        } catch (e) { }
+        syncButtonState(theme);
+    }
+
+    // Terapkan tema langsung sebelum halaman dirender (berlaku lintas semua halaman)
+    applyTheme(getSavedTheme());
+
+    document.addEventListener("DOMContentLoaded", function () {
+        syncButtonState(getSavedTheme());
+    });
+
+    // Tangkap klik tombol toggle di halaman mana pun
+    document.addEventListener("click", function (e) {
+        const toggleBtn = e.target.closest("#theme-toggle-btn");
+        if (!toggleBtn) return;
+
+        const isCurrentlyDark = document.documentElement.getAttribute("data-theme") === "dark";
+        applyTheme(isCurrentlyDark ? "light" : "dark");
+    });
+})();
 

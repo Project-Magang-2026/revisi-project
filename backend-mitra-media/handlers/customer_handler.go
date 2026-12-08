@@ -95,6 +95,22 @@ func normalizePhoneID(raw string) string {
 	return digits
 }
 
+func (h *CustomerHandler) getActiveCustomerOrError(ctx context.Context, c *fiber.Ctx, id string) (*models.Customer, error) {
+	cust, err := h.service.GetCustomerById(ctx, id)
+	if err != nil {
+		return nil, handleCustomerUpdateError(c, "GetCustomerById", err)
+	}
+	if cust.IsDeleted {
+		return nil, c.Status(http.StatusNotFound).JSON(fiber.Map{
+			"status":  "error",
+			"success": false,
+			"message": "Data pelanggan tidak ditemukan atau sudah dihapus",
+			"error":   "Data pelanggan tidak ditemukan atau sudah dihapus",
+		})
+	}
+	return cust, nil
+}
+
 // getActorLabel mengambil identitas staf yang login dari context middleware
 func getActorLabel(c *fiber.Ctx) string {
 	name, _ := c.Locals("actorName").(string)
@@ -244,6 +260,8 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		fullAddress = fullAddress + ", " + req.DetailAlamat
 	}
 
+	nearestODP, distMeter := h.service.FindNearestODP(ctx, lat, lng)
+
 	customer := models.Customer{
 		ID:                  id,
 		FullName:            req.Nama,
@@ -256,8 +274,8 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		SelectedPackageName: selectedPkgName,
 		SelectedPackage:     selectedPkgName,
 		PackagePrice:        price,
-		NearestOdpCode:      "ODP-MANUAL-CHECK",
-		DistanceToOdpMeter:  0,
+		NearestOdpCode:      nearestODP,
+		DistanceToOdpMeter:  float64(distMeter),
 		Status:              models.StatusMenungguJadwal,
 		PaymentStatus:       models.PaymentBelumBayar,
 		IsPackageVerified:   false,
@@ -293,7 +311,9 @@ func (h *CustomerHandler) RegisterInfo(c *fiber.Ctx) error {
 
 func (h *CustomerHandler) GetStatusByCode(c *fiber.Ctx) error {
 	code := strings.ToUpper(strings.TrimSpace(c.Params("code")))
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
 	customer, err := h.service.GetCustomerByRegistrationCode(ctx, code)
 	if err != nil {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
@@ -346,10 +366,12 @@ func (h *CustomerHandler) GetAllCustomers(c *fiber.Ctx) error {
 }
 
 func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
+	id := strings.TrimSpace(c.Params("id"))
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
 	customer, err := h.service.GetCustomerById(ctx, id)
-	if err != nil {
+	if err != nil || customer.IsDeleted {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
 			"success": false, "error": "Customer tidak ditemukan",
 		})
@@ -466,9 +488,16 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 		updates["packagePrice"] = pkg.Price
 	}
 
+	if _, respErr := h.getActiveCustomerOrError(ctx, c, id); respErr != nil {
+		return respErr
+	}
+
 	if normalizedStatus == string(models.PaymentSudahBayar) {
 		now := time.Now()
 		updates["paymentDate"] = &now
+	} else if normalizedStatus == string(models.PaymentBelumBayar) {
+		updates["paymentDate"] = nil
+		updates["paymentMethod"] = ""
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
@@ -514,11 +543,36 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		})
 	}
 
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if !existing.IsPackageVerified {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Pelanggan belum di-ACC oleh Admin",
+		})
+	}
+	if existing.Status != models.StatusMenungguJadwal && existing.Status != models.StatusDijadwalkan {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Jadwal hanya dapat diatur saat status menungguJadwal atau dijadwalkan",
+		})
+	}
+
+	canonicalTeam, ok := h.service.ResolveTechnicianTeam(ctx, req.AssignedTechnician)
+	if !ok {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Tim teknisi tidak terdaftar atau tidak aktif",
+		})
+	}
+
 	updates := map[string]interface{}{
 		"status":             models.StatusDijadwalkan,
 		"scheduledDate":      &scheduledDate,
 		"scheduledTimeSlot":  req.ScheduledTimeSlot,
-		"assignedTechnician": req.AssignedTechnician,
+		"assignedTechnician": canonicalTeam,
 		"scheduledBy":        getActorLabel(c),
 		"adminNotes":         req.AdminNotes,
 		"needsRevision":      false,
@@ -538,6 +592,25 @@ func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
+
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusDijadwalkan {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Instalasi hanya bisa dimulai dari status dijadwalkan",
+		})
+	}
+	if claims, ok := c.Locals("userClaims").(*services.AuthClaims); ok && claims.Role == models.RoleTechnician {
+		if !strings.EqualFold(strings.TrimSpace(claims.TechnicianTeam), strings.TrimSpace(existing.AssignedTechnician)) {
+			return c.Status(http.StatusForbidden).JSON(fiber.Map{
+				"success": false,
+				"error":   "Tugas ini bukan milik tim Anda",
+			})
+		}
+	}
 
 	updates := map[string]interface{}{
 		"status": models.StatusProgresInstalasi,
@@ -613,9 +686,23 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 		})
 	}
 
-	existing, err := h.service.GetCustomerById(ctx, id)
-	if err != nil {
-		return handleCustomerUpdateError(c, "SubmitTechnicianReport", err)
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusProgresInstalasi {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Laporan hanya dapat dikirim saat status progresInstalasi",
+		})
+	}
+	if claims, ok := c.Locals("userClaims").(*services.AuthClaims); ok && claims.Role == models.RoleTechnician {
+		if !strings.EqualFold(strings.TrimSpace(claims.TechnicianTeam), strings.TrimSpace(existing.AssignedTechnician)) {
+			return c.Status(http.StatusForbidden).JSON(fiber.Map{
+				"success": false,
+				"error":   "Tugas ini bukan milik tim Anda",
+			})
+		}
 	}
 
 	if existing.NeedsRevision &&
@@ -664,6 +751,17 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 		feedback = "Laporan disetujui admin. Layanan aktif."
 	}
 
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusMenungguVerifikasi {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Laporan hanya dapat disetujui saat status menungguVerifikasi",
+		})
+	}
+
 	now := time.Now()
 	updates := map[string]interface{}{
 		"status":         models.StatusSelesai,
@@ -702,9 +800,15 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Alasan revisi wajib diisi"})
 	}
 
-	existing, err := h.service.GetCustomerById(ctx, id)
-	if err != nil {
-		return handleCustomerUpdateError(c, "RequestRevision", err)
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusMenungguVerifikasi {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Revisi hanya dapat diminta saat status menungguVerifikasi",
+		})
 	}
 
 	actor := getActorLabel(c)

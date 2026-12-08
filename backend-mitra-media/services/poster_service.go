@@ -5,6 +5,9 @@ import (
 	"backend-mitra-media/models"
 	"context"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type PosterService struct{}
@@ -26,12 +29,14 @@ func (s *PosterService) GetPoster(ctx context.Context) (*models.Poster, error) {
 		Doc(posterDocID).
 		Get(ctx)
 	if err != nil {
-		// Dokumen belum pernah dibuat -> kembalikan poster kosong
-		return &models.Poster{
-			ImageURL: "",
-			Title:    "",
-			IsActive: false,
-		}, nil
+		if status.Code(err) == codes.NotFound {
+			return &models.Poster{
+				ImageURL: "",
+				Title:    "",
+				IsActive: false,
+			}, nil
+		}
+		return nil, err
 	}
 	var poster models.Poster
 	if err := doc.DataTo(&poster); err != nil {

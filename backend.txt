@@ -10,13 +10,16 @@
 - backend-mitra-media/handlers/auth_handler.go
 - backend-mitra-media/handlers/customer_handler.go
 - backend-mitra-media/handlers/package_handler.go
+- backend-mitra-media/handlers/poster_handler.go
 - backend-mitra-media/handlers/upload_handler.go
 - backend-mitra-media/models/customer.go
 - backend-mitra-media/models/package.go
+- backend-mitra-media/models/poster.go
 - backend-mitra-media/models/user.go
 - backend-mitra-media/services/auth_service.go
 - backend-mitra-media/services/customer_service.go
 - backend-mitra-media/services/package_services.go
+- backend-mitra-media/services/poster_service.go
 
 ================================================================================
 FILE: backend-mitra-media/.gitignore
@@ -432,7 +435,7 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:     "PT Mitra Media Data API",
 		ProxyHeader: fiber.HeaderXForwardedFor,
-		BodyLimit:   6 * 1024 * 1024, // 6 MB untuk mengakomodasi upload foto maksimal 3 MB + metadata
+		BodyLimit:   8 * 1024 * 1024, // 8 MB untuk mengakomodasi upload poster maksimal 5 MB + metadata
 	})
 
 	app.Use(logger.New())
@@ -484,6 +487,7 @@ func main() {
 	packageHandler := handlers.NewPackageHandler()
 	customerHandler := handlers.NewCustomerHandler()
 	uploadHandler := handlers.NewUploadHandler()
+	posterHandler := handlers.NewPosterHandler()
 
 	// Pastikan folder upload tersedia dan dapat diakses publik
 	uploadDir := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
@@ -595,9 +599,16 @@ func main() {
 
 	// Technician & Upload routes
 	app.Post("/api/uploads/installation-photo", authenticated, techOrSupervisor, uploadHandler.UploadInstallationPhoto)
+	app.Post("/api/uploads/poster", authenticated, onlyAdmin, uploadHandler.UploadPoster)
 	app.Get("/api/technician/jobs/:technician", authenticated, techOrSupervisor, customerHandler.GetJobsForTechnician)
 	app.Put("/api/technician/jobs/:id/start", authenticated, techOrSupervisor, customerHandler.StartInstallation)
 	app.Put("/api/technician/jobs/:id/submit-report", authenticated, techOrSupervisor, customerHandler.SubmitTechnicianReport)
+
+	// Poster / Brosur routes
+	app.Get("/api/poster", posterHandler.GetPublicPoster)                                // Publik (untuk website)
+	app.Get("/api/admin/poster", authenticated, onlyAdmin, posterHandler.GetAdminPoster) // Admin (Flutter)
+	app.Put("/api/admin/poster", authenticated, onlyAdmin, posterHandler.SavePoster)
+	app.Delete("/api/admin/poster", authenticated, onlyAdmin, posterHandler.DeletePoster)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -2249,11 +2260,114 @@ func (h *PackageHandler) DeletePackage(c *fiber.Ctx) error {
 
 
 ================================================================================
+FILE: backend-mitra-media/handlers/poster_handler.go
+================================================================================
+package handlers
+
+import (
+	"backend-mitra-media/models"
+	"backend-mitra-media/services"
+	"net/http"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type PosterHandler struct {
+	service *services.PosterService
+}
+
+func NewPosterHandler() *PosterHandler {
+	return &PosterHandler{
+		service: services.NewPosterService(),
+	}
+}
+
+// GET /api/poster  (Publik — dipakai oleh website frontend)
+func (h *PosterHandler) GetPublicPoster(c *fiber.Ctx) error {
+	poster, err := h.service.GetPoster(c.UserContext())
+	if err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal mengambil data poster",
+		})
+	}
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    poster,
+	})
+}
+
+// GET /api/admin/poster  (Admin — untuk Flutter)
+func (h *PosterHandler) GetAdminPoster(c *fiber.Ctx) error {
+	poster, err := h.service.GetPoster(c.UserContext())
+	if err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal mengambil data poster",
+		})
+	}
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    poster,
+	})
+}
+
+// PUT /api/admin/poster  (Admin — simpan / update)
+func (h *PosterHandler) SavePoster(c *fiber.Ctx) error {
+	var req models.SavePosterRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Format data tidak valid",
+		})
+	}
+	req.ImageURL = sanitizeText(req.ImageURL)
+	req.Title = sanitizeText(req.Title)
+
+	if req.ImageURL == "" {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "URL gambar brosur wajib diisi",
+		})
+	}
+
+	actor := getActorLabel(c)
+	poster, err := h.service.SavePoster(c.UserContext(), req, actor)
+	if err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal menyimpan poster",
+		})
+	}
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    poster,
+		"message": "Poster berhasil disimpan",
+	})
+}
+
+// DELETE /api/admin/poster  (Admin — hapus)
+func (h *PosterHandler) DeletePoster(c *fiber.Ctx) error {
+	if err := h.service.DeletePoster(c.UserContext()); err != nil {
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal menghapus poster",
+		})
+	}
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": "Poster berhasil dihapus",
+	})
+}
+
+
+================================================================================
 FILE: backend-mitra-media/handlers/upload_handler.go
 ================================================================================
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -2262,13 +2376,42 @@ import (
 	"strings"
 	"time"
 
+	"cloud.google.com/go/storage"
 	"github.com/gofiber/fiber/v2"
+	"google.golang.org/api/option"
 )
 
-type UploadHandler struct{}
+type UploadHandler struct {
+	storageClient *storage.Client
+	bucketName    string
+}
 
 func NewUploadHandler() *UploadHandler {
-	return &UploadHandler{}
+	ctx := context.Background()
+	
+	var client *storage.Client
+	var err error
+	
+	// Inisialisasi Firebase Storage client
+	if credJSON := os.Getenv("FIREBASE_CREDENTIALS_JSON"); credJSON != "" {
+		client, err = storage.NewClient(ctx, option.WithCredentialsJSON([]byte(credJSON)))
+	} else {
+		client, err = storage.NewClient(ctx)
+	}
+	
+	if err != nil {
+		panic(fmt.Sprintf("Gagal inisialisasi Firebase Storage: %v", err))
+	}
+	
+	bucketName := os.Getenv("FIREBASE_STORAGE_BUCKET")
+	if bucketName == "" {
+		bucketName = "pendataan-pelanggan-65611.firebasestorage.app"
+	}
+	
+	return &UploadHandler{
+		storageClient: client,
+		bucketName:    bucketName,
+	}
 }
 
 func getUploadRoot() string {
@@ -2284,22 +2427,54 @@ func resolvePublicBaseURL(c *fiber.Ctx) string {
 	if baseURL != "" {
 		return strings.TrimRight(baseURL, "/")
 	}
-
 	proto := strings.TrimSpace(c.Get("X-Forwarded-Proto"))
 	if proto == "" {
 		proto = c.Protocol()
 	}
-
 	host := strings.TrimSpace(c.Get("X-Forwarded-Host"))
 	if host == "" {
 		host = c.Hostname()
 	}
-
 	if host != "" {
 		return fmt.Sprintf("%s://%s", proto, host)
 	}
-
 	return "http://localhost:8080"
+}
+
+// uploadToFirebaseStorage mengupload file ke Firebase Storage dan return URL publik
+func (h *UploadHandler) uploadToFirebaseStorage(ctx context.Context, file io.Reader, folder, filename string) (string, error) {
+	bucket := h.storageClient.Bucket(h.bucketName)
+	objectPath := fmt.Sprintf("%s/%d_%s", folder, time.Now().UnixNano(), filename)
+	object := bucket.Object(objectPath)
+	
+	writer := object.NewWriter(ctx)
+	writer.ContentType = "image/jpeg"
+	writer.Metadata = map[string]string{
+		"uploaded_at": time.Now().Format(time.RFC3339),
+		"folder":      folder,
+	}
+	
+	if _, err := io.Copy(writer, file); err != nil {
+		writer.Close()
+		return "", fmt.Errorf("gagal upload ke Firebase Storage: %v", err)
+	}
+	
+	if err := writer.Close(); err != nil {
+		return "", fmt.Errorf("gagal finalize upload: %v", err)
+	}
+	
+	// Set ACL agar file bisa diakses publik
+	if err := object.ACL().Set(ctx, storage.AllUsers, storage.RoleReader); err != nil {
+		return "", fmt.Errorf("gagal set public access: %v", err)
+	}
+	
+	// Generate URL publik
+	attrs, err := object.Attrs(ctx)
+	if err != nil {
+		return "", fmt.Errorf("gagal mendapatkan info file: %v", err)
+	}
+	
+	return attrs.MediaLink, nil
 }
 
 // POST /api/uploads/installation-photo
@@ -2312,7 +2487,6 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
-	// Batas ukuran file > 0 byte dan maksimal 3 MB
 	maxSize := int64(3 * 1024 * 1024)
 	if fileHeader.Size <= 0 || fileHeader.Size > maxSize {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -2335,7 +2509,6 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validasi MIME type asli dari 512 byte pertama isi file
 	srcFile, err := fileHeader.Open()
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -2343,10 +2516,10 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 			"error":   "Gagal membaca file foto yang diunggah.",
 		})
 	}
+	defer srcFile.Close()
+
 	headerBytes := make([]byte, 512)
 	n, _ := io.ReadFull(srcFile, headerBytes)
-	_ = srcFile.Close()
-
 	detectedMIME := http.DetectContentType(headerBytes[:n])
 	allowedMIME := map[string]bool{
 		"image/jpeg": true,
@@ -2360,31 +2533,17 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
-	uploadRoot := getUploadRoot()
-	uploadDir := filepath.Join(uploadRoot, "installation")
-	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
+	// Reset file pointer ke awal
+	srcFile.Seek(0, 0)
+
+	filename := fmt.Sprintf("installation_%s", ext)
+	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "installations", filename)
+	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
-			"error":   "Gagal menyiapkan folder upload.",
+			"error":   err.Error(),
 		})
 	}
-
-	// Nama file dibuat unik di server, tidak memakai nama asli client
-	filename := fmt.Sprintf("%d%s", time.Now().UnixNano(), ext)
-	filePath := filepath.Join(uploadDir, filename)
-
-	if err := c.SaveFile(fileHeader, filePath); err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"success": false,
-			"error":   "Gagal menyimpan file foto.",
-		})
-	}
-
-	publicURL := fmt.Sprintf(
-		"%s/uploads/installation/%s",
-		resolvePublicBaseURL(c),
-		filename,
-	)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -2392,6 +2551,79 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 	})
 }
 
+// POST /api/uploads/poster
+func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
+	fileHeader, err := c.FormFile("photo")
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "File foto tidak ditemukan. Gunakan field 'photo'.",
+		})
+	}
+
+	maxSize := int64(5 * 1024 * 1024)
+	if fileHeader.Size <= 0 || fileHeader.Size > maxSize {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Ukuran poster tidak valid atau terlalu besar. Maksimal 5 MB.",
+		})
+	}
+
+	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
+	allowedExt := map[string]bool{
+		".jpg":  true,
+		".jpeg": true,
+		".png":  true,
+		".webp": true,
+	}
+	if !allowedExt[ext] {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Format poster tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP.",
+		})
+	}
+
+	srcFile, err := fileHeader.Open()
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal membaca file poster yang diunggah.",
+		})
+	}
+	defer srcFile.Close()
+
+	headerBytes := make([]byte, 512)
+	n, _ := io.ReadFull(srcFile, headerBytes)
+	detectedMIME := http.DetectContentType(headerBytes[:n])
+	allowedMIME := map[string]bool{
+		"image/jpeg": true,
+		"image/png":  true,
+		"image/webp": true,
+	}
+	if !allowedMIME[detectedMIME] {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Isi file bukan gambar yang valid (JPG, PNG, atau WEBP).",
+		})
+	}
+
+	// Reset file pointer ke awal
+	srcFile.Seek(0, 0)
+
+	filename := fmt.Sprintf("poster_%s", ext)
+	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "posters", filename)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"url":     publicURL,
+	})
+}
 
 ================================================================================
 FILE: backend-mitra-media/models/customer.go
@@ -2546,6 +2778,29 @@ type CreatePackageRequest struct {
 }
 
 type UpdatePackageRequest = CreatePackageRequest
+
+
+================================================================================
+FILE: backend-mitra-media/models/poster.go
+================================================================================
+package models
+
+import "time"
+
+// Poster adalah dokumen tunggal di collection "settings" dengan ID "promo_poster"
+type Poster struct {
+	ImageURL  string    `json:"imageUrl" firestore:"imageUrl"`
+	Title     string    `json:"title" firestore:"title"`
+	IsActive  bool      `json:"isActive" firestore:"isActive"`
+	UpdatedAt time.Time `json:"updatedAt" firestore:"updatedAt"`
+	UpdatedBy string    `json:"updatedBy,omitempty" firestore:"updatedBy,omitempty"`
+}
+
+type SavePosterRequest struct {
+	ImageURL string `json:"imageUrl"`
+	Title    string `json:"title"`
+	IsActive *bool  `json:"isActive"`
+}
 
 
 ================================================================================
@@ -3508,27 +3763,63 @@ func (s *PackageService) GetPackageByName(name string, activeOnly bool) (*models
 	if cleanName == "" {
 		return nil, fmt.Errorf("nama paket kosong")
 	}
-
 	var pkgs []models.Package
 	var err error
-
 	if activeOnly {
 		pkgs, err = s.GetActivePackages()
 	} else {
 		pkgs, err = s.GetAllPackages()
 	}
-
 	if err != nil {
 		return nil, err
 	}
 
+	// ✅ LEVEL 1: Exact match (prioritas tertinggi)
 	for _, pkg := range pkgs {
 		if strings.EqualFold(pkg.ID, cleanName) || strings.EqualFold(pkg.Name, cleanName) {
 			return &pkg, nil
 		}
 	}
 
+	// ✅ LEVEL 2: Parse format frontend "Nama Paket (Speed) - Rp Harga/bln"
+	//    Contoh: "Mi-Home 50 (50 Mbps) - Rp 250.000/bln" → "Mi-Home 50"
+	parsedName := extractPackageName(cleanName)
+	if parsedName != "" && parsedName != cleanName {
+		for _, pkg := range pkgs {
+			if strings.EqualFold(pkg.Name, parsedName) {
+				return &pkg, nil
+			}
+		}
+	}
+
+	// ✅ LEVEL 3: Contains match (fallback terakhir)
+	lowerInput := strings.ToLower(cleanName)
+	for _, pkg := range pkgs {
+		lowerPkgName := strings.ToLower(pkg.Name)
+		if strings.Contains(lowerInput, lowerPkgName) ||
+			strings.Contains(lowerPkgName, lowerInput) {
+			return &pkg, nil
+		}
+	}
+
 	return nil, fmt.Errorf("paket tidak ditemukan")
+}
+
+func extractPackageName(raw string) string {
+	// Pola 1: "Nama (Speed) - Rp ..."
+	if idx := strings.Index(raw, " ("); idx > 0 {
+		return strings.TrimSpace(raw[:idx])
+	}
+	// Pola 2: "Nama - Rp ..."
+	lower := strings.ToLower(raw)
+	if idx := strings.Index(lower, " - rp"); idx > 0 {
+		return strings.TrimSpace(raw[:idx])
+	}
+	// Pola 3: "Nama（Speed）..." (kurung siku full-width)
+	if idx := strings.Index(raw, "（"); idx > 0 {
+		return strings.TrimSpace(raw[:idx])
+	}
+	return ""
 }
 
 func formatDefaultSpeedLabel(speedMbps int) string {
@@ -3720,6 +4011,87 @@ func (s *PackageService) DeletePackage(id string) error {
 		return err
 	}
 	_, err := docRef.Delete(ctx)
+	return err
+}
+
+
+================================================================================
+FILE: backend-mitra-media/services/poster_service.go
+================================================================================
+package services
+
+import (
+	"backend-mitra-media/config"
+	"backend-mitra-media/models"
+	"context"
+	"time"
+)
+
+type PosterService struct{}
+
+func NewPosterService() *PosterService {
+	return &PosterService{}
+}
+
+const (
+	settingsCollection = "settings"
+	posterDocID        = "promo_poster"
+)
+
+// GetPoster mengambil dokumen poster dari Firestore.
+// Jika belum ada, kembalikan Poster kosong dengan isActive=false.
+func (s *PosterService) GetPoster(ctx context.Context) (*models.Poster, error) {
+	doc, err := config.FirestoreClient.
+		Collection(settingsCollection).
+		Doc(posterDocID).
+		Get(ctx)
+	if err != nil {
+		// Dokumen belum pernah dibuat -> kembalikan poster kosong
+		return &models.Poster{
+			ImageURL: "",
+			Title:    "",
+			IsActive: false,
+		}, nil
+	}
+	var poster models.Poster
+	if err := doc.DataTo(&poster); err != nil {
+		return nil, err
+	}
+	return &poster, nil
+}
+
+// SavePoster menyimpan / memperbarui dokumen poster.
+func (s *PosterService) SavePoster(ctx context.Context, req models.SavePosterRequest, actor string) (*models.Poster, error) {
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
+	now := time.Now()
+	poster := models.Poster{
+		ImageURL:  req.ImageURL,
+		Title:     req.Title,
+		IsActive:  isActive,
+		UpdatedAt: now,
+		UpdatedBy: actor,
+	}
+
+	_, err := config.FirestoreClient.
+		Collection(settingsCollection).
+		Doc(posterDocID).
+		Set(ctx, poster)
+	if err != nil {
+		return nil, err
+	}
+	return &poster, nil
+}
+
+// DeletePoster menghapus dokumen poster dari Firestore.
+func (s *PosterService) DeletePoster(ctx context.Context) error {
+	_, err := config.FirestoreClient.
+		Collection(settingsCollection).
+		Doc(posterDocID).
+		Delete(ctx)
 	return err
 }
 

@@ -33,6 +33,16 @@ func authMiddleware(authService *services.AuthService, fallbackAPIKey string) fi
 				})
 			}
 
+			checkCtx, cancel := context.WithTimeout(c.UserContext(), 5*time.Second)
+			user, userErr := authService.GetUserByID(checkCtx, claims.UserID)
+			cancel()
+			if userErr != nil || !user.IsActive {
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success": false,
+					"error":   "Unauthorized: Akun tidak aktif atau telah dihapus",
+				})
+			}
+
 			c.Locals("userClaims", claims)
 			c.Locals("userRole", string(claims.Role))
 			c.Locals("actorName", claims.FullName)
@@ -178,14 +188,6 @@ func main() {
 	customerHandler := handlers.NewCustomerHandler()
 	uploadHandler := handlers.NewUploadHandler()
 	posterHandler := handlers.NewPosterHandler()
-
-	// Pastikan folder upload tersedia dan dapat diakses publik
-	uploadDir := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
-	if uploadDir == "" {
-		uploadDir = "./uploads"
-	}
-	_ = os.MkdirAll(uploadDir, 0o755)
-	app.Static("/uploads", uploadDir)
 
 	// 5. Setup Autentikasi Multi-Peran & Fallback API Key
 	adminAPIKey := strings.TrimSpace(os.Getenv("ADMIN_API_KEY"))

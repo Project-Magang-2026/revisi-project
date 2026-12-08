@@ -140,8 +140,7 @@ func (s *PackageService) GetPackageByName(name string, activeOnly bool) (*models
 	lowerInput := strings.ToLower(cleanName)
 	for _, pkg := range pkgs {
 		lowerPkgName := strings.ToLower(pkg.Name)
-		if strings.Contains(lowerInput, lowerPkgName) ||
-			strings.Contains(lowerPkgName, lowerInput) {
+		if lowerPkgName != "" && strings.Contains(lowerInput, lowerPkgName) {
 			return &pkg, nil
 		}
 	}
@@ -263,7 +262,14 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
-
+	isPopular := false
+	if req.IsPopular != nil {
+		isPopular = *req.IsPopular
+	}
+	isPromo := false
+	if req.IsPromo != nil {
+		isPromo = *req.IsPromo
+	}
 	sortOrder := speedVal
 	if req.SortOrder != nil && *req.SortOrder > 0 {
 		sortOrder = *req.SortOrder
@@ -283,8 +289,8 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 		Price:       req.Price,
 		Description: req.Description,
 		Features:    features,
-		IsPopular:   req.IsPopular,
-		IsPromo:     req.IsPromo,
+		IsPopular:   isPopular,
+		IsPromo:     isPromo,
 		IsActive:    isActive,
 		SortOrder:   sortOrder,
 		CreatedAt:   time.Now(),
@@ -329,10 +335,20 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 		{Path: "price", Value: req.Price},
 		{Path: "description", Value: req.Description},
 		{Path: "features", Value: features},
-		{Path: "isPopular", Value: req.IsPopular},
-		{Path: "isPromo", Value: req.IsPromo},
 		{Path: "sortOrder", Value: sortOrder},
 		{Path: "updatedAt", Value: time.Now()},
+	}
+	if req.IsPopular != nil {
+		firestoreUpdates = append(firestoreUpdates, firestore.Update{
+			Path:  "isPopular",
+			Value: *req.IsPopular,
+		})
+	}
+	if req.IsPromo != nil {
+		firestoreUpdates = append(firestoreUpdates, firestore.Update{
+			Path:  "isPromo",
+			Value: *req.IsPromo,
+		})
 	}
 	if req.IsActive != nil {
 		firestoreUpdates = append(firestoreUpdates, firestore.Update{

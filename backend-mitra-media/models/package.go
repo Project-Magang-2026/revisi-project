@@ -28,8 +28,8 @@ type CreatePackageRequest struct {
 	Price       int         `json:"price"`
 	Description string      `json:"description"`
 	Features    []string    `json:"features"`
-	IsPopular   bool        `json:"isPopular"`
-	IsPromo     bool        `json:"isPromo"`
+	IsPopular   *bool       `json:"isPopular"`
+	IsPromo     *bool       `json:"isPromo"`
 	IsActive    *bool       `json:"isActive"`
 	SortOrder   *int        `json:"sortOrder"`
 }
