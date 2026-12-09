@@ -343,6 +343,16 @@ func authMiddleware(authService *services.AuthService, fallbackAPIKey string) fi
 				})
 			}
 
+			checkCtx, cancel := context.WithTimeout(c.UserContext(), 5*time.Second)
+			user, userErr := authService.GetUserByID(checkCtx, claims.UserID)
+			cancel()
+			if userErr != nil || !user.IsActive {
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success": false,
+					"error":   "Unauthorized: Akun tidak aktif atau telah dihapus",
+				})
+			}
+
 			c.Locals("userClaims", claims)
 			c.Locals("userRole", string(claims.Role))
 			c.Locals("actorName", claims.FullName)
@@ -488,14 +498,6 @@ func main() {
 	customerHandler := handlers.NewCustomerHandler()
 	uploadHandler := handlers.NewUploadHandler()
 	posterHandler := handlers.NewPosterHandler()
-
-	// Pastikan folder upload tersedia dan dapat diakses publik
-	uploadDir := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
-	if uploadDir == "" {
-		uploadDir = "./uploads"
-	}
-	_ = os.MkdirAll(uploadDir, 0o755)
-	app.Static("/uploads", uploadDir)
 
 	// 5. Setup Autentikasi Multi-Peran & Fallback API Key
 	adminAPIKey := strings.TrimSpace(os.Getenv("ADMIN_API_KEY"))
@@ -1207,6 +1209,22 @@ func normalizePhoneID(raw string) string {
 	return digits
 }
 
+func (h *CustomerHandler) getActiveCustomerOrError(ctx context.Context, c *fiber.Ctx, id string) (*models.Customer, error) {
+	cust, err := h.service.GetCustomerById(ctx, id)
+	if err != nil {
+		return nil, handleCustomerUpdateError(c, "GetCustomerById", err)
+	}
+	if cust.IsDeleted {
+		return nil, c.Status(http.StatusNotFound).JSON(fiber.Map{
+			"status":  "error",
+			"success": false,
+			"message": "Data pelanggan tidak ditemukan atau sudah dihapus",
+			"error":   "Data pelanggan tidak ditemukan atau sudah dihapus",
+		})
+	}
+	return cust, nil
+}
+
 // getActorLabel mengambil identitas staf yang login dari context middleware
 func getActorLabel(c *fiber.Ctx) string {
 	name, _ := c.Locals("actorName").(string)
@@ -1356,6 +1374,8 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		fullAddress = fullAddress + ", " + req.DetailAlamat
 	}
 
+	nearestODP, distMeter := h.service.FindNearestODP(ctx, lat, lng)
+
 	customer := models.Customer{
 		ID:                  id,
 		FullName:            req.Nama,
@@ -1368,8 +1388,8 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 		SelectedPackageName: selectedPkgName,
 		SelectedPackage:     selectedPkgName,
 		PackagePrice:        price,
-		NearestOdpCode:      "ODP-MANUAL-CHECK",
-		DistanceToOdpMeter:  0,
+		NearestOdpCode:      nearestODP,
+		DistanceToOdpMeter:  float64(distMeter),
 		Status:              models.StatusMenungguJadwal,
 		PaymentStatus:       models.PaymentBelumBayar,
 		IsPackageVerified:   false,
@@ -1405,7 +1425,9 @@ func (h *CustomerHandler) RegisterInfo(c *fiber.Ctx) error {
 
 func (h *CustomerHandler) GetStatusByCode(c *fiber.Ctx) error {
 	code := strings.ToUpper(strings.TrimSpace(c.Params("code")))
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
 	customer, err := h.service.GetCustomerByRegistrationCode(ctx, code)
 	if err != nil {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
@@ -1458,10 +1480,12 @@ func (h *CustomerHandler) GetAllCustomers(c *fiber.Ctx) error {
 }
 
 func (h *CustomerHandler) GetCustomerById(c *fiber.Ctx) error {
-	id := c.Params("id")
-	ctx := context.Background()
+	id := strings.TrimSpace(c.Params("id"))
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
 	customer, err := h.service.GetCustomerById(ctx, id)
-	if err != nil {
+	if err != nil || customer.IsDeleted {
 		return c.Status(http.StatusNotFound).JSON(fiber.Map{
 			"success": false, "error": "Customer tidak ditemukan",
 		})
@@ -1578,9 +1602,16 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 		updates["packagePrice"] = pkg.Price
 	}
 
+	if _, respErr := h.getActiveCustomerOrError(ctx, c, id); respErr != nil {
+		return respErr
+	}
+
 	if normalizedStatus == string(models.PaymentSudahBayar) {
 		now := time.Now()
 		updates["paymentDate"] = &now
+	} else if normalizedStatus == string(models.PaymentBelumBayar) {
+		updates["paymentDate"] = nil
+		updates["paymentMethod"] = ""
 	}
 
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
@@ -1626,11 +1657,36 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 		})
 	}
 
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if !existing.IsPackageVerified {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Pelanggan belum di-ACC oleh Admin",
+		})
+	}
+	if existing.Status != models.StatusMenungguJadwal && existing.Status != models.StatusDijadwalkan {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Jadwal hanya dapat diatur saat status menungguJadwal atau dijadwalkan",
+		})
+	}
+
+	canonicalTeam, ok := h.service.ResolveTechnicianTeam(ctx, req.AssignedTechnician)
+	if !ok {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Tim teknisi tidak terdaftar atau tidak aktif",
+		})
+	}
+
 	updates := map[string]interface{}{
 		"status":             models.StatusDijadwalkan,
 		"scheduledDate":      &scheduledDate,
 		"scheduledTimeSlot":  req.ScheduledTimeSlot,
-		"assignedTechnician": req.AssignedTechnician,
+		"assignedTechnician": canonicalTeam,
 		"scheduledBy":        getActorLabel(c),
 		"adminNotes":         req.AdminNotes,
 		"needsRevision":      false,
@@ -1650,6 +1706,25 @@ func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
+
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusDijadwalkan {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Instalasi hanya bisa dimulai dari status dijadwalkan",
+		})
+	}
+	if claims, ok := c.Locals("userClaims").(*services.AuthClaims); ok && claims.Role == models.RoleTechnician {
+		if !strings.EqualFold(strings.TrimSpace(claims.TechnicianTeam), strings.TrimSpace(existing.AssignedTechnician)) {
+			return c.Status(http.StatusForbidden).JSON(fiber.Map{
+				"success": false,
+				"error":   "Tugas ini bukan milik tim Anda",
+			})
+		}
+	}
 
 	updates := map[string]interface{}{
 		"status": models.StatusProgresInstalasi,
@@ -1725,9 +1800,23 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 		})
 	}
 
-	existing, err := h.service.GetCustomerById(ctx, id)
-	if err != nil {
-		return handleCustomerUpdateError(c, "SubmitTechnicianReport", err)
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusProgresInstalasi {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Laporan hanya dapat dikirim saat status progresInstalasi",
+		})
+	}
+	if claims, ok := c.Locals("userClaims").(*services.AuthClaims); ok && claims.Role == models.RoleTechnician {
+		if !strings.EqualFold(strings.TrimSpace(claims.TechnicianTeam), strings.TrimSpace(existing.AssignedTechnician)) {
+			return c.Status(http.StatusForbidden).JSON(fiber.Map{
+				"success": false,
+				"error":   "Tugas ini bukan milik tim Anda",
+			})
+		}
 	}
 
 	if existing.NeedsRevision &&
@@ -1776,6 +1865,17 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 		feedback = "Laporan disetujui admin. Layanan aktif."
 	}
 
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusMenungguVerifikasi {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Laporan hanya dapat disetujui saat status menungguVerifikasi",
+		})
+	}
+
 	now := time.Now()
 	updates := map[string]interface{}{
 		"status":         models.StatusSelesai,
@@ -1814,9 +1914,15 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Alasan revisi wajib diisi"})
 	}
 
-	existing, err := h.service.GetCustomerById(ctx, id)
-	if err != nil {
-		return handleCustomerUpdateError(c, "RequestRevision", err)
+	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
+	if respErr != nil {
+		return respErr
+	}
+	if existing.Status != models.StatusMenungguVerifikasi {
+		return c.Status(http.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"error":   "Revisi hanya dapat diminta saat status menungguVerifikasi",
+		})
 	}
 
 	actor := getActorLabel(c)
@@ -2371,10 +2477,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+	"uuid"
 
 	"cloud.google.com/go/storage"
 	"github.com/gofiber/fiber/v2"
@@ -2388,93 +2496,68 @@ type UploadHandler struct {
 
 func NewUploadHandler() *UploadHandler {
 	ctx := context.Background()
-	
-	var client *storage.Client
-	var err error
-	
-	// Inisialisasi Firebase Storage client
-	if credJSON := os.Getenv("FIREBASE_CREDENTIALS_JSON"); credJSON != "" {
-		client, err = storage.NewClient(ctx, option.WithCredentialsJSON([]byte(credJSON)))
-	} else {
-		client, err = storage.NewClient(ctx)
+
+	var opts []option.ClientOption
+	if credJSON := strings.TrimSpace(os.Getenv("FIREBASE_CREDENTIALS_JSON")); credJSON != "" {
+		opts = append(opts, option.WithCredentialsJSON([]byte(credJSON)))
+	} else if _, err := os.Stat("./serviceAccountKey.json"); err == nil {
+		opts = append(opts, option.WithCredentialsFile("./serviceAccountKey.json"))
 	}
-	
+
+	client, err := storage.NewClient(ctx, opts...)
 	if err != nil {
 		panic(fmt.Sprintf("Gagal inisialisasi Firebase Storage: %v", err))
 	}
-	
-	bucketName := os.Getenv("FIREBASE_STORAGE_BUCKET")
+
+	bucketName := strings.TrimSpace(os.Getenv("FIREBASE_STORAGE_BUCKET"))
 	if bucketName == "" {
 		bucketName = "pendataan-pelanggan-65611.firebasestorage.app"
 	}
-	
+
 	return &UploadHandler{
 		storageClient: client,
 		bucketName:    bucketName,
 	}
 }
 
-func getUploadRoot() string {
-	root := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
-	if root == "" {
-		root = "./uploads"
-	}
-	return root
-}
-
-func resolvePublicBaseURL(c *fiber.Ctx) string {
-	baseURL := strings.TrimSpace(os.Getenv("PUBLIC_BASE_URL"))
-	if baseURL != "" {
-		return strings.TrimRight(baseURL, "/")
-	}
-	proto := strings.TrimSpace(c.Get("X-Forwarded-Proto"))
-	if proto == "" {
-		proto = c.Protocol()
-	}
-	host := strings.TrimSpace(c.Get("X-Forwarded-Host"))
-	if host == "" {
-		host = c.Hostname()
-	}
-	if host != "" {
-		return fmt.Sprintf("%s://%s", proto, host)
-	}
-	return "http://localhost:8080"
-}
-
 // uploadToFirebaseStorage mengupload file ke Firebase Storage dan return URL publik
-func (h *UploadHandler) uploadToFirebaseStorage(ctx context.Context, file io.Reader, folder, filename string) (string, error) {
+func (h *UploadHandler) uploadToFirebaseStorage(
+	ctx context.Context,
+	file io.Reader,
+	folder, filename, contentType string,
+) (string, error) {
 	bucket := h.storageClient.Bucket(h.bucketName)
 	objectPath := fmt.Sprintf("%s/%d_%s", folder, time.Now().UnixNano(), filename)
 	object := bucket.Object(objectPath)
-	
+
+	downloadToken := uuid.New().String()
+
 	writer := object.NewWriter(ctx)
-	writer.ContentType = "image/jpeg"
+	writer.ContentType = contentType
+	writer.CacheControl = "public, max-age=31536000"
 	writer.Metadata = map[string]string{
-		"uploaded_at": time.Now().Format(time.RFC3339),
-		"folder":      folder,
+		"uploaded_at":                   time.Now().Format(time.RFC3339),
+		"folder":                        folder,
+		"firebaseStorageDownloadTokens": downloadToken,
 	}
-	
+
 	if _, err := io.Copy(writer, file); err != nil {
-		writer.Close()
-		return "", fmt.Errorf("gagal upload ke Firebase Storage: %v", err)
+		_ = writer.Close()
+		return "", fmt.Errorf("gagal upload ke Firebase Storage: %w", err)
 	}
-	
+
 	if err := writer.Close(); err != nil {
-		return "", fmt.Errorf("gagal finalize upload: %v", err)
+		return "", fmt.Errorf("gagal finalize upload: %w", err)
 	}
-	
-	// Set ACL agar file bisa diakses publik
-	if err := object.ACL().Set(ctx, storage.AllUsers, storage.RoleReader); err != nil {
-		return "", fmt.Errorf("gagal set public access: %v", err)
-	}
-	
-	// Generate URL publik
-	attrs, err := object.Attrs(ctx)
-	if err != nil {
-		return "", fmt.Errorf("gagal mendapatkan info file: %v", err)
-	}
-	
-	return attrs.MediaLink, nil
+
+	publicURL := fmt.Sprintf(
+		"https://firebasestorage.googleapis.com/v0/b/%s/o/%s?alt=media&token=%s",
+		h.bucketName,
+		url.PathEscape(objectPath),
+		downloadToken,
+	)
+
+	return publicURL, nil
 }
 
 // POST /api/uploads/installation-photo
@@ -2534,10 +2617,16 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 	}
 
 	// Reset file pointer ke awal
-	srcFile.Seek(0, 0)
+	// Reset file pointer ke awal
+	if _, err := srcFile.Seek(0, 0); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal memproses ulang file foto.",
+		})
+	}
 
-	filename := fmt.Sprintf("installation_%s", ext)
-	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "installations", filename)
+	filename := fmt.Sprintf("installation%s", ext)
+	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "installations", filename, detectedMIME)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -2608,10 +2697,16 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 	}
 
 	// Reset file pointer ke awal
-	srcFile.Seek(0, 0)
+	// Reset file pointer ke awal
+	if _, err := srcFile.Seek(0, 0); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal memproses ulang file poster.",
+		})
+	}
 
-	filename := fmt.Sprintf("poster_%s", ext)
-	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "posters", filename)
+	filename := fmt.Sprintf("poster%s", ext)
+	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "posters", filename, detectedMIME)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -2624,6 +2719,7 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 		"url":     publicURL,
 	})
 }
+
 
 ================================================================================
 FILE: backend-mitra-media/models/customer.go
@@ -2771,8 +2867,8 @@ type CreatePackageRequest struct {
 	Price       int         `json:"price"`
 	Description string      `json:"description"`
 	Features    []string    `json:"features"`
-	IsPopular   bool        `json:"isPopular"`
-	IsPromo     bool        `json:"isPromo"`
+	IsPopular   *bool       `json:"isPopular"`
+	IsPromo     *bool       `json:"isPromo"`
 	IsActive    *bool       `json:"isActive"`
 	SortOrder   *int        `json:"sortOrder"`
 }
@@ -3796,8 +3892,7 @@ func (s *PackageService) GetPackageByName(name string, activeOnly bool) (*models
 	lowerInput := strings.ToLower(cleanName)
 	for _, pkg := range pkgs {
 		lowerPkgName := strings.ToLower(pkg.Name)
-		if strings.Contains(lowerInput, lowerPkgName) ||
-			strings.Contains(lowerPkgName, lowerInput) {
+		if lowerPkgName != "" && strings.Contains(lowerInput, lowerPkgName) {
 			return &pkg, nil
 		}
 	}
@@ -3919,7 +4014,14 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
-
+	isPopular := false
+	if req.IsPopular != nil {
+		isPopular = *req.IsPopular
+	}
+	isPromo := false
+	if req.IsPromo != nil {
+		isPromo = *req.IsPromo
+	}
 	sortOrder := speedVal
 	if req.SortOrder != nil && *req.SortOrder > 0 {
 		sortOrder = *req.SortOrder
@@ -3939,8 +4041,8 @@ func (s *PackageService) CreatePackage(req models.CreatePackageRequest) (*models
 		Price:       req.Price,
 		Description: req.Description,
 		Features:    features,
-		IsPopular:   req.IsPopular,
-		IsPromo:     req.IsPromo,
+		IsPopular:   isPopular,
+		IsPromo:     isPromo,
 		IsActive:    isActive,
 		SortOrder:   sortOrder,
 		CreatedAt:   time.Now(),
@@ -3985,10 +4087,20 @@ func (s *PackageService) UpdatePackage(id string, req models.CreatePackageReques
 		{Path: "price", Value: req.Price},
 		{Path: "description", Value: req.Description},
 		{Path: "features", Value: features},
-		{Path: "isPopular", Value: req.IsPopular},
-		{Path: "isPromo", Value: req.IsPromo},
 		{Path: "sortOrder", Value: sortOrder},
 		{Path: "updatedAt", Value: time.Now()},
+	}
+	if req.IsPopular != nil {
+		firestoreUpdates = append(firestoreUpdates, firestore.Update{
+			Path:  "isPopular",
+			Value: *req.IsPopular,
+		})
+	}
+	if req.IsPromo != nil {
+		firestoreUpdates = append(firestoreUpdates, firestore.Update{
+			Path:  "isPromo",
+			Value: *req.IsPromo,
+		})
 	}
 	if req.IsActive != nil {
 		firestoreUpdates = append(firestoreUpdates, firestore.Update{
@@ -4025,6 +4137,9 @@ import (
 	"backend-mitra-media/models"
 	"context"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type PosterService struct{}
@@ -4046,12 +4161,14 @@ func (s *PosterService) GetPoster(ctx context.Context) (*models.Poster, error) {
 		Doc(posterDocID).
 		Get(ctx)
 	if err != nil {
-		// Dokumen belum pernah dibuat -> kembalikan poster kosong
-		return &models.Poster{
-			ImageURL: "",
-			Title:    "",
-			IsActive: false,
-		}, nil
+		if status.Code(err) == codes.NotFound {
+			return &models.Poster{
+				ImageURL: "",
+				Title:    "",
+				IsActive: false,
+			}, nil
+		}
+		return nil, err
 	}
 	var poster models.Poster
 	if err := doc.DataTo(&poster); err != nil {

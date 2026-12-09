@@ -12,6 +12,7 @@ import (
 )
 
 var FirestoreClient *firestore.Client
+var FirebaseApp *firebase.App
 
 func InitFirebase() {
 	ctx := context.Background()
@@ -41,6 +42,8 @@ func InitFirebase() {
 	if err != nil {
 		log.Fatalf("[ERROR] Gagal initialize Firebase: %v", err)
 	}
+
+	FirebaseApp = app
 
 	// Initialize Firestore
 	client, err := app.Firestore(ctx)

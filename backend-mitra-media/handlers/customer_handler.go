@@ -23,12 +23,14 @@ import (
 type CustomerHandler struct {
 	service        *services.CustomerService
 	packageService *services.PackageService
+	notifService   *services.NotificationService
 }
 
 func NewCustomerHandler() *CustomerHandler {
 	return &CustomerHandler{
 		service:        services.NewCustomerService(),
 		packageService: services.NewPackageService(),
+		notifService:   services.NewNotificationService(),
 	}
 }
 
@@ -293,6 +295,9 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
+	h.notifService.SendToTopic("role-admin", "🔔 Pendaftar Baru",
+		fmt.Sprintf("%s mendaftar paket %s", req.Nama, selectedPkgName),
+		map[string]string{"type": "new_registration", "customerId": id})
 
 	return c.Status(http.StatusCreated).JSON(fiber.Map{
 		"status":        "success",
@@ -503,6 +508,16 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "VerifyPayment", err)
 	}
+
+	if req.IsPackageVerified != nil && *req.IsPackageVerified {
+		cust, _ := h.service.GetCustomerById(ctx, id)
+		if cust != nil {
+			h.notifService.SendToTopic("role-leader", "✅ Pendaftaran Di-ACC",
+				fmt.Sprintf("%s siap untuk dijadwalkan teknisi", cust.FullName),
+				map[string]string{"type": "needs_scheduling", "customerId": id})
+		}
+	}
+
 	return c.JSON(fiber.Map{"success": true, "message": "Data paket dan pembayaran diperbarui"})
 }
 
@@ -579,6 +594,14 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	}
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "ScheduleTechnician", err)
+	}
+
+	teamTopic := services.GetTeamTopic(req.AssignedTechnician)
+	cust, _ := h.service.GetCustomerById(ctx, id)
+	if cust != nil {
+		h.notifService.SendToTopic(teamTopic, "🛠️ Tugas Instalasi Baru",
+			fmt.Sprintf("Jadwal %s pada %s %s", cust.FullName, req.ScheduledDate, req.ScheduledTimeSlot),
+			map[string]string{"type": "new_job", "customerId": id})
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Teknisi dijadwalkan"})
 }
@@ -728,6 +751,11 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "SubmitTechnicianReport", err)
 	}
+
+	h.notifService.SendToTopic("role-leader", "📸 Laporan Instalasi Masuk",
+		fmt.Sprintf("%s telah menyelesaikan instalasi, perlu verifikasi SOP", existing.FullName),
+		map[string]string{"type": "needs_verification", "customerId": id})
+
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
 }
 
@@ -775,6 +803,12 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "ApproveReport", err)
 	}
+
+	teamTopic := services.GetTeamTopic(existing.AssignedTechnician)
+	h.notifService.SendToTopic(teamTopic, "🎉 Instalasi Disetujui",
+		fmt.Sprintf("Laporan %s telah disetujui. Layanan aktif!", existing.FullName),
+		map[string]string{"type": "approved", "customerId": id})
+
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan disetujui"})
 }
 
@@ -834,6 +868,12 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "RequestRevision", err)
 	}
+
+	teamTopic := services.GetTeamTopic(existing.AssignedTechnician)
+	h.notifService.SendToTopic(teamTopic, "⚠️ Laporan Perlu Revisi",
+		fmt.Sprintf("Laporan %s dikembalikan. Alasan: %s", existing.FullName, reason),
+		map[string]string{"type": "revision", "customerId": id})
+
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
 }
 
