@@ -988,6 +988,16 @@ FILE: frontend/user/registrasi.html
                     </div>
                 </div>
 
+                <!-- Verifikasi Keamanan Cloudflare Turnstile -->
+                <div class="flex flex-col items-start sm:items-end gap-1.5 mt-1 anim-enter anim-d4"
+                    style="grid-column: 1 / -1;">
+                    <div id="cf-turnstile-container"></div>
+                    <input type="hidden" id="turnstile-token" name="cf-turnstile-response" value="">
+                    <p id="turnstile-error" class="text-xs font-medium text-red-500 hidden m-0">
+                        Harap selesaikan verifikasi keamanan terlebih dahulu.
+                    </p>
+                </div>
+
                 <!-- Baris Bawah: Tombol Kirim Proporsional -->
                 <div class="form-footer-bar anim-enter anim-d4">
                     <span class="footer-note">
@@ -1240,7 +1250,109 @@ FILE: frontend/user/registrasi.html
         }
 
         document.addEventListener("DOMContentLoaded", muatPaketRegistrasi);
+
+        // Integrasi Cloudflare Turnstile (Anti-Bot + Sinkron Light/Dark Mode)
+        (function () {
+            let widgetId = null;
+            let currentToken = "";
+
+            function getTheme() {
+                return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            }
+
+            function setError(msg) {
+                const errEl = document.getElementById("turnstile-error");
+                if (!errEl) return;
+                if (msg) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove("hidden");
+                } else {
+                    errEl.classList.add("hidden");
+                }
+            }
+
+            function setToken(token) {
+                currentToken = token || "";
+                const hiddenInput = document.getElementById("turnstile-token");
+                if (hiddenInput) hiddenInput.value = currentToken;
+            }
+
+            window.getTurnstileToken = function () {
+                return currentToken;
+            };
+
+            window.resetTurnstileWidget = function () {
+                setToken("");
+                if (window.turnstile && widgetId !== null) {
+                    window.turnstile.reset(widgetId);
+                }
+            };
+
+            function renderWidget() {
+                const container = document.getElementById("cf-turnstile-container");
+                if (!container || !window.turnstile) return;
+
+                if (widgetId !== null) {
+                    try { window.turnstile.remove(widgetId); } catch (e) { }
+                    widgetId = null;
+                }
+                setToken("");
+
+                const siteKey = (typeof CLOUDFLARE_TURNSTILE_SITE_KEY !== "undefined" && CLOUDFLARE_TURNSTILE_SITE_KEY)
+                    ? CLOUDFLARE_TURNSTILE_SITE_KEY
+                    : "1x00000000000000000000AA";
+
+                widgetId = window.turnstile.render(container, {
+                    sitekey: siteKey,
+                    theme: getTheme(),
+                    language: "id",
+                    callback: function (token) {
+                        setToken(token);
+                        setError("");
+                    },
+                    "expired-callback": function () {
+                        setToken("");
+                        setError("Sesi verifikasi keamanan habis, silakan verifikasi ulang.");
+                    },
+                    "error-callback": function () {
+                        setToken("");
+                        setError("Verifikasi keamanan gagal dimuat. Coba muat ulang halaman.");
+                    }
+                });
+            }
+
+            window.onTurnstileApiLoad = renderWidget;
+
+            let lastTheme = getTheme();
+            const themeObserver = new MutationObserver(function () {
+                const nextTheme = getTheme();
+                if (nextTheme !== lastTheme) {
+                    lastTheme = nextTheme;
+                    renderWidget();
+                }
+            });
+            themeObserver.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ["data-theme"]
+            });
+
+            // Cegah pengiriman form sebelum CAPTCHA terverifikasi
+            const regForm = document.getElementById("registration-form");
+            if (regForm) {
+                regForm.addEventListener("submit", function (e) {
+                    if (!currentToken) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        setError("Harap selesaikan verifikasi keamanan terlebih dahulu.");
+                        const container = document.getElementById("cf-turnstile-container");
+                        if (container) container.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                }, true);
+            }
+        })();
     </script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileApiLoad" async
+        defer></script>
 </body>
 
 </html>
@@ -1400,6 +1512,15 @@ FILE: frontend/user/status.html
                             <button type="submit" id="btn-cek" class="btn-primary btn-search">
                                 <i class="ri-search-eye-line"></i> Cek Status
                             </button>
+                        </div>
+
+                        <!-- Verifikasi Keamanan Cloudflare Turnstile -->
+                        <div class="mt-3 flex flex-col items-start gap-1.5">
+                            <div id="cf-turnstile-container"></div>
+                            <input type="hidden" id="turnstile-token" name="cf-turnstile-response" value="">
+                            <p id="turnstile-error" class="text-xs font-medium text-red-500 hidden m-0">
+                                Harap selesaikan verifikasi keamanan terlebih dahulu.
+                            </p>
                         </div>
                     </div>
                 </form>
@@ -1611,7 +1732,107 @@ FILE: frontend/user/status.html
             if (!navPill) return;
             navPill.classList.toggle("nav-scrolled", window.scrollY > 12);
         }, { passive: true });
+
+        // Integrasi Cloudflare Turnstile (Anti-Bot + Sinkron Light/Dark Mode)
+        (function () {
+            let widgetId = null;
+            let currentToken = "";
+
+            function getTheme() {
+                return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            }
+
+            function setError(msg) {
+                const errEl = document.getElementById("turnstile-error");
+                if (!errEl) return;
+                if (msg) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove("hidden");
+                } else {
+                    errEl.classList.add("hidden");
+                }
+            }
+
+            function setToken(token) {
+                currentToken = token || "";
+                const hiddenInput = document.getElementById("turnstile-token");
+                if (hiddenInput) hiddenInput.value = currentToken;
+            }
+
+            window.getTurnstileToken = function () {
+                return currentToken;
+            };
+
+            window.resetTurnstileWidget = function () {
+                setToken("");
+                if (window.turnstile && widgetId !== null) {
+                    window.turnstile.reset(widgetId);
+                }
+            };
+
+            function renderWidget() {
+                const container = document.getElementById("cf-turnstile-container");
+                if (!container || !window.turnstile) return;
+
+                if (widgetId !== null) {
+                    try { window.turnstile.remove(widgetId); } catch (e) { }
+                    widgetId = null;
+                }
+                setToken("");
+
+                const siteKey = (typeof CLOUDFLARE_TURNSTILE_SITE_KEY !== "undefined" && CLOUDFLARE_TURNSTILE_SITE_KEY)
+                    ? CLOUDFLARE_TURNSTILE_SITE_KEY
+                    : "1x00000000000000000000AA";
+
+                widgetId = window.turnstile.render(container, {
+                    sitekey: siteKey,
+                    theme: getTheme(),
+                    language: "id",
+                    callback: function (token) {
+                        setToken(token);
+                        setError("");
+                    },
+                    "expired-callback": function () {
+                        setToken("");
+                        setError("Sesi verifikasi keamanan habis, silakan verifikasi ulang.");
+                    },
+                    "error-callback": function () {
+                        setToken("");
+                        setError("Verifikasi keamanan gagal dimuat. Coba muat ulang halaman.");
+                    }
+                });
+            }
+
+            window.onTurnstileApiLoad = renderWidget;
+
+            let lastTheme = getTheme();
+            const themeObserver = new MutationObserver(function () {
+                const nextTheme = getTheme();
+                if (nextTheme !== lastTheme) {
+                    lastTheme = nextTheme;
+                    renderWidget();
+                }
+            });
+            themeObserver.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ["data-theme"]
+            });
+
+            // Cegah pencarian status sebelum CAPTCHA terverifikasi
+            const statusForm = document.getElementById("check-status-form");
+            if (statusForm) {
+                statusForm.addEventListener("submit", function (e) {
+                    if (!currentToken) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        setError("Harap selesaikan verifikasi keamanan terlebih dahulu.");
+                    }
+                }, true);
+            }
+        })();
     </script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileApiLoad" async
+        defer></script>
 </body>
 
 </html>
@@ -4884,6 +5105,7 @@ const API_BASE_URL = "https://revisi-project.onrender.com";
 const API_REGISTER_URL = `${API_BASE_URL}/api/customers/register`;
 const APPS_SCRIPT_URL = API_REGISTER_URL;
 const API_STATUS_URL = `${API_BASE_URL}/api/customers/status`;
+const CLOUDFLARE_TURNSTILE_SITE_KEY = "0x4AAAAAAGoyWCNiyO1O0inb";
 
 ================================================================================
 FILE: frontend/user/js/form-pelanggan.js

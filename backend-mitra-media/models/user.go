@@ -17,6 +17,7 @@ type User struct {
 	FullName       string    `json:"fullName" firestore:"fullName"`
 	Role           UserRole  `json:"role" firestore:"role"`
 	TechnicianTeam string    `json:"technicianTeam,omitempty" firestore:"technicianTeam,omitempty"`
+	Email          string    `json:"email,omitempty" firestore:"email,omitempty"`
 	IsActive       bool      `json:"isActive" firestore:"isActive"`
 	LastLoginAt    time.Time `json:"lastLoginAt,omitempty" firestore:"lastLoginAt,omitempty"`
 	CreatedAt      time.Time `json:"createdAt" firestore:"createdAt"`
@@ -29,12 +30,22 @@ type LoginRequest struct {
 	Password string `json:"password"`
 }
 
+type RegisterRequest struct {
+	Username       string   `json:"username"`
+	Password       string   `json:"password"`
+	FullName       string   `json:"fullName"`
+	Email          string   `json:"email"`
+	Role           UserRole `json:"role"`
+	TechnicianTeam string   `json:"technicianTeam"`
+}
+
 type CreateUserRequest struct {
 	Username       string   `json:"username"`
 	Password       string   `json:"password"`
 	FullName       string   `json:"fullName"`
 	Role           UserRole `json:"role"`
 	TechnicianTeam string   `json:"technicianTeam"`
+	Email          string   `json:"email"`
 	IsActive       *bool    `json:"isActive"`
 }
 
@@ -43,6 +54,7 @@ type UpdateUserRequest struct {
 	Role           UserRole `json:"role"`
 	TechnicianTeam string   `json:"technicianTeam"`
 	Password       string   `json:"password"`
+	Email          string   `json:"email"`
 	IsActive       *bool    `json:"isActive"`
 }
 

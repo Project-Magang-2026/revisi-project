@@ -294,7 +294,6 @@ func (s *AuthService) CreateUser(ctx context.Context, req models.CreateUserReque
 	if len(req.Password) < 6 {
 		return nil, errors.New("kata sandi minimal 6 karakter")
 	}
-
 	existingIter := config.FirestoreClient.Collection("users").
 		Where("username", "==", cleanUsername).
 		Limit(1).
@@ -303,17 +302,14 @@ func (s *AuthService) CreateUser(ctx context.Context, req models.CreateUserReque
 	if _, err := existingIter.Next(); err != iterator.Done {
 		return nil, errors.New("username sudah digunakan")
 	}
-
 	hashed, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
 	}
-
 	isActive := true
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
-
 	now := time.Now()
 	user := models.User{
 		ID:             fmt.Sprintf("USR-%d", now.UnixNano()),
@@ -322,11 +318,11 @@ func (s *AuthService) CreateUser(ctx context.Context, req models.CreateUserReque
 		FullName:       req.FullName,
 		Role:           req.Role,
 		TechnicianTeam: req.TechnicianTeam,
+		Email:          strings.TrimSpace(req.Email),
 		IsActive:       isActive,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
-
 	if _, err := config.FirestoreClient.Collection("users").Doc(user.ID).Set(ctx, user); err != nil {
 		return nil, err
 	}
@@ -337,7 +333,6 @@ func (s *AuthService) UpdateUser(ctx context.Context, id string, req models.Upda
 	updates := []firestore.Update{
 		{Path: "updatedAt", Value: time.Now()},
 	}
-
 	if req.FullName != "" {
 		updates = append(updates, firestore.Update{Path: "fullName", Value: req.FullName})
 	}
@@ -346,6 +341,9 @@ func (s *AuthService) UpdateUser(ctx context.Context, id string, req models.Upda
 	}
 	if req.TechnicianTeam != "" {
 		updates = append(updates, firestore.Update{Path: "technicianTeam", Value: req.TechnicianTeam})
+	}
+	if req.Email != "" {
+		updates = append(updates, firestore.Update{Path: "email", Value: strings.TrimSpace(req.Email)})
 	}
 	if req.IsActive != nil {
 		updates = append(updates, firestore.Update{Path: "isActive", Value: *req.IsActive})
@@ -360,34 +358,7 @@ func (s *AuthService) UpdateUser(ctx context.Context, id string, req models.Upda
 		}
 		updates = append(updates, firestore.Update{Path: "passwordHash", Value: string(hashed)})
 	}
-
 	_, err := config.FirestoreClient.Collection("users").Doc(id).Update(ctx, updates)
-	return err
-}
-
-func (s *AuthService) ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) error {
-	if len(newPassword) < 6 {
-		return errors.New("kata sandi baru minimal 6 karakter")
-	}
-
-	user, err := s.GetUserByID(ctx, userID)
-	if err != nil {
-		return errors.New("pengguna tidak ditemukan")
-	}
-
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(oldPassword)); err != nil {
-		return errors.New("kata sandi lama tidak sesuai")
-	}
-
-	hashed, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-
-	_, err = config.FirestoreClient.Collection("users").Doc(userID).Update(ctx, []firestore.Update{
-		{Path: "passwordHash", Value: string(hashed)},
-		{Path: "updatedAt", Value: time.Now()},
-	})
 	return err
 }
 

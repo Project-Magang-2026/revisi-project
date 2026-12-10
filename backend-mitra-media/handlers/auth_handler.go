@@ -59,6 +59,102 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	})
 }
 
+// POST /api/auth/register - Endpoint publik untuk registrasi mandiri dari aplikasi Flutter
+func (h *AuthHandler) Register(c *fiber.Ctx) error {
+	var req models.RegisterRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Format data registrasi tidak valid",
+		})
+	}
+
+	req.FullName = sanitizeText(req.FullName)
+	req.Username = sanitizeText(req.Username)
+	req.Email = sanitizeText(req.Email)
+	req.TechnicianTeam = sanitizeText(req.TechnicianTeam)
+
+	// Validasi nama lengkap
+	if len(req.FullName) < 3 || len(req.FullName) > 100 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Nama lengkap harus 3-100 karakter",
+		})
+	}
+
+	// Validasi username
+	if len(req.Username) < 3 || len(req.Username) > 40 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Username harus 3-40 karakter",
+		})
+	}
+
+	if strings.Contains(req.Username, " ") {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Username tidak boleh mengandung spasi",
+		})
+	}
+
+	// Validasi password
+	if len(req.Password) < 6 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Kata sandi minimal 6 karakter",
+		})
+	}
+
+	// Validasi role
+	if req.Role != "" && !isValidRole(req.Role) {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Peran tidak valid",
+		})
+	}
+
+	// Default role ke technician untuk self-registration
+	if req.Role == "" {
+		req.Role = models.RoleTechnician
+	}
+
+	// Jika role technician, wajib ada team
+	if req.Role == models.RoleTechnician && req.TechnicianTeam == "" {
+		// Auto assign ke Tim Alpha sebagai default jika teknisi tidak memilih
+		req.TechnicianTeam = "Tim Alpha (Budi & Doni)"
+	}
+
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
+	user, err := h.authService.CreateUser(ctx, models.CreateUserRequest{
+		Username:       req.Username,
+		Password:       req.Password,
+		FullName:       req.FullName,
+		Role:           req.Role,
+		TechnicianTeam: req.TechnicianTeam,
+		Email:          req.Email,
+		IsActive:       nil, // default aktif
+	})
+
+	if err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.Status(http.StatusCreated).JSON(fiber.Map{
+		"success": true,
+		"message": "Registrasi berhasil. Silakan login dengan akun baru Anda.",
+		"data": fiber.Map{
+			"username": user.Username,
+			"fullName": user.FullName,
+			"role":     user.Role,
+		},
+	})
+}
+
 // GET /api/auth/me
 func (h *AuthHandler) Me(c *fiber.Ctx) error {
 	claims, ok := c.Locals("userClaims").(*services.AuthClaims)
@@ -119,7 +215,16 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
 
-	if err := h.authService.ChangePassword(ctx, claims.UserID, req.OldPassword, req.NewPassword); err != nil {
+	if _, _, err := h.authService.Authenticate(ctx, claims.UserID, req.OldPassword); err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Kata sandi lama tidak sesuai",
+		})
+	}
+
+	if err := h.authService.UpdateUser(ctx, claims.UserID, models.UpdateUserRequest{
+		Password: req.NewPassword,
+	}); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"error":   err.Error(),

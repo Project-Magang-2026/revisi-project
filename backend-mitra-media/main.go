@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/json"
 	"log"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
@@ -126,6 +128,105 @@ func isOriginAllowed(origin string, allowedList []string) bool {
 	return false
 }
 
+// turnstileMiddleware memvalidasi token Cloudflare Turnstile dari header X-Turnstile-Token, body JSON (POST), atau query param (GET)
+func turnstileMiddleware(secretKey string) fiber.Handler {
+	httpClient := &http.Client{Timeout: 8 * time.Second}
+
+	return func(c *fiber.Ctx) error {
+		token := strings.TrimSpace(c.Get("X-Turnstile-Token"))
+
+		if token == "" && c.Method() == fiber.MethodPost {
+			var bodyMap map[string]interface{}
+			if err := json.Unmarshal(c.Body(), &bodyMap); err == nil {
+				if rawVal, ok := bodyMap["cf-turnstile-response"].(string); ok && strings.TrimSpace(rawVal) != "" {
+					token = strings.TrimSpace(rawVal)
+				} else if rawVal, ok := bodyMap["turnstileToken"].(string); ok && strings.TrimSpace(rawVal) != "" {
+					token = strings.TrimSpace(rawVal)
+				}
+			}
+		}
+
+		if token == "" && c.Method() == fiber.MethodGet {
+			if q := strings.TrimSpace(c.Query("turnstileToken")); q != "" {
+				token = q
+			} else if q := strings.TrimSpace(c.Query("cf-turnstile-response")); q != "" {
+				token = q
+			}
+		}
+
+		if token == "" {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Verifikasi keamanan CAPTCHA wajib diselesaikan.",
+				"error":   "Verifikasi keamanan CAPTCHA wajib diselesaikan.",
+			})
+		}
+
+		formValues := url.Values{}
+		formValues.Set("secret", secretKey)
+		formValues.Set("response", token)
+		if clientIP := strings.TrimSpace(c.IP()); clientIP != "" {
+			formValues.Set("remoteip", clientIP)
+		}
+
+		req, err := http.NewRequestWithContext(
+			c.UserContext(),
+			http.MethodPost,
+			"https://challenges.cloudflare.com/turnstile/v0/siteverify",
+			strings.NewReader(formValues.Encode()),
+		)
+		if err != nil {
+			log.Printf("[ERROR] Gagal membuat request Turnstile: %v", err)
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Gagal memproses verifikasi keamanan server.",
+				"error":   "Gagal memproses verifikasi keamanan server.",
+			})
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+		resp, err := httpClient.Do(req)
+		if err != nil {
+			log.Printf("[ERROR] Gagal menghubungi server Cloudflare Turnstile: %v", err)
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Layanan verifikasi keamanan sedang tidak terjangkau. Silakan coba lagi.",
+				"error":   "Layanan verifikasi keamanan sedang tidak terjangkau.",
+			})
+		}
+		defer resp.Body.Close()
+
+		var verifyResult struct {
+			Success    bool     `json:"success"`
+			ErrorCodes []string `json:"error-codes"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&verifyResult); err != nil {
+			log.Printf("[ERROR] Gagal membaca respons Cloudflare Turnstile: %v", err)
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Respons verifikasi keamanan tidak valid.",
+				"error":   "Respons verifikasi keamanan tidak valid.",
+			})
+		}
+
+		if !verifyResult.Success {
+			log.Printf("[WARNING] Verifikasi Turnstile ditolak (IP: %s, Codes: %v)", c.IP(), verifyResult.ErrorCodes)
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Verifikasi keamanan CAPTCHA tidak valid atau sudah kedaluwarsa. Silakan centang ulang.",
+				"error":   "Verifikasi keamanan CAPTCHA tidak valid atau sudah kedaluwarsa.",
+			})
+		}
+
+		return c.Next()
+	}
+}
+
 func main() {
 	log.Println("[*] Menghubungkan ke Firebase...")
 	config.InitFirebase()
@@ -151,7 +252,7 @@ func main() {
 		AllowOriginsFunc: func(origin string) bool {
 			return isOriginAllowed(origin, allowedOriginsList)
 		},
-		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key",
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key, X-Turnstile-Token",
 		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
 		AllowCredentials: false,
 	}))
@@ -199,7 +300,17 @@ func main() {
 		adminAPIKey = "dev-local-only-key-32chars!"
 	}
 
+	turnstileSecretKey := strings.TrimSpace(os.Getenv("TURNSTILE_SECRET_KEY"))
+	if turnstileSecretKey == "" {
+		if os.Getenv("RENDER") != "" {
+			log.Fatal("[FATAL] TURNSTILE_SECRET_KEY wajib diatur di environment Render!")
+		}
+		log.Println("[WARNING] TURNSTILE_SECRET_KEY kosong, menggunakan dummy secret key Cloudflare untuk development lokal.")
+		turnstileSecretKey = "1x0000000000000000000000000000000AA"
+	}
+
 	authenticated := authMiddleware(authService, adminAPIKey)
+	verifyTurnstile := turnstileMiddleware(turnstileSecretKey)
 	onlyAdmin := requireRoles("admin")
 	adminOrLeader := requireRoles("admin", "leader")
 	techOrSupervisor := requireRoles("technician", "leader", "admin")
@@ -257,13 +368,14 @@ func main() {
 
 	// Public routes
 	app.Get("/api/packages", packageHandler.GetActivePackages)
-	app.Post("/api/customers/register", registerLimiter, customerHandler.RegisterFromWebForm)
+	app.Post("/api/customers/register", registerLimiter, verifyTurnstile, customerHandler.RegisterFromWebForm)
 	app.Get("/api/customers/register", customerHandler.RegisterInfo)
-	app.Get("/api/customers/status/:code", statusLimiter, customerHandler.GetStatusByCode)
-	app.Get("/api/customers/status-by-phone/:phone", statusLimiter, customerHandler.GetStatusByPhone)
+	app.Get("/api/customers/status/:code", statusLimiter, verifyTurnstile, customerHandler.GetStatusByCode)
+	app.Get("/api/customers/status-by-phone/:phone", statusLimiter, verifyTurnstile, customerHandler.GetStatusByPhone)
 
 	// Auth routes
 	app.Post("/api/auth/login", loginLimiter, authHandler.Login)
+	app.Post("/api/auth/register", registerLimiter, authHandler.Register)
 	app.Get("/api/auth/me", authenticated, authHandler.Me)
 	app.Post("/api/auth/logout", authenticated, authHandler.Logout)
 	app.Put("/api/auth/change-password", authenticated, authHandler.ChangePassword)

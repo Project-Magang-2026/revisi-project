@@ -389,22 +389,19 @@
             const preselected = (urlParams.get("paket") || "").trim().toLowerCase();
             if (!preselected) return;
 
-            const allCards = document.querySelectorAll("#paket-cards .paket-card");
-            allCards.forEach((card) => {
-                const pkgId = (card.getAttribute("data-id") || "").toLowerCase();
-                const pkgSpeed = (card.getAttribute("data-speed") || "").toLowerCase();
-                const pkgLabel = (card.getAttribute("data-speed-label") || "").toLowerCase();
-                const value = (card.getAttribute("data-value") || "").toLowerCase();
+            const allCards = Array.from(document.querySelectorAll("#paket-cards .paket-card"));
+            const attrPriority = ["data-id", "data-name", "data-speed-label", "data-speed", "data-value"];
 
-                if (
-                    pkgId === preselected ||
-                    pkgSpeed === preselected ||
-                    pkgLabel === preselected ||
-                    value.includes(preselected)
-                ) {
-                    pilihPaket(card, true, false);
+            for (const attr of attrPriority) {
+                const matched = allCards.find((card) => {
+                    const attrVal = (card.getAttribute(attr) || "").trim().toLowerCase();
+                    return attrVal !== "" && attrVal === preselected;
+                });
+                if (matched) {
+                    pilihPaket(matched, true, false);
+                    return;
                 }
-            });
+            }
         }
 
         async function muatPaketRegistrasi() {
@@ -460,6 +457,7 @@
                     return `
                         <div class="paket-card${isPopular ? " popular" : ""}"
                              data-id="${escapeHtmlReg(pkg.id || "")}"
+                             data-name="${escapeHtmlReg(rawName)}"
                              data-speed="${escapeHtmlReg(String(pkg.speed || ""))}"
                              data-speed-label="${escapeHtmlReg(speedLabel)}"
                              data-value="${escapeHtmlReg(optionValue)}">

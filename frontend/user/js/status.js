@@ -12,6 +12,31 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
+  function readTurnstileToken() {
+    if (typeof window.getTurnstileToken === "function") {
+      return String(window.getTurnstileToken() || "").trim();
+    }
+    const hiddenInput = document.getElementById("turnstile-token");
+    return hiddenInput ? String(hiddenInput.value || "").trim() : "";
+  }
+
+  function setTurnstileError(msg) {
+    const errEl = document.getElementById("turnstile-error");
+    if (!errEl) return;
+    if (msg) {
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+    } else {
+      errEl.classList.add("hidden");
+    }
+  }
+
+  function resetTurnstile() {
+    if (typeof window.resetTurnstileWidget === "function") {
+      window.resetTurnstileWidget();
+    }
+  }
+
   form.addEventListener("submit", async function (e) {
     e.preventDefault();
 
@@ -22,32 +47,61 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    const turnstileToken = readTurnstileToken();
+    if (!turnstileToken) {
+      setTurnstileError("Harap selesaikan verifikasi keamanan terlebih dahulu.");
+      showAlert("Harap selesaikan verifikasi keamanan terlebih dahulu.", "error");
+      return;
+    }
+    setTurnstileError("");
+
     button.disabled = true;
     button.innerHTML = '<i class="ri-loader-4-line spin-icon"></i> Mencari...';
     hideAlert();
     hideResult();
 
     try {
-      const isPhone = /^0\d{9,12}$/.test(query);
+      const normalizedPhone = normalizePhoneQuery(query);
       const baseUrl = (typeof API_BASE_URL !== "undefined"
         ? API_BASE_URL
         : "https://revisi-project.onrender.com").replace(/\/$/, "");
 
-      const url = isPhone
-        ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(query)}`
-        : `${baseUrl}/api/customers/status/${encodeURIComponent(query)}`;
+      const url = normalizedPhone
+        ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(normalizedPhone)}`
+        : `${baseUrl}/api/customers/status/${encodeURIComponent(query.toUpperCase())}`;
 
-      const response = await fetch(url);
-      const data = await response.json();
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Accept": "application/json",
+          "X-Turnstile-Token": turnstileToken
+        }
+      });
 
-      if (data.status === "success" && data.data) {
+      const rawText = await response.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch (_) {
+        throw new Error(`Respons server tidak valid (${response.status})`);
+      }
+
+      if (response.ok && data.status === "success" && data.data) {
         displayResult(data.data);
         showResult();
+        // Token Turnstile bersifat sekali pakai; reset agar pencarian berikutnya dapat langsung digunakan
+        resetTurnstile();
       } else {
-        showAlert(data.message || "Data tidak ditemukan", "error");
+        const errMsg = data.message || data.error || "Data tidak ditemukan";
+        resetTurnstile();
+        if (response.status === 403 || /captcha|turnstile|verifikasi keamanan/i.test(errMsg)) {
+          setTurnstileError(errMsg);
+        }
+        showAlert(errMsg, "error");
       }
     } catch (error) {
       console.error(error);
+      resetTurnstile();
       showAlert("Koneksi ke server/backend gagal. Pastikan backend Go dan tunnel aktif serta dapat diakses.", "error");
     } finally {
       button.disabled = false;
@@ -77,51 +131,46 @@ function displayResult(data) {
   };
 
   // Data Pelanggan
-  const resId = document.getElementById("res-id");
-  if (resId) resId.textContent = data.registrationCode || "-";
-
   const resNama = document.getElementById("res-nama");
-  if (resNama) resNama.textContent = data.fullName || "-";
+  if (resNama) resNama.textContent = sanitizeDisplayText(data.fullName);
 
   const resTanggal = document.getElementById("res-tanggal");
   if (resTanggal) resTanggal.textContent = formatTanggal(data.createdAt);
 
   const resPaket = document.getElementById("res-paket");
-  if (resPaket) resPaket.textContent = data.selectedPackageName || "-";
+  if (resPaket) resPaket.textContent = sanitizeDisplayText(data.selectedPackageName || data.selectedPackage);
 
   const resAlamat = document.getElementById("res-alamat");
-  if (resAlamat) resAlamat.textContent = data.address || "-";
+  if (resAlamat) resAlamat.textContent = sanitizeDisplayText(data.address);
 
-  // Link Google Maps
+  // Link Google Maps (validasi koordinat numerik & encoding aman)
   const mapsLink = document.getElementById("res-maps");
   if (mapsLink) {
-    if (data.latitude && data.longitude) {
-      mapsLink.href = `https://www.google.com/maps?q=${data.latitude},${data.longitude}`;
+    mapsLink.rel = "noopener noreferrer";
+    const lat = Number(data.latitude);
+    const lng = Number(data.longitude);
+    const hasValidCoords =
+      data.latitude !== null &&
+      data.latitude !== undefined &&
+      data.latitude !== "" &&
+      data.longitude !== null &&
+      data.longitude !== undefined &&
+      data.longitude !== "" &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      (lat !== 0 || lng !== 0) &&
+      lat >= -90 && lat <= 90 &&
+      lng >= -180 && lng <= 180;
+
+    if (hasValidCoords) {
+      mapsLink.href = `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lng}`)}`;
       mapsLink.style.display = "inline-flex";
-    } else if (data.address) {
-      mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address)}`;
+    } else if (data.address && String(data.address).trim() !== "") {
+      mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(data.address).trim())}`;
       mapsLink.style.display = "inline-flex";
     } else {
+      mapsLink.removeAttribute("href");
       mapsLink.style.display = "none";
-    }
-  }
-
-  // Badge Status Utama
-  const resBadge = document.getElementById("res-badge");
-  if (resBadge) {
-    const statusInfo = getStatusInfo(data.status);
-    resBadge.textContent = statusInfo.label;
-    resBadge.style.backgroundColor = statusInfo.bg;
-    resBadge.style.color = statusInfo.color;
-  }
-
-  // Sesuaikan deskripsi Step 3 (Progres / Verifikasi SOP)
-  const progresDesc = document.getElementById("res-progres-desc");
-  if (progresDesc) {
-    if (data.status === "menungguVerifikasi") {
-      progresDesc.textContent = "Pemasangan selesai, sedang dalam tahap Verifikasi SOP oleh Koordinator Lapangan.";
-    } else {
-      progresDesc.textContent = "Tim teknisi lapangan sedang melakukan instalasi & pengecekan jalur.";
     }
   }
 
@@ -162,34 +211,41 @@ function displayResult(data) {
       const redamanPill = document.getElementById("res-redaman-pill");
       const bayarPill = document.getElementById("res-bayar-pill");
 
-      const odpVal = data.odpName || data.odp || "";
-      const redamanVal = data.attenuation || data.redaman || data.opticalPower || "";
+      const odpVal = data.odpPortUsed || data.odpName || data.odp || "";
+      const rawAttenuation =
+        (typeof data.opticalAttenuationDbm === "number" && Number.isFinite(data.opticalAttenuationDbm) && data.opticalAttenuationDbm !== 0)
+          ? data.opticalAttenuationDbm
+          : (data.attenuation || data.redaman || data.opticalPower || "");
       const bayarVal = data.paymentStatus || "";
 
       let hasTechMeta = false;
 
-      if (odpPill && odpVal) {
-        document.getElementById("res-odp").textContent = odpVal;
+      const elOdp = document.getElementById("res-odp");
+      if (odpPill && elOdp && String(odpVal).trim() !== "") {
+        elOdp.textContent = String(odpVal).trim();
         odpPill.classList.remove("hidden");
         hasTechMeta = true;
       } else if (odpPill) {
         odpPill.classList.add("hidden");
       }
 
-      if (redamanPill && redamanVal) {
-        const formattedRedaman = String(redamanVal).includes("dBm") ? redamanVal : `${redamanVal} dBm`;
-        document.getElementById("res-redaman").textContent = formattedRedaman;
+      const elRedaman = document.getElementById("res-redaman");
+      if (redamanPill && elRedaman && String(rawAttenuation).trim() !== "") {
+        const redamanStr = String(rawAttenuation).trim();
+        const formattedRedaman = redamanStr.toLowerCase().includes("dbm") ? redamanStr : `${redamanStr} dBm`;
+        elRedaman.textContent = formattedRedaman;
         redamanPill.classList.remove("hidden");
         hasTechMeta = true;
       } else if (redamanPill) {
         redamanPill.classList.add("hidden");
       }
 
-      if (bayarPill && bayarVal) {
+      const elBayar = document.getElementById("res-bayar");
+      if (bayarPill && elBayar && bayarVal) {
         const normalizedBayar = String(bayarVal).trim().toLowerCase();
         const isLunas = normalizedBayar === "sudahbayar" || normalizedBayar === "lunas" || bayarVal === true;
         const labelBayar = isLunas ? "Pembayaran Lunas" : "Belum Bayar";
-        document.getElementById("res-bayar").textContent = labelBayar;
+        elBayar.textContent = labelBayar;
         bayarPill.classList.remove("hidden");
         hasTechMeta = true;
       } else if (bayarPill) {
@@ -220,39 +276,21 @@ function displayResult(data) {
   updateTimeline(data.status);
 }
 
-// Helper: Info Badge Status
-function getStatusInfo(status) {
-  const statuses = {
-    "menungguJadwal": {
-      label: "Menunggu Jadwal",
-      color: "#b45309",
-      bg: "#fef3c7"
-    },
-    "dijadwalkan": {
-      label: "Terjadwal",
-      color: "#1d4ed8",
-      bg: "#dbeafe"
-    },
-    "progresInstalasi": {
-      label: "Progres Pemasangan",
-      color: "#6d28d9",
-      bg: "#ede9fe"
-    },
-    "menungguVerifikasi": {
-      label: "Verifikasi SOP",
-      color: "#c2410c",
-      bg: "#ffedd5"
-    },
-    "selesai": {
-      label: "Selesai",
-      color: "#047857",
-      bg: "#d1fae5"
-    }
-  };
-  return statuses[status] || statuses["menungguJadwal"];
+// Normalisasi input nomor HP Indonesia (+62 / 62 / 08 / 8 dengan spasi, strip, titik, atau kurung) ke format 08xxx
+function normalizePhoneQuery(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || /[a-zA-Z]/.test(trimmed)) return null;
+
+  let digits = trimmed.replace(/\D/g, "");
+  if (digits.startsWith("628")) {
+    digits = "0" + digits.slice(2);
+  } else if (digits.startsWith("8") && digits.length >= 9 && digits.length <= 12) {
+    digits = "0" + digits;
+  }
+
+  return /^08\d{8,11}$/.test(digits) ? digits : null;
 }
 
-// Helper: Update Timeline 4 Langkah
 // Helper: Update tasklist step-by-step (centang jika selesai, ikon proses jika sedang berjalan)
 function updateTimeline(status) {
   const iconCheckSvg = `
@@ -348,13 +386,33 @@ function updateTimeline(status) {
   });
 }
 
+// Helper sanitasi teks untuk mencegah injeksi HTML/XSS
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeDisplayText(value, fallback = "-") {
+  const cleaned = String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  return cleaned || fallback;
+}
+
 // Helper functions
 function showAlert(message, type = "error") {
   const alertBox = document.getElementById("status-alert");
-  if (alertBox) {
-    alertBox.innerHTML = `<i class="ri-error-warning-fill"></i> ${message}`;
-    alertBox.classList.remove("hidden");
-  }
+  if (!alertBox) return;
+
+  const safeMessage = sanitizeDisplayText(message, "Terjadi kesalahan.");
+  const icon = document.createElement("i");
+  icon.className = type === "success" ? "ri-checkbox-circle-fill" : "ri-error-warning-fill";
+
+  const textNode = document.createTextNode(` ${safeMessage}`);
+  alertBox.replaceChildren(icon, textNode);
+  alertBox.classList.remove("hidden");
 }
 
 function hideAlert() {

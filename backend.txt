@@ -3,7 +3,6 @@
 - backend-mitra-media/go.mod
 - backend-mitra-media/go.sum
 - backend-mitra-media/main.go
-- backend-mitra-media/main.go.bak
 - backend-mitra-media/procfile
 - backend-mitra-media/run-backend.sh
 - backend-mitra-media/config/firebase.go
@@ -18,6 +17,7 @@
 - backend-mitra-media/models/user.go
 - backend-mitra-media/services/auth_service.go
 - backend-mitra-media/services/customer_service.go
+- backend-mitra-media/services/notification_service.go
 - backend-mitra-media/services/package_services.go
 - backend-mitra-media/services/poster_service.go
 
@@ -313,7 +313,9 @@ package main
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/json"
 	"log"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
@@ -436,6 +438,105 @@ func isOriginAllowed(origin string, allowedList []string) bool {
 	return false
 }
 
+// turnstileMiddleware memvalidasi token Cloudflare Turnstile dari header X-Turnstile-Token, body JSON (POST), atau query param (GET)
+func turnstileMiddleware(secretKey string) fiber.Handler {
+	httpClient := &http.Client{Timeout: 8 * time.Second}
+
+	return func(c *fiber.Ctx) error {
+		token := strings.TrimSpace(c.Get("X-Turnstile-Token"))
+
+		if token == "" && c.Method() == fiber.MethodPost {
+			var bodyMap map[string]interface{}
+			if err := json.Unmarshal(c.Body(), &bodyMap); err == nil {
+				if rawVal, ok := bodyMap["cf-turnstile-response"].(string); ok && strings.TrimSpace(rawVal) != "" {
+					token = strings.TrimSpace(rawVal)
+				} else if rawVal, ok := bodyMap["turnstileToken"].(string); ok && strings.TrimSpace(rawVal) != "" {
+					token = strings.TrimSpace(rawVal)
+				}
+			}
+		}
+
+		if token == "" && c.Method() == fiber.MethodGet {
+			if q := strings.TrimSpace(c.Query("turnstileToken")); q != "" {
+				token = q
+			} else if q := strings.TrimSpace(c.Query("cf-turnstile-response")); q != "" {
+				token = q
+			}
+		}
+
+		if token == "" {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Verifikasi keamanan CAPTCHA wajib diselesaikan.",
+				"error":   "Verifikasi keamanan CAPTCHA wajib diselesaikan.",
+			})
+		}
+
+		formValues := url.Values{}
+		formValues.Set("secret", secretKey)
+		formValues.Set("response", token)
+		if clientIP := strings.TrimSpace(c.IP()); clientIP != "" {
+			formValues.Set("remoteip", clientIP)
+		}
+
+		req, err := http.NewRequestWithContext(
+			c.UserContext(),
+			http.MethodPost,
+			"https://challenges.cloudflare.com/turnstile/v0/siteverify",
+			strings.NewReader(formValues.Encode()),
+		)
+		if err != nil {
+			log.Printf("[ERROR] Gagal membuat request Turnstile: %v", err)
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Gagal memproses verifikasi keamanan server.",
+				"error":   "Gagal memproses verifikasi keamanan server.",
+			})
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+		resp, err := httpClient.Do(req)
+		if err != nil {
+			log.Printf("[ERROR] Gagal menghubungi server Cloudflare Turnstile: %v", err)
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Layanan verifikasi keamanan sedang tidak terjangkau. Silakan coba lagi.",
+				"error":   "Layanan verifikasi keamanan sedang tidak terjangkau.",
+			})
+		}
+		defer resp.Body.Close()
+
+		var verifyResult struct {
+			Success    bool     `json:"success"`
+			ErrorCodes []string `json:"error-codes"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&verifyResult); err != nil {
+			log.Printf("[ERROR] Gagal membaca respons Cloudflare Turnstile: %v", err)
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Respons verifikasi keamanan tidak valid.",
+				"error":   "Respons verifikasi keamanan tidak valid.",
+			})
+		}
+
+		if !verifyResult.Success {
+			log.Printf("[WARNING] Verifikasi Turnstile ditolak (IP: %s, Codes: %v)", c.IP(), verifyResult.ErrorCodes)
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"status":  "error",
+				"success": false,
+				"message": "Verifikasi keamanan CAPTCHA tidak valid atau sudah kedaluwarsa. Silakan centang ulang.",
+				"error":   "Verifikasi keamanan CAPTCHA tidak valid atau sudah kedaluwarsa.",
+			})
+		}
+
+		return c.Next()
+	}
+}
+
 func main() {
 	log.Println("[*] Menghubungkan ke Firebase...")
 	config.InitFirebase()
@@ -461,7 +562,7 @@ func main() {
 		AllowOriginsFunc: func(origin string) bool {
 			return isOriginAllowed(origin, allowedOriginsList)
 		},
-		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key",
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key, X-Turnstile-Token",
 		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
 		AllowCredentials: false,
 	}))
@@ -509,7 +610,17 @@ func main() {
 		adminAPIKey = "dev-local-only-key-32chars!"
 	}
 
+	turnstileSecretKey := strings.TrimSpace(os.Getenv("TURNSTILE_SECRET_KEY"))
+	if turnstileSecretKey == "" {
+		if os.Getenv("RENDER") != "" {
+			log.Fatal("[FATAL] TURNSTILE_SECRET_KEY wajib diatur di environment Render!")
+		}
+		log.Println("[WARNING] TURNSTILE_SECRET_KEY kosong, menggunakan dummy secret key Cloudflare untuk development lokal.")
+		turnstileSecretKey = "1x0000000000000000000000000000000AA"
+	}
+
 	authenticated := authMiddleware(authService, adminAPIKey)
+	verifyTurnstile := turnstileMiddleware(turnstileSecretKey)
 	onlyAdmin := requireRoles("admin")
 	adminOrLeader := requireRoles("admin", "leader")
 	techOrSupervisor := requireRoles("technician", "leader", "admin")
@@ -567,10 +678,10 @@ func main() {
 
 	// Public routes
 	app.Get("/api/packages", packageHandler.GetActivePackages)
-	app.Post("/api/customers/register", registerLimiter, customerHandler.RegisterFromWebForm)
+	app.Post("/api/customers/register", registerLimiter, verifyTurnstile, customerHandler.RegisterFromWebForm)
 	app.Get("/api/customers/register", customerHandler.RegisterInfo)
-	app.Get("/api/customers/status/:code", statusLimiter, customerHandler.GetStatusByCode)
-	app.Get("/api/customers/status-by-phone/:phone", statusLimiter, customerHandler.GetStatusByPhone)
+	app.Get("/api/customers/status/:code", statusLimiter, verifyTurnstile, customerHandler.GetStatusByCode)
+	app.Get("/api/customers/status-by-phone/:phone", statusLimiter, verifyTurnstile, customerHandler.GetStatusByPhone)
 
 	// Auth routes
 	app.Post("/api/auth/login", loginLimiter, authHandler.Login)
@@ -611,133 +722,6 @@ func main() {
 	app.Get("/api/admin/poster", authenticated, onlyAdmin, posterHandler.GetAdminPoster) // Admin (Flutter)
 	app.Put("/api/admin/poster", authenticated, onlyAdmin, posterHandler.SavePoster)
 	app.Delete("/api/admin/poster", authenticated, onlyAdmin, posterHandler.DeletePoster)
-
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
-	log.Printf("[*] Server running on port %s", port)
-	log.Fatal(app.Listen(":" + port))
-}
-
-
-================================================================================
-FILE: backend-mitra-media/main.go.bak
-================================================================================
-package main
-
-import (
-	"log"
-	"os"
-	"time"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
-	"github.com/gofiber/fiber/v2/middleware/logger"
-
-	"backend-mitra-media/config"
-	"backend-mitra-media/handlers"
-)
-
-// apiKeyAuth adalah middleware untuk memvalidasi API Key
-func apiKeyAuth(requiredKey string) fiber.Handler {
-	return func(c *fiber.Ctx) error {
-		apiKey := c.Get("X-API-Key")
-		if apiKey == "" || apiKey != requiredKey {
-			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "Unauthorized: API key invalid or missing",
-			})
-		}
-		return c.Next()
-	}
-}
-
-func main() {
-	log.Println("[*] Menghubungkan ke Firebase...")
-	config.InitFirebase()
-	defer config.FirestoreClient.Close()
-	log.Println("[OK] Firebase Firestore berhasil terhubung!")
-
-	app := fiber.New(fiber.Config{
-		AppName:     "PT Mitra Media Data API",
-		ProxyHeader: fiber.HeaderXForwardedFor,
-	})
-
-	app.Use(logger.New())
-
-	// ✅ 1. CORS yang lebih aman (Whitelist domain)
-	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
-	if allowedOrigins == "" {
-		allowedOrigins = "https://revisi-project.onrender.com,http://localhost:8080"
-	}
-	app.Use(cors.New(cors.Config{
-		AllowOrigins:     allowedOrigins,
-		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-API-Key",
-		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
-		AllowCredentials: true,
-	}))
-
-	app.Use(func(c *fiber.Ctx) error {
-		c.Set("X-Content-Type-Options", "nosniff")
-		c.Set("X-Frame-Options", "DENY")
-		c.Set("X-XSS-Protection", "1; mode=block")
-		c.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		c.Set("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
-		return c.Next()
-	})
-
-	// ✅ 2. Rate Limiter Global (Mencegah spam/brute force)
-	app.Use(limiter.New(limiter.Config{
-		Max:        100, // Maksimal 100 request per menit per IP
-		Expiration: 1 * time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return c.IP()
-		},
-	}))
-
-	// ✅ 3. Inisialisasi Handler (PASTIKAN BARIS INI ADA)
-	packageHandler := handlers.NewPackageHandler()
-	customerHandler := handlers.NewCustomerHandler()
-
-	// ✅ 4. Setup API Key untuk proteksi route Admin/Teknisi
-	adminAPIKey := os.Getenv("ADMIN_API_KEY")
-	if adminAPIKey == "" {
-		adminAPIKey = "change-this-in-production-32chars!" // Fallback untuk development
-	}
-
-	// Simpan hasil fungsi ke variabel 'adminAuth' agar bisa dipakai di route
-	adminAuth := apiKeyAuth(adminAPIKey)
-
-	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "OK", "message": "API is running!"})
-	})
-
-	// PUBLIC ROUTES (Tidak butuh auth)
-	app.Get("/api/packages", packageHandler.GetActivePackages)
-	app.Post("/api/customers/register", customerHandler.RegisterFromWebForm)
-	app.Get("/api/customers/register", customerHandler.RegisterInfo)
-	app.Get("/api/customers/status/:code", customerHandler.GetStatusByCode)
-	app.Get("/api/customers/status-by-phone/:phone", customerHandler.GetStatusByPhone)
-
-	// ✅ ADMIN ROUTES (Diproteksi oleh adminAuth)
-	app.Get("/api/admin/packages", adminAuth, packageHandler.GetAllPackages)
-	app.Post("/api/admin/packages", adminAuth, packageHandler.CreatePackage)
-	app.Put("/api/admin/packages/:id", adminAuth, packageHandler.UpdatePackage)
-	app.Delete("/api/admin/packages/:id", adminAuth, packageHandler.DeletePackage)
-
-	app.Get("/api/admin/customers", adminAuth, customerHandler.GetAllCustomers)
-	app.Get("/api/admin/customers/:id", adminAuth, customerHandler.GetCustomerById)
-	app.Put("/api/admin/customers/:id/verify-payment", adminAuth, customerHandler.VerifyPayment)
-	app.Put("/api/admin/customers/:id/schedule", adminAuth, customerHandler.ScheduleTechnician)
-	app.Put("/api/admin/customers/:id/approve", adminAuth, customerHandler.ApproveReport)
-	app.Put("/api/admin/customers/:id/request-revision", adminAuth, customerHandler.RequestRevision)
-
-	// ✅ TECHNICIAN ROUTES (Diproteksi oleh adminAuth)
-	app.Get("/api/technician/jobs/:technician", adminAuth, customerHandler.GetJobsForTechnician)
-	app.Put("/api/technician/jobs/:id/start", adminAuth, customerHandler.StartInstallation)
-	app.Put("/api/technician/jobs/:id/submit-report", adminAuth, customerHandler.SubmitTechnicianReport)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -794,6 +778,7 @@ import (
 )
 
 var FirestoreClient *firestore.Client
+var FirebaseApp *firebase.App
 
 func InitFirebase() {
 	ctx := context.Background()
@@ -823,6 +808,8 @@ func InitFirebase() {
 	if err != nil {
 		log.Fatalf("[ERROR] Gagal initialize Firebase: %v", err)
 	}
+
+	FirebaseApp = app
 
 	// Initialize Firestore
 	client, err := app.Firestore(ctx)
@@ -1137,12 +1124,14 @@ import (
 type CustomerHandler struct {
 	service        *services.CustomerService
 	packageService *services.PackageService
+	notifService   *services.NotificationService
 }
 
 func NewCustomerHandler() *CustomerHandler {
 	return &CustomerHandler{
 		service:        services.NewCustomerService(),
 		packageService: services.NewPackageService(),
+		notifService:   services.NewNotificationService(),
 	}
 }
 
@@ -1407,6 +1396,9 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
+	h.notifService.SendToTopic("role-admin", "🔔 Pendaftar Baru",
+		fmt.Sprintf("%s mendaftar paket %s", req.Nama, selectedPkgName),
+		map[string]string{"type": "new_registration", "customerId": id})
 
 	return c.Status(http.StatusCreated).JSON(fiber.Map{
 		"status":        "success",
@@ -1617,6 +1609,16 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "VerifyPayment", err)
 	}
+
+	if req.IsPackageVerified != nil && *req.IsPackageVerified {
+		cust, _ := h.service.GetCustomerById(ctx, id)
+		if cust != nil {
+			h.notifService.SendToTopic("role-leader", "✅ Pendaftaran Di-ACC",
+				fmt.Sprintf("%s siap untuk dijadwalkan teknisi", cust.FullName),
+				map[string]string{"type": "needs_scheduling", "customerId": id})
+		}
+	}
+
 	return c.JSON(fiber.Map{"success": true, "message": "Data paket dan pembayaran diperbarui"})
 }
 
@@ -1693,6 +1695,14 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	}
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "ScheduleTechnician", err)
+	}
+
+	teamTopic := services.GetTeamTopic(req.AssignedTechnician)
+	cust, _ := h.service.GetCustomerById(ctx, id)
+	if cust != nil {
+		h.notifService.SendToTopic(teamTopic, "🛠️ Tugas Instalasi Baru",
+			fmt.Sprintf("Jadwal %s pada %s %s", cust.FullName, req.ScheduledDate, req.ScheduledTimeSlot),
+			map[string]string{"type": "new_job", "customerId": id})
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Teknisi dijadwalkan"})
 }
@@ -1842,6 +1852,11 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "SubmitTechnicianReport", err)
 	}
+
+	h.notifService.SendToTopic("role-leader", "📸 Laporan Instalasi Masuk",
+		fmt.Sprintf("%s telah menyelesaikan instalasi, perlu verifikasi SOP", existing.FullName),
+		map[string]string{"type": "needs_verification", "customerId": id})
+
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
 }
 
@@ -1889,6 +1904,12 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "ApproveReport", err)
 	}
+
+	teamTopic := services.GetTeamTopic(existing.AssignedTechnician)
+	h.notifService.SendToTopic(teamTopic, "🎉 Instalasi Disetujui",
+		fmt.Sprintf("Laporan %s telah disetujui. Layanan aktif!", existing.FullName),
+		map[string]string{"type": "approved", "customerId": id})
+
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan disetujui"})
 }
 
@@ -1948,6 +1969,12 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "RequestRevision", err)
 	}
+
+	teamTopic := services.GetTeamTopic(existing.AssignedTechnician)
+	h.notifService.SendToTopic(teamTopic, "⚠️ Laporan Perlu Revisi",
+		fmt.Sprintf("Laporan %s dikembalikan. Alasan: %s", existing.FullName, reason),
+		map[string]string{"type": "revision", "customerId": id})
+
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
 }
 
@@ -2822,13 +2849,15 @@ type Customer struct {
 }
 
 type RegisterCustomerRequest struct {
-	Nama         string `json:"nama"`
-	NoHP         string `json:"no_hp"`
-	PaketID      string `json:"packageId"`
-	Paket        string `json:"paket"`
-	Koordinat    string `json:"koordinat"`
-	Alamat       string `json:"alamat"`
-	DetailAlamat string `json:"detail_alamat"`
+	Nama                string `json:"nama"`
+	NoHP                string `json:"no_hp"`
+	PaketID             string `json:"packageId"`
+	Paket               string `json:"paket"`
+	Koordinat           string `json:"koordinat"`
+	Alamat              string `json:"alamat"`
+	DetailAlamat        string `json:"detail_alamat"`
+	TurnstileToken      string `json:"turnstileToken,omitempty"`
+	CfTurnstileResponse string `json:"cf-turnstile-response,omitempty"`
 }
 
 var _ = firestore.DocumentRef{}
@@ -3744,6 +3773,74 @@ func (s *CustomerService) ResolveTechnicianTeam(ctx context.Context, rawInput st
 	}
 
 	return "", false
+}
+
+
+================================================================================
+FILE: backend-mitra-media/services/notification_service.go
+================================================================================
+package services
+
+import (
+	"context"
+	"log"
+	"strings"
+	"time"
+
+	"backend-mitra-media/config"
+
+	"firebase.google.com/go/v4/messaging"
+)
+
+type NotificationService struct{}
+
+func NewNotificationService() *NotificationService {
+	return &NotificationService{}
+}
+
+// SendToTopic mengirim notifikasi ke FCM Topic
+func (s *NotificationService) SendToTopic(topic, title, body string, data map[string]string) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		client, err := config.FirebaseApp.Messaging(ctx)
+		if err != nil {
+			log.Printf("[ERROR] FCM Client init: %v", err)
+			return
+		}
+
+		message := &messaging.Message{
+			Notification: &messaging.Notification{
+				Title: title,
+				Body:  body,
+			},
+			Data:  data,
+			Topic: topic,
+		}
+
+		response, err := client.Send(ctx, message)
+		if err != nil {
+			log.Printf("[ERROR] FCM Send to %s: %v", topic, err)
+		} else {
+			log.Printf("[OK] FCM Sent to %s: %s", topic, response)
+		}
+	}()
+}
+
+// GetTeamTopic memetakan nama tim teknisi ke topic FCM yang valid
+func GetTeamTopic(teamName string) string {
+	lower := strings.ToLower(teamName)
+	if strings.Contains(lower, "alpha") {
+		return "team-alpha"
+	}
+	if strings.Contains(lower, "beta") {
+		return "team-beta"
+	}
+	if strings.Contains(lower, "gamma") {
+		return "team-gamma"
+	}
+	return "role-technician" // fallback
 }
 
 

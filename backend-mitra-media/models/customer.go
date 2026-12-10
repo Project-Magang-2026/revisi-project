@@ -96,13 +96,15 @@ type Customer struct {
 }
 
 type RegisterCustomerRequest struct {
-	Nama         string `json:"nama"`
-	NoHP         string `json:"no_hp"`
-	PaketID      string `json:"packageId"`
-	Paket        string `json:"paket"`
-	Koordinat    string `json:"koordinat"`
-	Alamat       string `json:"alamat"`
-	DetailAlamat string `json:"detail_alamat"`
+	Nama                string `json:"nama"`
+	NoHP                string `json:"no_hp"`
+	PaketID             string `json:"packageId"`
+	Paket               string `json:"paket"`
+	Koordinat           string `json:"koordinat"`
+	Alamat              string `json:"alamat"`
+	DetailAlamat        string `json:"detail_alamat"`
+	TurnstileToken      string `json:"turnstileToken,omitempty"`
+	CfTurnstileResponse string `json:"cf-turnstile-response,omitempty"`
 }
 
 var _ = firestore.DocumentRef{}
