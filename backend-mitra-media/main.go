@@ -306,7 +306,7 @@ func main() {
 			log.Fatal("[FATAL] TURNSTILE_SECRET_KEY wajib diatur di environment Render!")
 		}
 		log.Println("[WARNING] TURNSTILE_SECRET_KEY kosong, menggunakan dummy secret key Cloudflare untuk development lokal.")
-		turnstileSecretKey = "1x0000000000000000000000000000000AA"
+		turnstileSecretKey = "0x4AAAAAAGoyWNqek9T26k1wjb6mXsea9fU"
 	}
 
 	authenticated := authMiddleware(authService, adminAPIKey)
