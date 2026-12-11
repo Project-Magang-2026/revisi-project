@@ -39,7 +39,7 @@ func NewUploadHandler() *UploadHandler {
 
 	bucketName := strings.TrimSpace(os.Getenv("FIREBASE_STORAGE_BUCKET"))
 	if bucketName == "" {
-		bucketName = "pendataan-pelanggan-65611.firebasestorage.app"
+		bucketName = "pendataan-pelanggan-65611.appspot.com"
 	}
 
 	return &UploadHandler{

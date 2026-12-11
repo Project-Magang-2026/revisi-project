@@ -1503,9 +1503,13 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
-	h.notifService.SendToTopic("role-admin", "🔔 Pendaftar Baru",
+	h.notifService.SendToTopic("role-admin", "📋 Pendaftar Baru",
 		fmt.Sprintf("%s mendaftar paket %s", req.Nama, selectedPkgName),
-		map[string]string{"type": "new_registration", "customerId": id})
+		map[string]string{
+			"type":       "new_registration",
+			"role":       "admin",
+			"customerId": id,
+		})
 
 	return c.Status(http.StatusCreated).JSON(fiber.Map{
 		"status":        "success",
@@ -1722,7 +1726,11 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 		if cust != nil {
 			h.notifService.SendToTopic("role-leader", "✅ Pendaftaran Di-ACC",
 				fmt.Sprintf("%s siap untuk dijadwalkan teknisi", cust.FullName),
-				map[string]string{"type": "needs_scheduling", "customerId": id})
+				map[string]string{
+					"type":       "ready_schedule",
+					"role":       "leader",
+					"customerId": id,
+				})
 		}
 	}
 
@@ -1804,6 +1812,7 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 				fmt.Sprintf("Jadwal %s pada %s %s", cust.FullName, req.ScheduledDate, req.ScheduledTimeSlot),
 				map[string]string{
 					"type":               "new_job",
+					"role":               "technician",
 					"customerId":         id,
 					"assignedTechnician": canonicalNames,
 				})
@@ -1976,7 +1985,11 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	}
 	h.notifService.SendToTopic("role-leader", "📋📸 Laporan Instalasi Masuk",
 		fmt.Sprintf("%s telah menyelesaikan instalasi, perlu verifikasi SOP", existing.FullName),
-		map[string]string{"type": "needs_verification", "customerId": id})
+		map[string]string{
+			"type":       "verify_report",
+			"role":       "leader",
+			"customerId": id,
+		})
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
 }
 
@@ -2023,7 +2036,8 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 		h.notifService.SendToTopic(topic, "✅ Instalasi Disetujui",
 			fmt.Sprintf("Laporan %s telah disetujui. Layanan aktif!", existing.FullName),
 			map[string]string{
-				"type":               "approved",
+				"type":               "job_approved",
+				"role":               "technician",
 				"customerId":         id,
 				"assignedTechnician": existing.AssignedTechnician,
 			})
@@ -2086,7 +2100,8 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		h.notifService.SendToTopic(topic, "⚠️📸 Laporan Perlu Revisi",
 			fmt.Sprintf("Laporan %s dikembalikan. Alasan: %s", existing.FullName, reason),
 			map[string]string{
-				"type":               "revision",
+				"type":               "revision_needed",
+				"role":               "technician",
 				"customerId":         id,
 				"assignedTechnician": existing.AssignedTechnician,
 			})
@@ -2958,7 +2973,8 @@ type Customer struct {
 	UpdatedAt time.Time `json:"updatedAt" firestore:"updatedAt"`
 
 	// Soft delete & Audit Trail
-	IsDeleted     bool       `json:"isDeleted,omitempty" firestore:"isDeleted,omitempty"`
+	// Soft delete & Audit Trail
+	IsDeleted     bool       `json:"isDeleted" firestore:"isDeleted"`
 	DeletedAt     *time.Time `json:"deletedAt,omitempty" firestore:"deletedAt,omitempty"`
 	DeletedBy     string     `json:"deletedBy,omitempty" firestore:"deletedBy,omitempty"`
 	DeletedReason string     `json:"deletedReason,omitempty" firestore:"deletedReason,omitempty"`
@@ -3499,7 +3515,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"sort"
 	"strings"
 	"time"
 
@@ -3709,36 +3724,27 @@ func (s *CustomerService) UpdateCustomerFields(ctx context.Context, id string, u
 	return err
 }
 
-// GetCustomersByTechnician mengambil semua tugas yang ditugaskan ke teknisi tertentu.
-// Mendukung format multi-teknisi (comma-separated) di field assignedTechnician.
-// Contoh: jika assignedTechnician = "Budi Santoso, Candra Wijaya", maka query untuk
-// "Budi Santoso" akan tetap menemukan customer ini.
 func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technicianName string) ([]models.Customer, error) {
 	cleanName := strings.ToLower(strings.TrimSpace(technicianName))
 	if cleanName == "" {
 		return []models.Customer{}, nil
 	}
-
-	// Validasi ke nama canonical jika memungkinkan
 	canonicalName, ok := s.ResolveTechnicianNames(ctx, technicianName)
 	if ok {
-		// Gunakan canonical name untuk pencocokan yang lebih akurat
 		cleanName = strings.ToLower(strings.TrimSpace(canonicalName))
-		// Jika input berisi multi-teknisi, ambil yang pertama untuk filter individual
 		parts := strings.Split(cleanName, ",")
 		if len(parts) > 0 {
 			cleanName = strings.TrimSpace(parts[0])
 		}
 	}
-
-	// Query semua customer yang tidak dihapus.
-	// Tidak bisa pakai exact match (==) karena field assignedTechnician bisa berisi
-	// multi-nama comma-separated (misal: "Budi Santoso, Candra Wijaya").
+	// Ambil semua customer tanpa filter isDeleted di query Firestore.
+	// Field isDeleted mungkin tidak ada di dokumen lama (karena omitempty),
+	// sehingga Where("isDeleted", "==", false) tidak akan match.
+	// Filtering dilakukan di Go code di bawah.
 	iter := config.FirestoreClient.Collection("customers").
-		Where("isDeleted", "==", false).
+		OrderBy("createdAt", firestore.Desc).
 		Documents(ctx)
 	defer iter.Stop()
-
 	customers := []models.Customer{}
 	for {
 		doc, err := iter.Next()
@@ -3758,8 +3764,6 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 		if customer.ID == "" {
 			customer.ID = doc.Ref.ID
 		}
-
-		// Filter: cek apakah nama teknisi ada di dalam daftar assignedTechnician
 		assignedRaw := strings.ToLower(strings.TrimSpace(customer.AssignedTechnician))
 		if assignedRaw == "" {
 			continue
@@ -3771,7 +3775,6 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 			if trimmed == "" {
 				continue
 			}
-			// Exact match atau contains match untuk fleksibilitas nama
 			if trimmed == cleanName ||
 				strings.Contains(trimmed, cleanName) ||
 				strings.Contains(cleanName, trimmed) {
@@ -3783,10 +3786,6 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 			customers = append(customers, customer)
 		}
 	}
-
-	sort.Slice(customers, func(i, j int) bool {
-		return customers[i].CreatedAt.After(customers[j].CreatedAt)
-	})
 	return customers, nil
 }
 
@@ -3947,40 +3946,61 @@ func NewNotificationService() *NotificationService {
 	return &NotificationService{}
 }
 
-// SendToTopic mengirim notifikasi ke FCM Topic
+// SendToTopic mengirim notifikasi ke FCM Topic dengan retry mechanism.
 func (s *NotificationService) SendToTopic(topic, title, body string, data map[string]string) {
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+		const maxRetries = 3
+		const retryDelay = 2 * time.Second
 
-		client, err := config.FirebaseApp.Messaging(ctx)
-		if err != nil {
-			log.Printf("[ERROR] FCM Client init: %v", err)
+		for attempt := 1; attempt <= maxRetries; attempt++ {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+
+			client, err := config.FirebaseApp.Messaging(ctx)
+			if err != nil {
+				log.Printf("[ERROR] FCM Client init (attempt %d/%d, topic=%s): %v",
+					attempt, maxRetries, topic, err)
+				cancel()
+				if attempt < maxRetries {
+					time.Sleep(retryDelay)
+					continue
+				}
+				return
+			}
+
+			message := &messaging.Message{
+				Notification: &messaging.Notification{
+					Title: title,
+					Body:  body,
+				},
+				Data:  data,
+				Topic: topic,
+			}
+
+			response, err := client.Send(ctx, message)
+			cancel()
+
+			if err != nil {
+				log.Printf("[ERROR] FCM Send (attempt %d/%d, topic=%s): %v",
+					attempt, maxRetries, topic, err)
+				if attempt < maxRetries {
+					time.Sleep(retryDelay)
+					continue
+				}
+				log.Printf("[FATAL] FCM failed after %d attempts to topic %s",
+					maxRetries, topic)
+				return
+			}
+
+			log.Printf("[OK] FCM Sent to %s (attempt %d): %s",
+				topic, attempt, response)
 			return
-		}
-
-		message := &messaging.Message{
-			Notification: &messaging.Notification{
-				Title: title,
-				Body:  body,
-			},
-			Data:  data,
-			Topic: topic,
-		}
-
-		response, err := client.Send(ctx, message)
-		if err != nil {
-			log.Printf("[ERROR] FCM Send to %s: %v", topic, err)
-		} else {
-			log.Printf("[OK] FCM Sent to %s: %s", topic, response)
 		}
 	}()
 }
 
 // GetTechnicianTopics menghasilkan daftar topic FCM dari string comma-separated
 // berisi nama teknisi individual.
-// Contoh: "Budi Santoso, Candra Wijaya" -> ["tech-budi-santoso", "tech-candra-wijaya"]
-// Logika slugify disamakan persis dengan Flutter di fcm_service.dart (_slugifyTechnicianName).
+// Contoh: "Budi Santoso, Candra" → ["tech-budi-santoso", "tech-candra"]
 func GetTechnicianTopics(assignedTechnician string) []string {
 	trimmed := strings.TrimSpace(assignedTechnician)
 	if trimmed == "" {
@@ -3997,14 +4017,11 @@ func GetTechnicianTopics(assignedTechnician string) []string {
 			continue
 		}
 
-		// Slugify: ganti semua karakter non-alphanumeric dengan dash
 		slug := re.ReplaceAllString(name, "-")
-		// Hapus dash di awal dan akhir
 		slug = strings.Trim(slug, "-")
 		if slug == "" {
 			continue
 		}
-		// Batasi panjang topic FCM maksimal 48 karakter
 		if len(slug) > 48 {
 			slug = slug[:48]
 			slug = strings.TrimRight(slug, "-")
