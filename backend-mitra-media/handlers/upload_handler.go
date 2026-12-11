@@ -1,7 +1,8 @@
 package handlers
 
 import (
-	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,82 +11,79 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"uuid"
 
-	"cloud.google.com/go/storage"
 	"github.com/gofiber/fiber/v2"
-	"google.golang.org/api/option"
 )
 
 type UploadHandler struct {
-	storageClient *storage.Client
-	bucketName    string
+	imgbbAPIKey string
 }
 
 func NewUploadHandler() *UploadHandler {
-	ctx := context.Background()
-
-	var opts []option.ClientOption
-	if credJSON := strings.TrimSpace(os.Getenv("FIREBASE_CREDENTIALS_JSON")); credJSON != "" {
-		opts = append(opts, option.WithCredentialsJSON([]byte(credJSON)))
-	} else if _, err := os.Stat("./serviceAccountKey.json"); err == nil {
-		opts = append(opts, option.WithCredentialsFile("./serviceAccountKey.json"))
+	apiKey := strings.TrimSpace(os.Getenv("IMGBB_API_KEY"))
+	if apiKey == "" {
+		panic("[FATAL] IMGBB_API_KEY wajib diatur di environment Render! Dapatkan di https://api.imgbb.com/")
 	}
 
-	client, err := storage.NewClient(ctx, opts...)
-	if err != nil {
-		panic(fmt.Sprintf("Gagal inisialisasi Firebase Storage: %v", err))
-	}
-
-	bucketName := strings.TrimSpace(os.Getenv("FIREBASE_STORAGE_BUCKET"))
-	if bucketName == "" {
-		bucketName = "pendataan-pelanggan-65611.appspot.com"
-	}
+	fmt.Printf("[UploadHandler] Initialized with ImgBB API\n")
 
 	return &UploadHandler{
-		storageClient: client,
-		bucketName:    bucketName,
+		imgbbAPIKey: apiKey,
 	}
 }
 
-// uploadToFirebaseStorage mengupload file ke Firebase Storage dan return URL publik
-func (h *UploadHandler) uploadToFirebaseStorage(
-	ctx context.Context,
-	file io.Reader,
-	folder, filename, contentType string,
-) (string, error) {
-	bucket := h.storageClient.Bucket(h.bucketName)
-	objectPath := fmt.Sprintf("%s/%d_%s", folder, time.Now().UnixNano(), filename)
-	object := bucket.Object(objectPath)
+// uploadToImgBB mengupload base64 image ke ImgBB dan return URL publik
+func (h *UploadHandler) uploadToImgBB(imageBase64 string, filename string) (string, error) {
+	apiURL := "https://api.imgbb.com/1/upload"
 
-	downloadToken := uuid.New().String()
+	// Build form data
+	formData := url.Values{}
+	formData.Set("key", h.imgbbAPIKey)
+	formData.Set("image", imageBase64)
+	formData.Set("name", strings.TrimSuffix(filename, filepath.Ext(filename)))
+	formData.Set("expiration", "0") // 0 = tidak expired
 
-	writer := object.NewWriter(ctx)
-	writer.ContentType = contentType
-	writer.CacheControl = "public, max-age=31536000"
-	writer.Metadata = map[string]string{
-		"uploaded_at":                   time.Now().Format(time.RFC3339),
-		"folder":                        folder,
-		"firebaseStorageDownloadTokens": downloadToken,
+	// HTTP POST
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.PostForm(apiURL, formData)
+	if err != nil {
+		return "", fmt.Errorf("gagal upload ke ImgBB: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Read response
+	bodyBytes, _ := io.ReadAll(resp.Body)
+
+	if resp.StatusCode != 200 {
+		return "", fmt.Errorf("ImgBB error (HTTP %d): %s", resp.StatusCode, string(bodyBytes))
 	}
 
-	if _, err := io.Copy(writer, file); err != nil {
-		_ = writer.Close()
-		return "", fmt.Errorf("gagal upload ke Firebase Storage: %w", err)
+	// Parse JSON response
+	var result struct {
+		Success bool `json:"success"`
+		Data    struct {
+			URL        string `json:"url"`
+			DisplayURL string `json:"display_url"`
+			DeleteURL  string `json:"delete_url"`
+		} `json:"data"`
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
 	}
 
-	if err := writer.Close(); err != nil {
-		return "", fmt.Errorf("gagal finalize upload: %w", err)
+	if err := json.Unmarshal(bodyBytes, &result); err != nil {
+		return "", fmt.Errorf("gagal parse response ImgBB: %w", err)
 	}
 
-	publicURL := fmt.Sprintf(
-		"https://firebasestorage.googleapis.com/v0/b/%s/o/%s?alt=media&token=%s",
-		h.bucketName,
-		url.PathEscape(objectPath),
-		downloadToken,
-	)
+	if !result.Success {
+		return "", fmt.Errorf("ImgBB upload gagal: %s", result.Error.Message)
+	}
 
-	return publicURL, nil
+	// Return URL gambar (pakai display_url untuk ukuran optimal)
+	if result.Data.DisplayURL != "" {
+		return result.Data.DisplayURL, nil
+	}
+	return result.Data.URL, nil
 }
 
 // POST /api/uploads/installation-photo
@@ -98,6 +96,7 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
+	// Validasi ukuran (max 3 MB)
 	maxSize := int64(3 * 1024 * 1024)
 	if fileHeader.Size <= 0 || fileHeader.Size > maxSize {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -106,12 +105,10 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
+	// Validasi extension
 	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
 	allowedExt := map[string]bool{
-		".jpg":  true,
-		".jpeg": true,
-		".png":  true,
-		".webp": true,
+		".jpg": true, ".jpeg": true, ".png": true, ".webp": true,
 	}
 	if !allowedExt[ext] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -120,6 +117,7 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
+	// Buka file
 	srcFile, err := fileHeader.Open()
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -129,13 +127,12 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 	}
 	defer srcFile.Close()
 
+	// Validasi MIME type
 	headerBytes := make([]byte, 512)
 	n, _ := io.ReadFull(srcFile, headerBytes)
 	detectedMIME := http.DetectContentType(headerBytes[:n])
 	allowedMIME := map[string]bool{
-		"image/jpeg": true,
-		"image/png":  true,
-		"image/webp": true,
+		"image/jpeg": true, "image/png": true, "image/webp": true,
 	}
 	if !allowedMIME[detectedMIME] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -144,8 +141,7 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
-	// Reset file pointer ke awal
-	// Reset file pointer ke awal
+	// Reset file pointer
 	if _, err := srcFile.Seek(0, 0); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -153,14 +149,32 @@ func (h *UploadHandler) UploadInstallationPhoto(c *fiber.Ctx) error {
 		})
 	}
 
-	filename := fmt.Sprintf("installation%s", ext)
-	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "installations", filename, detectedMIME)
+	// Baca semua bytes
+	fileBytes, err := io.ReadAll(srcFile)
 	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal membaca isi file foto.",
+		})
+	}
+
+	// Convert ke base64
+	imageBase64 := base64.StdEncoding.EncodeToString(fileBytes)
+
+	// Generate filename unik
+	filename := fmt.Sprintf("installation_%d%s", time.Now().UnixNano(), ext)
+
+	// Upload ke ImgBB
+	publicURL, err := h.uploadToImgBB(imageBase64, filename)
+	if err != nil {
+		fmt.Printf("[UploadHandler] ERROR upload to ImgBB: %v\n", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"error":   err.Error(),
 		})
 	}
+
+	fmt.Printf("[UploadHandler] Success: %s\n", publicURL)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -178,6 +192,7 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 		})
 	}
 
+	// Validasi ukuran (max 5 MB)
 	maxSize := int64(5 * 1024 * 1024)
 	if fileHeader.Size <= 0 || fileHeader.Size > maxSize {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -186,12 +201,10 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 		})
 	}
 
+	// Validasi extension
 	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
 	allowedExt := map[string]bool{
-		".jpg":  true,
-		".jpeg": true,
-		".png":  true,
-		".webp": true,
+		".jpg": true, ".jpeg": true, ".png": true, ".webp": true,
 	}
 	if !allowedExt[ext] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -200,6 +213,7 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 		})
 	}
 
+	// Buka file
 	srcFile, err := fileHeader.Open()
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -209,13 +223,12 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 	}
 	defer srcFile.Close()
 
+	// Validasi MIME type
 	headerBytes := make([]byte, 512)
 	n, _ := io.ReadFull(srcFile, headerBytes)
 	detectedMIME := http.DetectContentType(headerBytes[:n])
 	allowedMIME := map[string]bool{
-		"image/jpeg": true,
-		"image/png":  true,
-		"image/webp": true,
+		"image/jpeg": true, "image/png": true, "image/webp": true,
 	}
 	if !allowedMIME[detectedMIME] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -224,8 +237,7 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 		})
 	}
 
-	// Reset file pointer ke awal
-	// Reset file pointer ke awal
+	// Reset file pointer
 	if _, err := srcFile.Seek(0, 0); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -233,8 +245,23 @@ func (h *UploadHandler) UploadPoster(c *fiber.Ctx) error {
 		})
 	}
 
-	filename := fmt.Sprintf("poster%s", ext)
-	publicURL, err := h.uploadToFirebaseStorage(c.UserContext(), srcFile, "posters", filename, detectedMIME)
+	// Baca semua bytes
+	fileBytes, err := io.ReadAll(srcFile)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"error":   "Gagal membaca isi file poster.",
+		})
+	}
+
+	// Convert ke base64
+	imageBase64 := base64.StdEncoding.EncodeToString(fileBytes)
+
+	// Generate filename unik
+	filename := fmt.Sprintf("poster_%d%s", time.Now().UnixNano(), ext)
+
+	// Upload ke ImgBB
+	publicURL, err := h.uploadToImgBB(imageBase64, filename)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
