@@ -18,9 +18,7 @@ func NewNotificationService() *NotificationService {
 	return &NotificationService{}
 }
 
-// SendToTopic mengirim notifikasi FCM ke topic tertentu dengan mekanisme retry.
-// Menggunakan goroutine agar tidak memblokir HTTP request, tetapi dengan retry
-// dan logging yang memadai untuk debugging.
+// SendToTopic mengirim notifikasi ke FCM Topic dengan retry mechanism.
 func (s *NotificationService) SendToTopic(topic, title, body string, data map[string]string) {
 	go func() {
 		const maxRetries = 3

@@ -295,9 +295,13 @@ func (h *CustomerHandler) RegisterFromWebForm(c *fiber.Ctx) error {
 			"status": "error", "message": "Gagal menyimpan data pelanggan. Silakan coba lagi.",
 		})
 	}
-	h.notifService.SendToTopic("role-admin", "🔔 Pendaftar Baru",
+	h.notifService.SendToTopic("role-admin", "📋 Pendaftar Baru",
 		fmt.Sprintf("%s mendaftar paket %s", req.Nama, selectedPkgName),
-		map[string]string{"type": "new_registration", "customerId": id})
+		map[string]string{
+			"type":       "new_registration",
+			"role":       "admin",
+			"customerId": id,
+		})
 
 	return c.Status(http.StatusCreated).JSON(fiber.Map{
 		"status":        "success",
@@ -514,7 +518,11 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 		if cust != nil {
 			h.notifService.SendToTopic("role-leader", "✅ Pendaftaran Di-ACC",
 				fmt.Sprintf("%s siap untuk dijadwalkan teknisi", cust.FullName),
-				map[string]string{"type": "needs_scheduling", "customerId": id})
+				map[string]string{
+					"type":       "ready_schedule",
+					"role":       "leader",
+					"customerId": id,
+				})
 		}
 	}
 
@@ -596,6 +604,7 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 				fmt.Sprintf("Jadwal %s pada %s %s", cust.FullName, req.ScheduledDate, req.ScheduledTimeSlot),
 				map[string]string{
 					"type":               "new_job",
+					"role":               "technician",
 					"customerId":         id,
 					"assignedTechnician": canonicalNames,
 				})
@@ -768,7 +777,11 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	}
 	h.notifService.SendToTopic("role-leader", "📋📸 Laporan Instalasi Masuk",
 		fmt.Sprintf("%s telah menyelesaikan instalasi, perlu verifikasi SOP", existing.FullName),
-		map[string]string{"type": "needs_verification", "customerId": id})
+		map[string]string{
+			"type":       "verify_report",
+			"role":       "leader",
+			"customerId": id,
+		})
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
 }
 
@@ -815,7 +828,8 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 		h.notifService.SendToTopic(topic, "✅ Instalasi Disetujui",
 			fmt.Sprintf("Laporan %s telah disetujui. Layanan aktif!", existing.FullName),
 			map[string]string{
-				"type":               "approved",
+				"type":               "job_approved",
+				"role":               "technician",
 				"customerId":         id,
 				"assignedTechnician": existing.AssignedTechnician,
 			})
@@ -878,7 +892,8 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		h.notifService.SendToTopic(topic, "⚠️📸 Laporan Perlu Revisi",
 			fmt.Sprintf("Laporan %s dikembalikan. Alasan: %s", existing.FullName, reason),
 			map[string]string{
-				"type":               "revision",
+				"type":               "revision_needed",
+				"role":               "technician",
 				"customerId":         id,
 				"assignedTechnician": existing.AssignedTechnician,
 			})
