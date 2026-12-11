@@ -214,13 +214,33 @@ func (s *CustomerService) UpdateCustomerFields(ctx context.Context, id string, u
 	return err
 }
 
+// GetCustomersByTechnician mengambil semua tugas yang ditugaskan ke teknisi tertentu.
+// Mendukung format multi-teknisi (comma-separated) di field assignedTechnician.
+// Contoh: jika assignedTechnician = "Budi Santoso, Candra Wijaya", maka query untuk
+// "Budi Santoso" akan tetap menemukan customer ini.
 func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technicianName string) ([]models.Customer, error) {
-	cleanName, ok := s.ResolveTechnicianTeam(ctx, technicianName)
-	if !ok {
-		cleanName = strings.TrimSpace(technicianName)
+	cleanName := strings.ToLower(strings.TrimSpace(technicianName))
+	if cleanName == "" {
+		return []models.Customer{}, nil
 	}
+
+	// Validasi ke nama canonical jika memungkinkan
+	canonicalName, ok := s.ResolveTechnicianNames(ctx, technicianName)
+	if ok {
+		// Gunakan canonical name untuk pencocokan yang lebih akurat
+		cleanName = strings.ToLower(strings.TrimSpace(canonicalName))
+		// Jika input berisi multi-teknisi, ambil yang pertama untuk filter individual
+		parts := strings.Split(cleanName, ",")
+		if len(parts) > 0 {
+			cleanName = strings.TrimSpace(parts[0])
+		}
+	}
+
+	// Query semua customer yang tidak dihapus.
+	// Tidak bisa pakai exact match (==) karena field assignedTechnician bisa berisi
+	// multi-nama comma-separated (misal: "Budi Santoso, Candra Wijaya").
 	iter := config.FirestoreClient.Collection("customers").
-		Where("assignedTechnician", "==", cleanName).
+		Where("isDeleted", "==", false).
 		Documents(ctx)
 	defer iter.Stop()
 
@@ -233,27 +253,45 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 		if err != nil {
 			return nil, err
 		}
-
 		var customer models.Customer
 		if err := doc.DataTo(&customer); err != nil {
 			continue
 		}
-
 		if customer.IsDeleted {
 			continue
 		}
-
 		if customer.ID == "" {
 			customer.ID = doc.Ref.ID
 		}
 
-		customers = append(customers, customer)
+		// Filter: cek apakah nama teknisi ada di dalam daftar assignedTechnician
+		assignedRaw := strings.ToLower(strings.TrimSpace(customer.AssignedTechnician))
+		if assignedRaw == "" {
+			continue
+		}
+		assignedParts := strings.Split(assignedRaw, ",")
+		matched := false
+		for _, part := range assignedParts {
+			trimmed := strings.TrimSpace(part)
+			if trimmed == "" {
+				continue
+			}
+			// Exact match atau contains match untuk fleksibilitas nama
+			if trimmed == cleanName ||
+				strings.Contains(trimmed, cleanName) ||
+				strings.Contains(cleanName, trimmed) {
+				matched = true
+				break
+			}
+		}
+		if matched {
+			customers = append(customers, customer)
+		}
 	}
 
 	sort.Slice(customers, func(i, j int) bool {
 		return customers[i].CreatedAt.After(customers[j].CreatedAt)
 	})
-
 	return customers, nil
 }
 
@@ -320,39 +358,23 @@ func (s *CustomerService) FindNearestODP(ctx context.Context, lat, lng float64) 
 	return bestCode, int(math.Round(bestDist))
 }
 
-// ResolveTechnicianTeam memvalidasi dan memetakan alias (mis. "tek_alpha", "Tim Alpha")
-// ke nama tim kanonik dari tim standar dan koleksi Firestore "users".
-func (s *CustomerService) ResolveTechnicianTeam(ctx context.Context, rawInput string) (string, bool) {
+func (s *CustomerService) ResolveTechnicianNames(ctx context.Context, rawInput string) (string, bool) {
 	trimmed := strings.TrimSpace(rawInput)
 	if trimmed == "" {
 		return "", false
 	}
-	lower := strings.ToLower(trimmed)
 
-	aliases := map[string]string{
-		"tek_alpha":              "Tim Alpha (Budi & Doni)",
-		"tim alpha":              "Tim Alpha (Budi & Doni)",
-		"alpha":                  "Tim Alpha (Budi & Doni)",
-		"tim alpha (budi & doni)": "Tim Alpha (Budi & Doni)",
-		"tek_beta":               "Tim Beta (Agus & Rian)",
-		"tim beta":               "Tim Beta (Agus & Rian)",
-		"beta":                   "Tim Beta (Agus & Rian)",
-		"tim beta (agus & rian)":  "Tim Beta (Agus & Rian)",
-		"tek_gamma":              "Tim Gamma (Eko & Fajar)",
-		"tim gamma":              "Tim Gamma (Eko & Fajar)",
-		"gamma":                  "Tim Gamma (Eko & Fajar)",
-		"tim gamma (eko & fajar)": "Tim Gamma (Eko & Fajar)",
-	}
-	if canonical, ok := aliases[lower]; ok {
-		return canonical, true
-	}
+	parts := strings.Split(trimmed, ",")
+	var resolvedNames []string
 
+	// Ambil semua teknisi aktif sekali saja untuk efisiensi query (hindari N+1 query)
 	iter := config.FirestoreClient.Collection("users").
 		Where("role", "==", string(models.RoleTechnician)).
 		Where("isActive", "==", true).
 		Documents(ctx)
 	defer iter.Stop()
 
+	var activeTechnicians []models.User
 	for {
 		doc, err := iter.Next()
 		if err != nil {
@@ -362,19 +384,46 @@ func (s *CustomerService) ResolveTechnicianTeam(ctx context.Context, rawInput st
 		if err := doc.DataTo(&u); err != nil {
 			continue
 		}
-		team := strings.TrimSpace(u.TechnicianTeam)
-		if team == "" {
-			team = strings.TrimSpace(u.FullName)
-		}
-		if team == "" {
+		activeTechnicians = append(activeTechnicians, u)
+	}
+
+	// Validasi setiap nama individual yang dipisahkan koma
+	for _, part := range parts {
+		name := strings.TrimSpace(part)
+		if name == "" {
 			continue
 		}
-		if strings.EqualFold(trimmed, team) ||
-			strings.EqualFold(trimmed, u.Username) ||
-			strings.EqualFold(trimmed, u.FullName) {
-			return team, true
+
+		found := false
+		lowerName := strings.ToLower(name)
+		for _, u := range activeTechnicians {
+			fullName := strings.TrimSpace(u.FullName)
+			username := strings.TrimSpace(u.Username)
+			legacyTeam := strings.TrimSpace(u.TechnicianTeam)
+
+			// Cocokkan dengan FullName, Username, atau TechnicianTeam (legacy compatibility)
+			if strings.EqualFold(lowerName, fullName) ||
+				strings.EqualFold(lowerName, username) ||
+				(legacyTeam != "" && strings.EqualFold(lowerName, legacyTeam)) {
+				// Gunakan FullName sebagai canonical name
+				if fullName != "" {
+					resolvedNames = append(resolvedNames, fullName)
+				} else if username != "" {
+					resolvedNames = append(resolvedNames, username)
+				}
+				found = true
+				break
+			}
+		}
+
+		if !found {
+			// Jika salah satu nama tidak ditemukan di DB, tolak seluruh request
+			return "", false
 		}
 	}
 
-	return "", false
+	if len(resolvedNames) == 0 {
+		return "", false
+	}
+	return strings.Join(resolvedNames, ", "), true
 }

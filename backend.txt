@@ -616,7 +616,7 @@ func main() {
 			log.Fatal("[FATAL] TURNSTILE_SECRET_KEY wajib diatur di environment Render!")
 		}
 		log.Println("[WARNING] TURNSTILE_SECRET_KEY kosong, menggunakan dummy secret key Cloudflare untuk development lokal.")
-		turnstileSecretKey = "1x0000000000000000000000000000000AA"
+		turnstileSecretKey = "0x4AAAAAAGoyWNqek9T26k1wjb6mXsea9fU"
 	}
 
 	authenticated := authMiddleware(authService, adminAPIKey)
@@ -685,6 +685,7 @@ func main() {
 
 	// Auth routes
 	app.Post("/api/auth/login", loginLimiter, authHandler.Login)
+	app.Post("/api/auth/register", registerLimiter, authHandler.Register)
 	app.Get("/api/auth/me", authenticated, authHandler.Me)
 	app.Post("/api/auth/logout", authenticated, authHandler.Logout)
 	app.Put("/api/auth/change-password", authenticated, authHandler.ChangePassword)
@@ -886,6 +887,102 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	})
 }
 
+// POST /api/auth/register - Endpoint publik untuk registrasi mandiri dari aplikasi Flutter
+func (h *AuthHandler) Register(c *fiber.Ctx) error {
+	var req models.RegisterRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Format data registrasi tidak valid",
+		})
+	}
+
+	req.FullName = sanitizeText(req.FullName)
+	req.Username = sanitizeText(req.Username)
+	req.Email = sanitizeText(req.Email)
+	req.TechnicianTeam = sanitizeText(req.TechnicianTeam)
+
+	// Validasi nama lengkap
+	if len(req.FullName) < 3 || len(req.FullName) > 100 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Nama lengkap harus 3-100 karakter",
+		})
+	}
+
+	// Validasi username
+	if len(req.Username) < 3 || len(req.Username) > 40 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Username harus 3-40 karakter",
+		})
+	}
+
+	if strings.Contains(req.Username, " ") {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Username tidak boleh mengandung spasi",
+		})
+	}
+
+	// Validasi password
+	if len(req.Password) < 6 {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Kata sandi minimal 6 karakter",
+		})
+	}
+
+	// Validasi role
+	if req.Role != "" && !isValidRole(req.Role) {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Peran tidak valid",
+		})
+	}
+
+	// Default role ke technician untuk self-registration
+	if req.Role == "" {
+		req.Role = models.RoleTechnician
+	}
+
+	// Jika role technician, wajib ada team
+	if req.Role == models.RoleTechnician && req.TechnicianTeam == "" {
+		// Auto assign ke Tim Alpha sebagai default jika teknisi tidak memilih
+		req.TechnicianTeam = "Tim Alpha (Budi & Doni)"
+	}
+
+	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
+	defer cancel()
+
+	user, err := h.authService.CreateUser(ctx, models.CreateUserRequest{
+		Username:       req.Username,
+		Password:       req.Password,
+		FullName:       req.FullName,
+		Role:           req.Role,
+		TechnicianTeam: req.TechnicianTeam,
+		Email:          req.Email,
+		IsActive:       nil, // default aktif
+	})
+
+	if err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   err.Error(),
+		})
+	}
+
+	return c.Status(http.StatusCreated).JSON(fiber.Map{
+		"success": true,
+		"message": "Registrasi berhasil. Silakan login dengan akun baru Anda.",
+		"data": fiber.Map{
+			"username": user.Username,
+			"fullName": user.FullName,
+			"role":     user.Role,
+		},
+	})
+}
+
 // GET /api/auth/me
 func (h *AuthHandler) Me(c *fiber.Ctx) error {
 	claims, ok := c.Locals("userClaims").(*services.AuthClaims)
@@ -946,7 +1043,16 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
 
-	if err := h.authService.ChangePassword(ctx, claims.UserID, req.OldPassword, req.NewPassword); err != nil {
+	if _, _, err := h.authService.Authenticate(ctx, claims.UserID, req.OldPassword); err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"error":   "Kata sandi lama tidak sesuai",
+		})
+	}
+
+	if err := h.authService.UpdateUser(ctx, claims.UserID, models.UpdateUserRequest{
+		Password: req.NewPassword,
+	}); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"error":   err.Error(),
@@ -2950,6 +3056,7 @@ type User struct {
 	FullName       string    `json:"fullName" firestore:"fullName"`
 	Role           UserRole  `json:"role" firestore:"role"`
 	TechnicianTeam string    `json:"technicianTeam,omitempty" firestore:"technicianTeam,omitempty"`
+	Email          string    `json:"email,omitempty" firestore:"email,omitempty"`
 	IsActive       bool      `json:"isActive" firestore:"isActive"`
 	LastLoginAt    time.Time `json:"lastLoginAt,omitempty" firestore:"lastLoginAt,omitempty"`
 	CreatedAt      time.Time `json:"createdAt" firestore:"createdAt"`
@@ -2962,12 +3069,22 @@ type LoginRequest struct {
 	Password string `json:"password"`
 }
 
+type RegisterRequest struct {
+	Username       string   `json:"username"`
+	Password       string   `json:"password"`
+	FullName       string   `json:"fullName"`
+	Email          string   `json:"email"`
+	Role           UserRole `json:"role"`
+	TechnicianTeam string   `json:"technicianTeam"`
+}
+
 type CreateUserRequest struct {
 	Username       string   `json:"username"`
 	Password       string   `json:"password"`
 	FullName       string   `json:"fullName"`
 	Role           UserRole `json:"role"`
 	TechnicianTeam string   `json:"technicianTeam"`
+	Email          string   `json:"email"`
 	IsActive       *bool    `json:"isActive"`
 }
 
@@ -2976,6 +3093,7 @@ type UpdateUserRequest struct {
 	Role           UserRole `json:"role"`
 	TechnicianTeam string   `json:"technicianTeam"`
 	Password       string   `json:"password"`
+	Email          string   `json:"email"`
 	IsActive       *bool    `json:"isActive"`
 }
 
@@ -3284,7 +3402,6 @@ func (s *AuthService) CreateUser(ctx context.Context, req models.CreateUserReque
 	if len(req.Password) < 6 {
 		return nil, errors.New("kata sandi minimal 6 karakter")
 	}
-
 	existingIter := config.FirestoreClient.Collection("users").
 		Where("username", "==", cleanUsername).
 		Limit(1).
@@ -3293,17 +3410,14 @@ func (s *AuthService) CreateUser(ctx context.Context, req models.CreateUserReque
 	if _, err := existingIter.Next(); err != iterator.Done {
 		return nil, errors.New("username sudah digunakan")
 	}
-
 	hashed, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
 	}
-
 	isActive := true
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
-
 	now := time.Now()
 	user := models.User{
 		ID:             fmt.Sprintf("USR-%d", now.UnixNano()),
@@ -3312,11 +3426,11 @@ func (s *AuthService) CreateUser(ctx context.Context, req models.CreateUserReque
 		FullName:       req.FullName,
 		Role:           req.Role,
 		TechnicianTeam: req.TechnicianTeam,
+		Email:          strings.TrimSpace(req.Email),
 		IsActive:       isActive,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
-
 	if _, err := config.FirestoreClient.Collection("users").Doc(user.ID).Set(ctx, user); err != nil {
 		return nil, err
 	}
@@ -3327,7 +3441,6 @@ func (s *AuthService) UpdateUser(ctx context.Context, id string, req models.Upda
 	updates := []firestore.Update{
 		{Path: "updatedAt", Value: time.Now()},
 	}
-
 	if req.FullName != "" {
 		updates = append(updates, firestore.Update{Path: "fullName", Value: req.FullName})
 	}
@@ -3336,6 +3449,9 @@ func (s *AuthService) UpdateUser(ctx context.Context, id string, req models.Upda
 	}
 	if req.TechnicianTeam != "" {
 		updates = append(updates, firestore.Update{Path: "technicianTeam", Value: req.TechnicianTeam})
+	}
+	if req.Email != "" {
+		updates = append(updates, firestore.Update{Path: "email", Value: strings.TrimSpace(req.Email)})
 	}
 	if req.IsActive != nil {
 		updates = append(updates, firestore.Update{Path: "isActive", Value: *req.IsActive})
@@ -3350,34 +3466,7 @@ func (s *AuthService) UpdateUser(ctx context.Context, id string, req models.Upda
 		}
 		updates = append(updates, firestore.Update{Path: "passwordHash", Value: string(hashed)})
 	}
-
 	_, err := config.FirestoreClient.Collection("users").Doc(id).Update(ctx, updates)
-	return err
-}
-
-func (s *AuthService) ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) error {
-	if len(newPassword) < 6 {
-		return errors.New("kata sandi baru minimal 6 karakter")
-	}
-
-	user, err := s.GetUserByID(ctx, userID)
-	if err != nil {
-		return errors.New("pengguna tidak ditemukan")
-	}
-
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(oldPassword)); err != nil {
-		return errors.New("kata sandi lama tidak sesuai")
-	}
-
-	hashed, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-
-	_, err = config.FirestoreClient.Collection("users").Doc(userID).Update(ctx, []firestore.Update{
-		{Path: "passwordHash", Value: string(hashed)},
-		{Path: "updatedAt", Value: time.Now()},
-	})
 	return err
 }
 

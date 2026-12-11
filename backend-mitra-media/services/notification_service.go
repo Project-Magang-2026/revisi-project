@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"log"
+	"regexp"
 	"strings"
 	"time"
 
@@ -47,17 +48,49 @@ func (s *NotificationService) SendToTopic(topic, title, body string, data map[st
 	}()
 }
 
-// GetTeamTopic memetakan nama tim teknisi ke topic FCM yang valid
-func GetTeamTopic(teamName string) string {
-	lower := strings.ToLower(teamName)
-	if strings.Contains(lower, "alpha") {
-		return "team-alpha"
+// GetTechnicianTopics menghasilkan daftar topic FCM dari string comma-separated
+// berisi nama teknisi individual.
+// Contoh: "Budi Santoso, Candra Wijaya" -> ["tech-budi-santoso", "tech-candra-wijaya"]
+// Logika slugify disamakan persis dengan Flutter di fcm_service.dart (_slugifyTechnicianName).
+func GetTechnicianTopics(assignedTechnician string) []string {
+	trimmed := strings.TrimSpace(assignedTechnician)
+	if trimmed == "" {
+		return []string{"role-technician"}
 	}
-	if strings.Contains(lower, "beta") {
-		return "team-beta"
+
+	parts := strings.Split(trimmed, ",")
+	topicSet := make(map[string]bool)
+	re := regexp.MustCompile(`[^a-z0-9]+`)
+
+	for _, part := range parts {
+		name := strings.ToLower(strings.TrimSpace(part))
+		if name == "" {
+			continue
+		}
+
+		// Slugify: ganti semua karakter non-alphanumeric dengan dash
+		slug := re.ReplaceAllString(name, "-")
+		// Hapus dash di awal dan akhir
+		slug = strings.Trim(slug, "-")
+		if slug == "" {
+			continue
+		}
+		// Batasi panjang topic FCM maksimal 48 karakter
+		if len(slug) > 48 {
+			slug = slug[:48]
+			slug = strings.TrimRight(slug, "-")
+		}
+
+		topicSet["tech-"+slug] = true
 	}
-	if strings.Contains(lower, "gamma") {
-		return "team-gamma"
+
+	if len(topicSet) == 0 {
+		return []string{"role-technician"}
 	}
-	return "role-technician" // fallback
+
+	topics := make([]string, 0, len(topicSet))
+	for t := range topicSet {
+		topics = append(topics, t)
+	}
+	return topics
 }

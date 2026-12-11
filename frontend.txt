@@ -12,7 +12,6 @@
 - frontend/user/js/form-pelanggan.js
 - frontend/user/js/promo-popup.js
 - frontend/user/js/status.js
-- frontend/user/js/theme.js
 
 ================================================================================
 FILE: frontend/index.html
@@ -65,7 +64,6 @@ FILE: frontend/index.html
             });
         })();
     </script>
-    <script src="user/js/promo-popup.js"></script>
     <link rel="stylesheet" href="./user/css/main.css">
     <link rel="stylesheet" href="./user/css/home.css">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -371,6 +369,8 @@ FILE: frontend/index.html
         </footer>
     </div>
 
+    <script src="./user/js/config.js"></script>
+    <script src="./user/js/promo-popup.js"></script>
     <script>
         const navCollapse = document.getElementById("mobile-nav-collapse");
         const navPill = document.getElementById("floating-nav-pill");
@@ -473,7 +473,6 @@ FILE: frontend/user/paket.html
             });
         })();
     </script>
-    <script src="js/promo-popup.js"></script>
 
     <link rel="stylesheet" href="./css/main.css">
     <link rel="stylesheet" href="./css/paket.css">
@@ -585,6 +584,7 @@ FILE: frontend/user/paket.html
     </div>
 
     <script src="./js/config.js"></script>
+    <script src="./js/promo-popup.js"></script>
     <script>
         const navCollapse = document.getElementById("mobile-nav-collapse");
         const navPill = document.getElementById("floating-nav-pill");
@@ -1145,22 +1145,19 @@ FILE: frontend/user/registrasi.html
             const preselected = (urlParams.get("paket") || "").trim().toLowerCase();
             if (!preselected) return;
 
-            const allCards = document.querySelectorAll("#paket-cards .paket-card");
-            allCards.forEach((card) => {
-                const pkgId = (card.getAttribute("data-id") || "").toLowerCase();
-                const pkgSpeed = (card.getAttribute("data-speed") || "").toLowerCase();
-                const pkgLabel = (card.getAttribute("data-speed-label") || "").toLowerCase();
-                const value = (card.getAttribute("data-value") || "").toLowerCase();
+            const allCards = Array.from(document.querySelectorAll("#paket-cards .paket-card"));
+            const attrPriority = ["data-id", "data-name", "data-speed-label", "data-speed", "data-value"];
 
-                if (
-                    pkgId === preselected ||
-                    pkgSpeed === preselected ||
-                    pkgLabel === preselected ||
-                    value.includes(preselected)
-                ) {
-                    pilihPaket(card, true, false);
+            for (const attr of attrPriority) {
+                const matched = allCards.find((card) => {
+                    const attrVal = (card.getAttribute(attr) || "").trim().toLowerCase();
+                    return attrVal !== "" && attrVal === preselected;
+                });
+                if (matched) {
+                    pilihPaket(matched, true, false);
+                    return;
                 }
-            });
+            }
         }
 
         async function muatPaketRegistrasi() {
@@ -1216,6 +1213,7 @@ FILE: frontend/user/registrasi.html
                     return `
                         <div class="paket-card${isPopular ? " popular" : ""}"
                              data-id="${escapeHtmlReg(pkg.id || "")}"
+                             data-name="${escapeHtmlReg(rawName)}"
                              data-speed="${escapeHtmlReg(String(pkg.speed || ""))}"
                              data-speed-label="${escapeHtmlReg(speedLabel)}"
                              data-value="${escapeHtmlReg(optionValue)}">
@@ -2936,227 +2934,9 @@ FILE: frontend/user/css/home.css
 }
 
 /* =========================================================
-   3. HALAMAN PAKET TERPISAH (user/paket.html)
-   ========================================================= */
-.paket-page-wrap {
-    width: 100%;
-    max-width: 1180px;
-    margin-inline: auto;
-    padding-top: clamp(6px, 1.5vw, 16px);
-}
-
-.paket-grid-4 {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-    align-items: stretch;
-}
-
-.paket-card-item {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background-color: #f8fafc;
-    border: 1.5px solid var(--border-soft);
-    border-radius: 20px;
-    padding: 22px 20px;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.25s ease,
-        background-color 0.25s ease,
-        box-shadow 0.25s ease;
-}
-
-.paket-card-item:hover {
-    background-color: #ffffff;
-    border-color: var(--brand-navy);
-    transform: translateY(-4px);
-    box-shadow: 0 16px 34px rgba(30, 34, 122, 0.1);
-}
-
-.paket-card-item.popular {
-    background-color: #f5f7ff;
-    border-color: var(--brand-navy);
-    box-shadow: 0 14px 30px rgba(30, 34, 122, 0.08);
-}
-
-.tag-popular {
-    position: absolute;
-    top: -11px;
-    right: 16px;
-    background-color: var(--brand-red);
-    color: #ffffff;
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 3px 11px;
-    border-radius: 99px;
-    letter-spacing: 0.2px;
-    box-shadow: 0 4px 10px rgba(217, 20, 30, 0.25);
-}
-
-.pk-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-
-.pk-badge {
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: 99px;
-    background-color: #e2e8f0;
-    color: #334155;
-}
-
-.pk-badge.navy {
-    background-color: #e0e7ff;
-    color: var(--brand-navy);
-}
-
-.pk-survei {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #047857;
-}
-
-.pk-speed {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 1.55rem;
-    font-weight: 800;
-    color: var(--text-dark);
-    margin-bottom: 4px;
-}
-
-.pk-price {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--brand-navy);
-    margin-bottom: 10px;
-}
-
-.pk-price span {
-    font-family: 'Inter', sans-serif;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--text-muted);
-}
-
-.pk-tagline {
-    font-size: 0.82rem;
-    line-height: 1.5;
-    color: var(--text-muted);
-    margin-bottom: 14px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--border-soft);
-}
-
-.pk-features {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 20px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.pk-features li {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 0.8rem;
-    color: var(--text-dark);
-}
-
-.pk-features li i {
-    color: var(--success);
-    font-weight: 700;
-    font-size: 0.95rem;
-    flex-shrink: 0;
-}
-
-.btn-paket-select {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: 100%;
-    padding: 11px 16px;
-    border-radius: 11px;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.84rem;
-    font-weight: 700;
-    text-decoration: none;
-    color: var(--brand-navy);
-    background-color: #ffffff;
-    border: 1.5px solid #cbd5e1;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.btn-paket-select:hover,
-.btn-paket-select.primary {
-    background-color: var(--brand-navy);
-    border-color: var(--brand-navy);
-    color: #ffffff;
-}
-
-.btn-paket-select.primary:hover {
-    background-color: var(--brand-navy-dark);
-}
-
-.paket-info-bar {
-    margin-top: 22px;
-    padding: 14px 18px;
-    border-radius: 14px;
-    background-color: #f8fafc;
-    border: 1px solid var(--border-soft);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 0.84rem;
-    color: var(--text-muted);
-}
-
-.paket-info-bar span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-}
-
-.paket-info-bar i {
-    color: var(--success);
-    font-size: 1.05rem;
-}
-
-.paket-info-bar a {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-weight: 700;
-    color: var(--brand-navy);
-    text-decoration: none;
-}
-
-.paket-info-bar a:hover {
-    text-decoration: underline;
-}
-
-/* =========================================================
    RESPONSIF TABLET & HP
    ========================================================= */
 @media (max-width: 1024px) {
-    .paket-grid-4 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .fitur-grid-3 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -3212,7 +2992,6 @@ FILE: frontend/user/css/home.css
         width: 100%;
     }
 
-    .paket-grid-4,
     .fitur-grid-3 {
         grid-template-columns: 1fr;
         gap: 14px;
@@ -3824,23 +3603,6 @@ html[data-theme="dark"] .theme-svg-moon {
     }
 }
 
-@media (min-width: 640px) {
-    .theme-pill-switch {
-        --pill-w: 148px;
-        --pill-h: 40px;
-        --knob-size: 34px;
-    }
-
-    .theme-label {
-        font-size: 0.68rem;
-    }
-
-    .theme-svg {
-        width: 20px;
-        height: 20px;
-    }
-}
-
 /* =========================================================
    DARK MODE GLOBAL (HOME, PAKET, REGISTRASI, CEK STATUS)
    ========================================================= */
@@ -4039,29 +3801,6 @@ html[data-theme="dark"] .code-sample {
 html[data-theme="dark"] .task-checkbox {
     background-color: #0b1220 !important;
     border-color: #475569 !important;
-}
-
-/* Tambahan Komponen Halaman Registrasi */
-html[data-theme="dark"] .panel-box,
-html[data-theme="dark"] .reg-trust-badge,
-html[data-theme="dark"] .reg-id-box {
-    background-color: #131c31 !important;
-    border-color: #1e293b !important;
-    color: #f1f5f9 !important;
-}
-
-html[data-theme="dark"] .map-box,
-html[data-theme="dark"] .map-footer,
-html[data-theme="dark"] .form-footer-bar {
-    background-color: #0f172a !important;
-    border-color: #1e293b !important;
-    color: #94a3b8 !important;
-}
-
-html[data-theme="dark"] .btn-gps {
-    background-color: #1e293b !important;
-    border-color: #334155 !important;
-    color: #93c5fd !important;
 }
 
 ================================================================================
@@ -5058,17 +4797,10 @@ html {
 
 /* =========================================================
    DARK MODE OVERRIDE - HALAMAN CEK STATUS
+   (Kontainer utama .status-search-box, .timeline-step, .detail-item,
+    .schedule-box, .schedule-item, .schedule-note, .code-sample sudah
+    ditangani terpusat di main.css)
    ========================================================= */
-html[data-theme="dark"] .status-search-box,
-html[data-theme="dark"] .timeline-step,
-html[data-theme="dark"] .detail-item,
-html[data-theme="dark"] .schedule-box,
-html[data-theme="dark"] .schedule-item {
-    background-color: #131c31;
-    border-color: #1e293b;
-}
-
-html[data-theme="dark"] .section-head p,
 html[data-theme="dark"] .step-info span,
 html[data-theme="dark"] .detail-item span,
 html[data-theme="dark"] .schedule-item span,
@@ -5079,23 +4811,12 @@ html[data-theme="dark"] .schedule-note span {
 html[data-theme="dark"] .step-info strong,
 html[data-theme="dark"] .detail-item strong,
 html[data-theme="dark"] .schedule-item strong,
-html[data-theme="dark"] .schedule-title,
 html[data-theme="dark"] .schedule-note p {
     color: #f8fafc;
 }
 
-html[data-theme="dark"] .code-sample {
-    background-color: #1e293b;
-    color: #93c5fd;
-}
-
 html[data-theme="dark"] .btn-open-gmaps {
     color: #93c5fd;
-}
-
-html[data-theme="dark"] .schedule-note {
-    background-color: #0f172a;
-    border-color: #1e293b;
 }
 
 ================================================================================
@@ -5131,6 +4852,47 @@ document.addEventListener("DOMContentLoaded", () => {
     const linkGmaps = document.getElementById("link-buka-gmaps");
     const inputAlamat = document.getElementById("alamat");
 
+    const NOMINATIM_DEBOUNCE_MS = 600;
+    let nominatimTimer = null;
+    let nominatimAbortController = null;
+
+    function fetchAlamatDebounced(latFixed, lngFixed, coordStr) {
+        if (nominatimTimer) {
+            clearTimeout(nominatimTimer);
+            nominatimTimer = null;
+        }
+        if (nominatimAbortController) {
+            nominatimAbortController.abort();
+            nominatimAbortController = null;
+        }
+
+        inputAlamat.value = "Mengambil alamat lokasi...";
+
+        nominatimTimer = setTimeout(() => {
+            nominatimTimer = null;
+            const controller = new AbortController();
+            nominatimAbortController = controller;
+
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latFixed)}&lon=${encodeURIComponent(lngFixed)}`, {
+                signal: controller.signal,
+                headers: { "Accept": "application/json" }
+            })
+                .then((res) => {
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return res.json();
+                })
+                .then((data) => {
+                    if (nominatimAbortController !== controller) return;
+                    inputAlamat.value = data.display_name || `Koordinat: ${coordStr}`;
+                })
+                .catch((err) => {
+                    if (err && err.name === "AbortError") return;
+                    if (nominatimAbortController !== controller) return;
+                    inputAlamat.value = `Koordinat: ${coordStr}`;
+                });
+        }, NOMINATIM_DEBOUNCE_MS);
+    }
+
     function updateLokasi(lat, lng, fetchAddress = true) {
         const latFixed = Number(lat).toFixed(6);
         const lngFixed = Number(lng).toFixed(6);
@@ -5141,15 +4903,7 @@ document.addEventListener("DOMContentLoaded", () => {
         linkGmaps.href = `https://www.google.com/maps?q=${latFixed},${lngFixed}`;
 
         if (fetchAddress) {
-            inputAlamat.value = "Mengambil alamat lokasi...";
-            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latFixed}&lon=${lngFixed}`)
-                .then((res) => res.json())
-                .then((data) => {
-                    inputAlamat.value = data.display_name || `Koordinat: ${coordStr}`;
-                })
-                .catch(() => {
-                    inputAlamat.value = `Koordinat: ${coordStr}`;
-                });
+            fetchAlamatDebounced(latFixed, lngFixed, coordStr);
         }
     }
 
@@ -5195,11 +4949,36 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // 3. Filter Input No HP Hanya Angka
-   // 3. Filter Input No HP Hanya Angka
     const inputHp = document.getElementById("no_hp");
     inputHp.addEventListener("input", () => {
         inputHp.value = inputHp.value.replace(/\D/g, "").slice(0, 13);
     });
+
+    // Helper Cloudflare Turnstile
+    function readTurnstileToken() {
+        if (typeof window.getTurnstileToken === "function") {
+            return String(window.getTurnstileToken() || "").trim();
+        }
+        const hiddenInput = document.getElementById("turnstile-token");
+        return hiddenInput ? String(hiddenInput.value || "").trim() : "";
+    }
+
+    function setTurnstileError(msg) {
+        const errEl = document.getElementById("turnstile-error");
+        if (!errEl) return;
+        if (msg) {
+            errEl.textContent = msg;
+            errEl.classList.remove("hidden");
+        } else {
+            errEl.classList.add("hidden");
+        }
+    }
+
+    function resetTurnstileOnFailure() {
+        if (typeof window.resetTurnstileWidget === "function") {
+            window.resetTurnstileWidget();
+        }
+    }
 
     // 4. Submit Form ke Backend API
     const form = document.getElementById("registration-form");
@@ -5211,6 +4990,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const nama = document.getElementById("nama").value.trim();
         const no_hp = inputHp.value.trim();
         const paket = document.getElementById("paket").value;
+        const selectedCard = document.querySelector("#paket-cards .paket-card.selected");
+        const packageId = selectedCard ? (selectedCard.getAttribute("data-id") || "").trim() : "";
         const koordinat = inputKoordinat.value.trim();
         const alamat = inputAlamat.value.trim();
         const detail_alamat = document.getElementById("detail_alamat").value.trim();
@@ -5226,6 +5007,15 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        const turnstileToken = readTurnstileToken();
+        if (!turnstileToken) {
+            setTurnstileError("Harap selesaikan verifikasi keamanan terlebih dahulu.");
+            const container = document.getElementById("cf-turnstile-container");
+            if (container) container.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+        }
+        setTurnstileError("");
+
         btnSubmit.disabled = true;
         btnSubmit.innerHTML = `<i class="ri-loader-4-line"></i> Menyimpan Data...`;
 
@@ -5237,15 +5027,20 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetch(endpoint, {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "X-Turnstile-Token": turnstileToken
                 },
                 body: JSON.stringify({
                     nama,
                     no_hp,
+                    packageId,
                     paket,
                     koordinat,
                     alamat,
-                    detail_alamat
+                    detail_alamat,
+                    turnstileToken,
+                    "cf-turnstile-response": turnstileToken
                 })
             });
 
@@ -5263,10 +5058,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("success-section").classList.remove("hidden");
                 window.scrollTo({ top: 0, behavior: "smooth" });
             } else {
-                alert("Gagal menyimpan pendaftaran: " + (result.message || `Error ${response.status}`));
+                const errMsg = result.message || result.error || `Error ${response.status}`;
+                resetTurnstileOnFailure();
+                if (response.status === 403 || /captcha|turnstile|verifikasi keamanan/i.test(errMsg)) {
+                    setTurnstileError(errMsg);
+                }
+                alert("Gagal menyimpan pendaftaran: " + errMsg);
             }
         } catch (error) {
             console.error(error);
+            resetTurnstileOnFailure();
             alert("Koneksi ke server gagal. Periksa koneksi internet Anda atau pastikan domain frontend sudah diizinkan pada pengaturan CORS backend.");
         } finally {
             btnSubmit.disabled = false;
@@ -5892,6 +5693,31 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
+  function readTurnstileToken() {
+    if (typeof window.getTurnstileToken === "function") {
+      return String(window.getTurnstileToken() || "").trim();
+    }
+    const hiddenInput = document.getElementById("turnstile-token");
+    return hiddenInput ? String(hiddenInput.value || "").trim() : "";
+  }
+
+  function setTurnstileError(msg) {
+    const errEl = document.getElementById("turnstile-error");
+    if (!errEl) return;
+    if (msg) {
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+    } else {
+      errEl.classList.add("hidden");
+    }
+  }
+
+  function resetTurnstile() {
+    if (typeof window.resetTurnstileWidget === "function") {
+      window.resetTurnstileWidget();
+    }
+  }
+
   form.addEventListener("submit", async function (e) {
     e.preventDefault();
 
@@ -5902,32 +5728,61 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    const turnstileToken = readTurnstileToken();
+    if (!turnstileToken) {
+      setTurnstileError("Harap selesaikan verifikasi keamanan terlebih dahulu.");
+      showAlert("Harap selesaikan verifikasi keamanan terlebih dahulu.", "error");
+      return;
+    }
+    setTurnstileError("");
+
     button.disabled = true;
     button.innerHTML = '<i class="ri-loader-4-line spin-icon"></i> Mencari...';
     hideAlert();
     hideResult();
 
     try {
-      const isPhone = /^0\d{9,12}$/.test(query);
+      const normalizedPhone = normalizePhoneQuery(query);
       const baseUrl = (typeof API_BASE_URL !== "undefined"
         ? API_BASE_URL
         : "https://revisi-project.onrender.com").replace(/\/$/, "");
 
-      const url = isPhone
-        ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(query)}`
-        : `${baseUrl}/api/customers/status/${encodeURIComponent(query)}`;
+      const url = normalizedPhone
+        ? `${baseUrl}/api/customers/status-by-phone/${encodeURIComponent(normalizedPhone)}`
+        : `${baseUrl}/api/customers/status/${encodeURIComponent(query.toUpperCase())}`;
 
-      const response = await fetch(url);
-      const data = await response.json();
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Accept": "application/json",
+          "X-Turnstile-Token": turnstileToken
+        }
+      });
 
-      if (data.status === "success" && data.data) {
+      const rawText = await response.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch (_) {
+        throw new Error(`Respons server tidak valid (${response.status})`);
+      }
+
+      if (response.ok && data.status === "success" && data.data) {
         displayResult(data.data);
         showResult();
+        // Token Turnstile bersifat sekali pakai; reset agar pencarian berikutnya dapat langsung digunakan
+        resetTurnstile();
       } else {
-        showAlert(data.message || "Data tidak ditemukan", "error");
+        const errMsg = data.message || data.error || "Data tidak ditemukan";
+        resetTurnstile();
+        if (response.status === 403 || /captcha|turnstile|verifikasi keamanan/i.test(errMsg)) {
+          setTurnstileError(errMsg);
+        }
+        showAlert(errMsg, "error");
       }
     } catch (error) {
       console.error(error);
+      resetTurnstile();
       showAlert("Koneksi ke server/backend gagal. Pastikan backend Go dan tunnel aktif serta dapat diakses.", "error");
     } finally {
       button.disabled = false;
@@ -5957,51 +5812,46 @@ function displayResult(data) {
   };
 
   // Data Pelanggan
-  const resId = document.getElementById("res-id");
-  if (resId) resId.textContent = data.registrationCode || "-";
-
   const resNama = document.getElementById("res-nama");
-  if (resNama) resNama.textContent = data.fullName || "-";
+  if (resNama) resNama.textContent = sanitizeDisplayText(data.fullName);
 
   const resTanggal = document.getElementById("res-tanggal");
   if (resTanggal) resTanggal.textContent = formatTanggal(data.createdAt);
 
   const resPaket = document.getElementById("res-paket");
-  if (resPaket) resPaket.textContent = data.selectedPackageName || "-";
+  if (resPaket) resPaket.textContent = sanitizeDisplayText(data.selectedPackageName || data.selectedPackage);
 
   const resAlamat = document.getElementById("res-alamat");
-  if (resAlamat) resAlamat.textContent = data.address || "-";
+  if (resAlamat) resAlamat.textContent = sanitizeDisplayText(data.address);
 
-  // Link Google Maps
+  // Link Google Maps (validasi koordinat numerik & encoding aman)
   const mapsLink = document.getElementById("res-maps");
   if (mapsLink) {
-    if (data.latitude && data.longitude) {
-      mapsLink.href = `https://www.google.com/maps?q=${data.latitude},${data.longitude}`;
+    mapsLink.rel = "noopener noreferrer";
+    const lat = Number(data.latitude);
+    const lng = Number(data.longitude);
+    const hasValidCoords =
+      data.latitude !== null &&
+      data.latitude !== undefined &&
+      data.latitude !== "" &&
+      data.longitude !== null &&
+      data.longitude !== undefined &&
+      data.longitude !== "" &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      (lat !== 0 || lng !== 0) &&
+      lat >= -90 && lat <= 90 &&
+      lng >= -180 && lng <= 180;
+
+    if (hasValidCoords) {
+      mapsLink.href = `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lng}`)}`;
       mapsLink.style.display = "inline-flex";
-    } else if (data.address) {
-      mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address)}`;
+    } else if (data.address && String(data.address).trim() !== "") {
+      mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(data.address).trim())}`;
       mapsLink.style.display = "inline-flex";
     } else {
+      mapsLink.removeAttribute("href");
       mapsLink.style.display = "none";
-    }
-  }
-
-  // Badge Status Utama
-  const resBadge = document.getElementById("res-badge");
-  if (resBadge) {
-    const statusInfo = getStatusInfo(data.status);
-    resBadge.textContent = statusInfo.label;
-    resBadge.style.backgroundColor = statusInfo.bg;
-    resBadge.style.color = statusInfo.color;
-  }
-
-  // Sesuaikan deskripsi Step 3 (Progres / Verifikasi SOP)
-  const progresDesc = document.getElementById("res-progres-desc");
-  if (progresDesc) {
-    if (data.status === "menungguVerifikasi") {
-      progresDesc.textContent = "Pemasangan selesai, sedang dalam tahap Verifikasi SOP oleh Koordinator Lapangan.";
-    } else {
-      progresDesc.textContent = "Tim teknisi lapangan sedang melakukan instalasi & pengecekan jalur.";
     }
   }
 
@@ -6042,34 +5892,41 @@ function displayResult(data) {
       const redamanPill = document.getElementById("res-redaman-pill");
       const bayarPill = document.getElementById("res-bayar-pill");
 
-      const odpVal = data.odpName || data.odp || "";
-      const redamanVal = data.attenuation || data.redaman || data.opticalPower || "";
+      const odpVal = data.odpPortUsed || data.odpName || data.odp || "";
+      const rawAttenuation =
+        (typeof data.opticalAttenuationDbm === "number" && Number.isFinite(data.opticalAttenuationDbm) && data.opticalAttenuationDbm !== 0)
+          ? data.opticalAttenuationDbm
+          : (data.attenuation || data.redaman || data.opticalPower || "");
       const bayarVal = data.paymentStatus || "";
 
       let hasTechMeta = false;
 
-      if (odpPill && odpVal) {
-        document.getElementById("res-odp").textContent = odpVal;
+      const elOdp = document.getElementById("res-odp");
+      if (odpPill && elOdp && String(odpVal).trim() !== "") {
+        elOdp.textContent = String(odpVal).trim();
         odpPill.classList.remove("hidden");
         hasTechMeta = true;
       } else if (odpPill) {
         odpPill.classList.add("hidden");
       }
 
-      if (redamanPill && redamanVal) {
-        const formattedRedaman = String(redamanVal).includes("dBm") ? redamanVal : `${redamanVal} dBm`;
-        document.getElementById("res-redaman").textContent = formattedRedaman;
+      const elRedaman = document.getElementById("res-redaman");
+      if (redamanPill && elRedaman && String(rawAttenuation).trim() !== "") {
+        const redamanStr = String(rawAttenuation).trim();
+        const formattedRedaman = redamanStr.toLowerCase().includes("dbm") ? redamanStr : `${redamanStr} dBm`;
+        elRedaman.textContent = formattedRedaman;
         redamanPill.classList.remove("hidden");
         hasTechMeta = true;
       } else if (redamanPill) {
         redamanPill.classList.add("hidden");
       }
 
-      if (bayarPill && bayarVal) {
+      const elBayar = document.getElementById("res-bayar");
+      if (bayarPill && elBayar && bayarVal) {
         const normalizedBayar = String(bayarVal).trim().toLowerCase();
         const isLunas = normalizedBayar === "sudahbayar" || normalizedBayar === "lunas" || bayarVal === true;
         const labelBayar = isLunas ? "Pembayaran Lunas" : "Belum Bayar";
-        document.getElementById("res-bayar").textContent = labelBayar;
+        elBayar.textContent = labelBayar;
         bayarPill.classList.remove("hidden");
         hasTechMeta = true;
       } else if (bayarPill) {
@@ -6100,39 +5957,21 @@ function displayResult(data) {
   updateTimeline(data.status);
 }
 
-// Helper: Info Badge Status
-function getStatusInfo(status) {
-  const statuses = {
-    "menungguJadwal": {
-      label: "Menunggu Jadwal",
-      color: "#b45309",
-      bg: "#fef3c7"
-    },
-    "dijadwalkan": {
-      label: "Terjadwal",
-      color: "#1d4ed8",
-      bg: "#dbeafe"
-    },
-    "progresInstalasi": {
-      label: "Progres Pemasangan",
-      color: "#6d28d9",
-      bg: "#ede9fe"
-    },
-    "menungguVerifikasi": {
-      label: "Verifikasi SOP",
-      color: "#c2410c",
-      bg: "#ffedd5"
-    },
-    "selesai": {
-      label: "Selesai",
-      color: "#047857",
-      bg: "#d1fae5"
-    }
-  };
-  return statuses[status] || statuses["menungguJadwal"];
+// Normalisasi input nomor HP Indonesia (+62 / 62 / 08 / 8 dengan spasi, strip, titik, atau kurung) ke format 08xxx
+function normalizePhoneQuery(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || /[a-zA-Z]/.test(trimmed)) return null;
+
+  let digits = trimmed.replace(/\D/g, "");
+  if (digits.startsWith("628")) {
+    digits = "0" + digits.slice(2);
+  } else if (digits.startsWith("8") && digits.length >= 9 && digits.length <= 12) {
+    digits = "0" + digits;
+  }
+
+  return /^08\d{8,11}$/.test(digits) ? digits : null;
 }
 
-// Helper: Update Timeline 4 Langkah
 // Helper: Update tasklist step-by-step (centang jika selesai, ikon proses jika sedang berjalan)
 function updateTimeline(status) {
   const iconCheckSvg = `
@@ -6228,13 +6067,33 @@ function updateTimeline(status) {
   });
 }
 
+// Helper sanitasi teks untuk mencegah injeksi HTML/XSS
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeDisplayText(value, fallback = "-") {
+  const cleaned = String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  return cleaned || fallback;
+}
+
 // Helper functions
 function showAlert(message, type = "error") {
   const alertBox = document.getElementById("status-alert");
-  if (alertBox) {
-    alertBox.innerHTML = `<i class="ri-error-warning-fill"></i> ${message}`;
-    alertBox.classList.remove("hidden");
-  }
+  if (!alertBox) return;
+
+  const safeMessage = sanitizeDisplayText(message, "Terjadi kesalahan.");
+  const icon = document.createElement("i");
+  icon.className = type === "success" ? "ri-checkbox-circle-fill" : "ri-error-warning-fill";
+
+  const textNode = document.createTextNode(` ${safeMessage}`);
+  alertBox.replaceChildren(icon, textNode);
+  alertBox.classList.remove("hidden");
 }
 
 function hideAlert() {
@@ -6260,51 +6119,4 @@ function hideResult() {
     resultBox.classList.remove("reveal-anim");
   }
 }
-
-================================================================================
-FILE: frontend/user/js/theme.js
-================================================================================
-(function () {
-    const STORAGE_KEY = "mimedia-theme";
-
-    function getSavedTheme() {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved === "dark" || saved === "light") return saved;
-        } catch (e) { }
-        return "light";
-    }
-
-    function syncButtonState(theme) {
-        const btn = document.getElementById("theme-toggle-btn");
-        if (!btn) return;
-        const isDark = theme === "dark";
-        btn.setAttribute("aria-checked", String(isDark));
-        btn.setAttribute("title", isDark ? "Night Mode Aktif" : "Day Mode Aktif");
-    }
-
-    function applyTheme(theme) {
-        document.documentElement.setAttribute("data-theme", theme);
-        try {
-            localStorage.setItem(STORAGE_KEY, theme);
-        } catch (e) { }
-        syncButtonState(theme);
-    }
-
-    // Terapkan tema langsung sebelum halaman dirender (berlaku lintas semua halaman)
-    applyTheme(getSavedTheme());
-
-    document.addEventListener("DOMContentLoaded", function () {
-        syncButtonState(getSavedTheme());
-    });
-
-    // Tangkap klik tombol toggle di halaman mana pun
-    document.addEventListener("click", function (e) {
-        const toggleBtn = e.target.closest("#theme-toggle-btn");
-        if (!toggleBtn) return;
-
-        const isCurrentlyDark = document.documentElement.getAttribute("data-theme") === "dark";
-        applyTheme(isCurrentlyDark ? "light" : "dark");
-    });
-})();
 

@@ -522,15 +522,14 @@ func (h *CustomerHandler) VerifyPayment(c *fiber.Ctx) error {
 }
 
 // PUT /api/admin/customers/:id/schedule
+// PUT /api/admin/customers/:id/schedule
 func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	id := strings.TrimSpace(c.Params("id"))
 	if id == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "ID customer tidak valid"})
 	}
-
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
-
 	var req struct {
 		ScheduledDate      string `json:"scheduledDate"`
 		ScheduledTimeSlot  string `json:"scheduledTimeSlot"`
@@ -540,24 +539,20 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
-
 	scheduledDate, err := time.Parse("2006-01-02", strings.TrimSpace(req.ScheduledDate))
 	if err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Format tanggal tidak valid. Gunakan format YYYY-MM-DD",
 		})
 	}
-
 	req.ScheduledTimeSlot = sanitizeText(req.ScheduledTimeSlot)
 	req.AssignedTechnician = sanitizeText(req.AssignedTechnician)
 	req.AdminNotes = sanitizeText(req.AdminNotes)
-
 	if req.ScheduledTimeSlot == "" || req.AssignedTechnician == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Jam pemasangan dan teknisi wajib diisi",
 		})
 	}
-
 	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
 	if respErr != nil {
 		return respErr
@@ -574,20 +569,18 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 			"error":   "Jadwal hanya dapat diatur saat status menungguJadwal atau dijadwalkan",
 		})
 	}
-
-	canonicalTeam, ok := h.service.ResolveTechnicianTeam(ctx, req.AssignedTechnician)
+	canonicalNames, ok := h.service.ResolveTechnicianNames(ctx, req.AssignedTechnician)
 	if !ok {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
-			"error":   "Tim teknisi tidak terdaftar atau tidak aktif",
+			"error":   "Satu atau lebih teknisi tidak terdaftar/aktif di sistem",
 		})
 	}
-
 	updates := map[string]interface{}{
 		"status":             models.StatusDijadwalkan,
 		"scheduledDate":      &scheduledDate,
 		"scheduledTimeSlot":  req.ScheduledTimeSlot,
-		"assignedTechnician": canonicalTeam,
+		"assignedTechnician": canonicalNames,
 		"scheduledBy":        getActorLabel(c),
 		"adminNotes":         req.AdminNotes,
 		"needsRevision":      false,
@@ -595,27 +588,31 @@ func (h *CustomerHandler) ScheduleTechnician(c *fiber.Ctx) error {
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "ScheduleTechnician", err)
 	}
-
-	teamTopic := services.GetTeamTopic(req.AssignedTechnician)
+	topics := services.GetTechnicianTopics(canonicalNames)
 	cust, _ := h.service.GetCustomerById(ctx, id)
 	if cust != nil {
-		h.notifService.SendToTopic(teamTopic, "🛠️ Tugas Instalasi Baru",
-			fmt.Sprintf("Jadwal %s pada %s %s", cust.FullName, req.ScheduledDate, req.ScheduledTimeSlot),
-			map[string]string{"type": "new_job", "customerId": id})
+		for _, topic := range topics {
+			h.notifService.SendToTopic(topic, "📋🛠️ Tugas Instalasi Baru",
+				fmt.Sprintf("Jadwal %s pada %s %s", cust.FullName, req.ScheduledDate, req.ScheduledTimeSlot),
+				map[string]string{
+					"type":               "new_job",
+					"customerId":         id,
+					"assignedTechnician": canonicalNames,
+				})
+		}
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "Teknisi dijadwalkan"})
 }
 
+// PUT /api/technician/jobs/:id/start
 // PUT /api/technician/jobs/:id/start
 func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 	id := strings.TrimSpace(c.Params("id"))
 	if id == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "ID customer tidak valid"})
 	}
-
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
-
 	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
 	if respErr != nil {
 		return respErr
@@ -627,14 +624,29 @@ func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 		})
 	}
 	if claims, ok := c.Locals("userClaims").(*services.AuthClaims); ok && claims.Role == models.RoleTechnician {
-		if !strings.EqualFold(strings.TrimSpace(claims.TechnicianTeam), strings.TrimSpace(existing.AssignedTechnician)) {
+		myFullName := strings.ToLower(strings.TrimSpace(claims.FullName))
+		myUsername := strings.ToLower(strings.TrimSpace(claims.Username))
+		assignedRaw := strings.ToLower(strings.TrimSpace(existing.AssignedTechnician))
+		assignedParts := strings.Split(assignedRaw, ",")
+		authorized := false
+		for _, part := range assignedParts {
+			trimmed := strings.TrimSpace(part)
+			if trimmed == "" {
+				continue
+			}
+			if trimmed == myFullName || trimmed == myUsername ||
+				strings.Contains(trimmed, myFullName) || strings.Contains(myFullName, trimmed) {
+				authorized = true
+				break
+			}
+		}
+		if !authorized && assignedRaw != "" {
 			return c.Status(http.StatusForbidden).JSON(fiber.Map{
 				"success": false,
-				"error":   "Tugas ini bukan milik tim Anda",
+				"error":   "Tugas ini bukan milik Anda",
 			})
 		}
 	}
-
 	updates := map[string]interface{}{
 		"status": models.StatusProgresInstalasi,
 	}
@@ -645,15 +657,14 @@ func (h *CustomerHandler) StartInstallation(c *fiber.Ctx) error {
 }
 
 // PUT /api/technician/jobs/:id/submit-report
+// PUT /api/technician/jobs/:id/submit-report
 func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	id := strings.TrimSpace(c.Params("id"))
 	if id == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "ID customer tidak valid"})
 	}
-
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
-
 	var req struct {
 		ModemSerialNumber     string  `json:"modemSerialNumber"`
 		OdpPortUsed           string  `json:"odpPortUsed"`
@@ -663,52 +674,43 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
-
 	req.ModemSerialNumber = sanitizeText(req.ModemSerialNumber)
 	req.OdpPortUsed = sanitizeText(req.OdpPortUsed)
 	req.InstallationPhotoUrl = strings.TrimSpace(req.InstallationPhotoUrl)
-
 	if req.ModemSerialNumber == "" || req.OdpPortUsed == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Serial number modem dan port ODP wajib diisi",
 		})
 	}
-
 	if req.OdpPortUsed == "-" || len(req.OdpPortUsed) < 3 || len(req.OdpPortUsed) > 80 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Port ODP tidak valid. Isi contoh: ODP-MMD-PST-01 / Port 3",
 		})
 	}
-
 	if req.OpticalAttenuationDbm < -25.5 || req.OpticalAttenuationDbm > -14.0 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Redaman tidak memenuhi standar"})
 	}
-
 	if req.InstallationPhotoUrl == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Foto instalasi wajib dilampirkan",
 		})
 	}
-
 	isHTTPURL := strings.HasPrefix(req.InstallationPhotoUrl, "https://") ||
 		strings.HasPrefix(req.InstallationPhotoUrl, "http://")
 	isBase64Image := strings.HasPrefix(req.InstallationPhotoUrl, "data:image/jpeg;base64,") ||
 		strings.HasPrefix(req.InstallationPhotoUrl, "data:image/jpg;base64,") ||
 		strings.HasPrefix(req.InstallationPhotoUrl, "data:image/png;base64,") ||
 		strings.HasPrefix(req.InstallationPhotoUrl, "data:image/webp;base64,")
-
 	if !isHTTPURL && !isBase64Image {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Format foto instalasi tidak valid. Gunakan URL http/https atau gambar Base64 yang valid.",
 		})
 	}
-
 	if isBase64Image && len(req.InstallationPhotoUrl) > 900000 {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error": "Ukuran foto Base64 terlalu besar untuk disimpan langsung. Gunakan upload file foto.",
 		})
 	}
-
 	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
 	if respErr != nil {
 		return respErr
@@ -720,14 +722,29 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 		})
 	}
 	if claims, ok := c.Locals("userClaims").(*services.AuthClaims); ok && claims.Role == models.RoleTechnician {
-		if !strings.EqualFold(strings.TrimSpace(claims.TechnicianTeam), strings.TrimSpace(existing.AssignedTechnician)) {
+		myFullName := strings.ToLower(strings.TrimSpace(claims.FullName))
+		myUsername := strings.ToLower(strings.TrimSpace(claims.Username))
+		assignedRaw := strings.ToLower(strings.TrimSpace(existing.AssignedTechnician))
+		assignedParts := strings.Split(assignedRaw, ",")
+		authorized := false
+		for _, part := range assignedParts {
+			trimmed := strings.TrimSpace(part)
+			if trimmed == "" {
+				continue
+			}
+			if trimmed == myFullName || trimmed == myUsername ||
+				strings.Contains(trimmed, myFullName) || strings.Contains(myFullName, trimmed) {
+				authorized = true
+				break
+			}
+		}
+		if !authorized && assignedRaw != "" {
 			return c.Status(http.StatusForbidden).JSON(fiber.Map{
 				"success": false,
-				"error":   "Tugas ini bukan milik tim Anda",
+				"error":   "Tugas ini bukan milik Anda",
 			})
 		}
 	}
-
 	if existing.NeedsRevision &&
 		existing.PreviousInstallationPhotoUrl != "" &&
 		req.InstallationPhotoUrl == existing.PreviousInstallationPhotoUrl {
@@ -735,7 +752,6 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 			"error": "Tugas berstatus revisi: wajib melampirkan foto bukti baru yang berbeda dari foto sebelumnya",
 		})
 	}
-
 	now := time.Now()
 	updates := map[string]interface{}{
 		"status":                models.StatusMenungguVerifikasi,
@@ -747,15 +763,12 @@ func (h *CustomerHandler) SubmitTechnicianReport(c *fiber.Ctx) error {
 		"revisionReason":        "",
 		"needsRevision":         false,
 	}
-
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "SubmitTechnicianReport", err)
 	}
-
-	h.notifService.SendToTopic("role-leader", "📸 Laporan Instalasi Masuk",
+	h.notifService.SendToTopic("role-leader", "📋📸 Laporan Instalasi Masuk",
 		fmt.Sprintf("%s telah menyelesaikan instalasi, perlu verifikasi SOP", existing.FullName),
 		map[string]string{"type": "needs_verification", "customerId": id})
-
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikirim ke admin"})
 }
 
@@ -765,20 +778,16 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 	if id == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "ID customer tidak valid"})
 	}
-
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
-
 	var req struct {
 		AdminFeedback string `json:"adminFeedback"`
 	}
 	_ = c.BodyParser(&req)
-
 	feedback := sanitizeText(req.AdminFeedback)
 	if feedback == "" {
 		feedback = "Laporan disetujui admin. Layanan aktif."
 	}
-
 	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
 	if respErr != nil {
 		return respErr
@@ -789,7 +798,6 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 			"error":   "Laporan hanya dapat disetujui saat status menungguVerifikasi",
 		})
 	}
-
 	now := time.Now()
 	updates := map[string]interface{}{
 		"status":         models.StatusSelesai,
@@ -799,41 +807,41 @@ func (h *CustomerHandler) ApproveReport(c *fiber.Ctx) error {
 		"approvedBy":     getActorLabel(c),
 		"completedAt":    &now,
 	}
-
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "ApproveReport", err)
 	}
-
-	teamTopic := services.GetTeamTopic(existing.AssignedTechnician)
-	h.notifService.SendToTopic(teamTopic, "🎉 Instalasi Disetujui",
-		fmt.Sprintf("Laporan %s telah disetujui. Layanan aktif!", existing.FullName),
-		map[string]string{"type": "approved", "customerId": id})
-
+	topics := services.GetTechnicianTopics(existing.AssignedTechnician)
+	for _, topic := range topics {
+		h.notifService.SendToTopic(topic, "✅ Instalasi Disetujui",
+			fmt.Sprintf("Laporan %s telah disetujui. Layanan aktif!", existing.FullName),
+			map[string]string{
+				"type":               "approved",
+				"customerId":         id,
+				"assignedTechnician": existing.AssignedTechnician,
+			})
+	}
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan disetujui"})
 }
 
+// PUT /api/admin/customers/:id/request-revision
 // PUT /api/admin/customers/:id/request-revision
 func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 	id := strings.TrimSpace(c.Params("id"))
 	if id == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "ID customer tidak valid"})
 	}
-
 	ctx, cancel := context.WithTimeout(c.UserContext(), 10*time.Second)
 	defer cancel()
-
 	var req struct {
 		RevisionReason string `json:"revisionReason"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request"})
 	}
-
 	reason := sanitizeText(req.RevisionReason)
 	if reason == "" {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Alasan revisi wajib diisi"})
 	}
-
 	existing, respErr := h.getActiveCustomerOrError(ctx, c, id)
 	if respErr != nil {
 		return respErr
@@ -844,7 +852,6 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 			"error":   "Revisi hanya dapat diminta saat status menungguVerifikasi",
 		})
 	}
-
 	actor := getActorLabel(c)
 	revisionCount := existing.RevisionCount + 1
 	history := append(existing.RevisionHistory, models.RevisionLog{
@@ -853,7 +860,6 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		RequestedBy:      actor,
 		RequestedAt:      time.Now(),
 	})
-
 	updates := map[string]interface{}{
 		"status":                       models.StatusProgresInstalasi,
 		"adminFeedback":                reason,
@@ -864,16 +870,19 @@ func (h *CustomerHandler) RequestRevision(c *fiber.Ctx) error {
 		"previousInstallationPhotoUrl": existing.InstallationPhotoUrl,
 		"needsRevision":                true,
 	}
-
 	if err := h.service.UpdateCustomerFields(ctx, id, updates); err != nil {
 		return handleCustomerUpdateError(c, "RequestRevision", err)
 	}
-
-	teamTopic := services.GetTeamTopic(existing.AssignedTechnician)
-	h.notifService.SendToTopic(teamTopic, "⚠️ Laporan Perlu Revisi",
-		fmt.Sprintf("Laporan %s dikembalikan. Alasan: %s", existing.FullName, reason),
-		map[string]string{"type": "revision", "customerId": id})
-
+	topics := services.GetTechnicianTopics(existing.AssignedTechnician)
+	for _, topic := range topics {
+		h.notifService.SendToTopic(topic, "⚠️📸 Laporan Perlu Revisi",
+			fmt.Sprintf("Laporan %s dikembalikan. Alasan: %s", existing.FullName, reason),
+			map[string]string{
+				"type":               "revision",
+				"customerId":         id,
+				"assignedTechnician": existing.AssignedTechnician,
+			})
+	}
 	return c.JSON(fiber.Map{"success": true, "message": "Laporan dikembalikan ke teknisi"})
 }
 
