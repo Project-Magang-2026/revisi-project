@@ -19,31 +19,51 @@ func NewNotificationService() *NotificationService {
 }
 
 // SendToTopic mengirim notifikasi ke FCM Topic
+// SendToTopic mengirim notifikasi ke FCM Topic dengan retry mechanism.
+// Menggunakan goroutine agar tidak blocking request, tapi dengan retry dan logging yang proper.
 func (s *NotificationService) SendToTopic(topic, title, body string, data map[string]string) {
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+		const maxRetries = 3
+		const retryDelay = 2 * time.Second
 
-		client, err := config.FirebaseApp.Messaging(ctx)
-		if err != nil {
-			log.Printf("[ERROR] FCM Client init: %v", err)
-			return
-		}
+		for attempt := 1; attempt <= maxRetries; attempt++ {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 
-		message := &messaging.Message{
-			Notification: &messaging.Notification{
-				Title: title,
-				Body:  body,
-			},
-			Data:  data,
-			Topic: topic,
-		}
+			client, err := config.FirebaseApp.Messaging(ctx)
+			if err != nil {
+				log.Printf("[ERROR] FCM Client init (attempt %d/%d): %v", attempt, maxRetries, err)
+				cancel()
+				if attempt < maxRetries {
+					time.Sleep(retryDelay)
+					continue
+				}
+				return
+			}
 
-		response, err := client.Send(ctx, message)
-		if err != nil {
-			log.Printf("[ERROR] FCM Send to %s: %v", topic, err)
-		} else {
-			log.Printf("[OK] FCM Sent to %s: %s", topic, response)
+			message := &messaging.Message{
+				Notification: &messaging.Notification{
+					Title: title,
+					Body:  body,
+				},
+				Data:  data,
+				Topic: topic,
+			}
+
+			response, err := client.Send(ctx, message)
+			cancel()
+
+			if err != nil {
+				log.Printf("[ERROR] FCM Send to %s (attempt %d/%d): %v", topic, attempt, maxRetries, err)
+				if attempt < maxRetries {
+					time.Sleep(retryDelay)
+					continue
+				}
+				log.Printf("[FATAL] FCM failed after %d attempts to topic %s", maxRetries, topic)
+				return
+			}
+
+			log.Printf("[OK] FCM Sent to %s: %s (attempt %d)", topic, response, attempt)
+			return // Success, exit retry loop
 		}
 	}()
 }
