@@ -381,7 +381,8 @@ func main() {
 	app.Put("/api/auth/change-password", authenticated, authHandler.ChangePassword)
 
 	// User management routes (Khusus Admin)
-	app.Get("/api/admin/users", authenticated, onlyAdmin, authHandler.GetAllUsers)
+	// User management routes (Baca: Admin & Leader | Tulis/Hapus: Khusus Admin)
+	app.Get("/api/admin/users", authenticated, adminOrLeader, authHandler.GetAllUsers)
 	app.Post("/api/admin/users", authenticated, onlyAdmin, authHandler.CreateUser)
 	app.Put("/api/admin/users/:id", authenticated, onlyAdmin, authHandler.UpdateUser)
 	app.Delete("/api/admin/users/:id", authenticated, onlyAdmin, authHandler.DeleteUser)
