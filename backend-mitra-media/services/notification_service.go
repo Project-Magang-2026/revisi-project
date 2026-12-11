@@ -18,9 +18,9 @@ func NewNotificationService() *NotificationService {
 	return &NotificationService{}
 }
 
-// SendToTopic mengirim notifikasi ke FCM Topic
-// SendToTopic mengirim notifikasi ke FCM Topic dengan retry mechanism.
-// Menggunakan goroutine agar tidak blocking request, tapi dengan retry dan logging yang proper.
+// SendToTopic mengirim notifikasi FCM ke topic tertentu dengan mekanisme retry.
+// Menggunakan goroutine agar tidak memblokir HTTP request, tetapi dengan retry
+// dan logging yang memadai untuk debugging.
 func (s *NotificationService) SendToTopic(topic, title, body string, data map[string]string) {
 	go func() {
 		const maxRetries = 3
@@ -31,7 +31,8 @@ func (s *NotificationService) SendToTopic(topic, title, body string, data map[st
 
 			client, err := config.FirebaseApp.Messaging(ctx)
 			if err != nil {
-				log.Printf("[ERROR] FCM Client init (attempt %d/%d): %v", attempt, maxRetries, err)
+				log.Printf("[ERROR] FCM Client init (attempt %d/%d, topic=%s): %v",
+					attempt, maxRetries, topic, err)
 				cancel()
 				if attempt < maxRetries {
 					time.Sleep(retryDelay)
@@ -53,25 +54,27 @@ func (s *NotificationService) SendToTopic(topic, title, body string, data map[st
 			cancel()
 
 			if err != nil {
-				log.Printf("[ERROR] FCM Send to %s (attempt %d/%d): %v", topic, attempt, maxRetries, err)
+				log.Printf("[ERROR] FCM Send (attempt %d/%d, topic=%s): %v",
+					attempt, maxRetries, topic, err)
 				if attempt < maxRetries {
 					time.Sleep(retryDelay)
 					continue
 				}
-				log.Printf("[FATAL] FCM failed after %d attempts to topic %s", maxRetries, topic)
+				log.Printf("[FATAL] FCM failed after %d attempts to topic %s",
+					maxRetries, topic)
 				return
 			}
 
-			log.Printf("[OK] FCM Sent to %s: %s (attempt %d)", topic, response, attempt)
-			return // Success, exit retry loop
+			log.Printf("[OK] FCM Sent to %s (attempt %d): %s",
+				topic, attempt, response)
+			return
 		}
 	}()
 }
 
 // GetTechnicianTopics menghasilkan daftar topic FCM dari string comma-separated
 // berisi nama teknisi individual.
-// Contoh: "Budi Santoso, Candra Wijaya" -> ["tech-budi-santoso", "tech-candra-wijaya"]
-// Logika slugify disamakan persis dengan Flutter di fcm_service.dart (_slugifyTechnicianName).
+// Contoh: "Budi Santoso, Candra" → ["tech-budi-santoso", "tech-candra"]
 func GetTechnicianTopics(assignedTechnician string) []string {
 	trimmed := strings.TrimSpace(assignedTechnician)
 	if trimmed == "" {
@@ -88,14 +91,11 @@ func GetTechnicianTopics(assignedTechnician string) []string {
 			continue
 		}
 
-		// Slugify: ganti semua karakter non-alphanumeric dengan dash
 		slug := re.ReplaceAllString(name, "-")
-		// Hapus dash di awal dan akhir
 		slug = strings.Trim(slug, "-")
 		if slug == "" {
 			continue
 		}
-		// Batasi panjang topic FCM maksimal 48 karakter
 		if len(slug) > 48 {
 			slug = slug[:48]
 			slug = strings.TrimRight(slug, "-")
