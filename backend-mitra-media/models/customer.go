@@ -89,7 +89,8 @@ type Customer struct {
 	UpdatedAt time.Time `json:"updatedAt" firestore:"updatedAt"`
 
 	// Soft delete & Audit Trail
-	IsDeleted     bool       `json:"isDeleted,omitempty" firestore:"isDeleted,omitempty"`
+	// Soft delete & Audit Trail
+	IsDeleted     bool       `json:"isDeleted" firestore:"isDeleted"`
 	DeletedAt     *time.Time `json:"deletedAt,omitempty" firestore:"deletedAt,omitempty"`
 	DeletedBy     string     `json:"deletedBy,omitempty" firestore:"deletedBy,omitempty"`
 	DeletedReason string     `json:"deletedReason,omitempty" firestore:"deletedReason,omitempty"`

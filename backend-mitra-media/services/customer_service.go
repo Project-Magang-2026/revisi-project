@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"sort"
 	"strings"
 	"time"
 
@@ -214,36 +213,27 @@ func (s *CustomerService) UpdateCustomerFields(ctx context.Context, id string, u
 	return err
 }
 
-// GetCustomersByTechnician mengambil semua tugas yang ditugaskan ke teknisi tertentu.
-// Mendukung format multi-teknisi (comma-separated) di field assignedTechnician.
-// Contoh: jika assignedTechnician = "Budi Santoso, Candra Wijaya", maka query untuk
-// "Budi Santoso" akan tetap menemukan customer ini.
 func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technicianName string) ([]models.Customer, error) {
 	cleanName := strings.ToLower(strings.TrimSpace(technicianName))
 	if cleanName == "" {
 		return []models.Customer{}, nil
 	}
-
-	// Validasi ke nama canonical jika memungkinkan
 	canonicalName, ok := s.ResolveTechnicianNames(ctx, technicianName)
 	if ok {
-		// Gunakan canonical name untuk pencocokan yang lebih akurat
 		cleanName = strings.ToLower(strings.TrimSpace(canonicalName))
-		// Jika input berisi multi-teknisi, ambil yang pertama untuk filter individual
 		parts := strings.Split(cleanName, ",")
 		if len(parts) > 0 {
 			cleanName = strings.TrimSpace(parts[0])
 		}
 	}
-
-	// Query semua customer yang tidak dihapus.
-	// Tidak bisa pakai exact match (==) karena field assignedTechnician bisa berisi
-	// multi-nama comma-separated (misal: "Budi Santoso, Candra Wijaya").
+	// Ambil semua customer tanpa filter isDeleted di query Firestore.
+	// Field isDeleted mungkin tidak ada di dokumen lama (karena omitempty),
+	// sehingga Where("isDeleted", "==", false) tidak akan match.
+	// Filtering dilakukan di Go code di bawah.
 	iter := config.FirestoreClient.Collection("customers").
-		Where("isDeleted", "==", false).
+		OrderBy("createdAt", firestore.Desc).
 		Documents(ctx)
 	defer iter.Stop()
-
 	customers := []models.Customer{}
 	for {
 		doc, err := iter.Next()
@@ -263,8 +253,6 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 		if customer.ID == "" {
 			customer.ID = doc.Ref.ID
 		}
-
-		// Filter: cek apakah nama teknisi ada di dalam daftar assignedTechnician
 		assignedRaw := strings.ToLower(strings.TrimSpace(customer.AssignedTechnician))
 		if assignedRaw == "" {
 			continue
@@ -276,7 +264,6 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 			if trimmed == "" {
 				continue
 			}
-			// Exact match atau contains match untuk fleksibilitas nama
 			if trimmed == cleanName ||
 				strings.Contains(trimmed, cleanName) ||
 				strings.Contains(cleanName, trimmed) {
@@ -288,10 +275,6 @@ func (s *CustomerService) GetCustomersByTechnician(ctx context.Context, technici
 			customers = append(customers, customer)
 		}
 	}
-
-	sort.Slice(customers, func(i, j int) bool {
-		return customers[i].CreatedAt.After(customers[j].CreatedAt)
-	})
 	return customers, nil
 }
 
